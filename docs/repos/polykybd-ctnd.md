@@ -177,7 +177,9 @@ that need no change too.
   tutorial configuration presses keys only through cmd 14 on a debug image).
 - [ ] Test `scripts/setup.sh` on a fresh RPi4.
 - [ ] **One keycap display per half**, on the two keys where the FW-2 prompt draws A and
-  R. Then the camera can check a legend, the bootloader message and the prompt. Burn-in
+  R. Then the camera can check a legend and the prompt on both halves. The bootloader
+  message shows only on the slave, and only on rows 1 and 3 (`display_bootloader_message()`).
+  The master shows it only after a board revision adds the `RESET` pull-up. Burn-in
   is limited: the firmware turns the displays off after 20 min without input
   (`turn_off=1200000ms` in the boot log).
 
