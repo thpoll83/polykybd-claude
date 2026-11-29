@@ -44,6 +44,11 @@ Board-level facts, extractions and re-route costs: [`docs/KICAD_BOARDS.md`](../.
   `.sch` files are generated, last touched 2024-02-17, two board revisions old.
 - ⚠️ **Grep for the part (value, `lib_id`, footprint), not the reference designator.**
   Symbol instances store only `reference` and `unit`.
+- ⚠️ **The display `RESET` net has no pull-up.** It runs from GP9 (`HW_RST_PIN`) in
+  `rp_pico.kicad_sch` to every keycap display (`SSD1306_TO_SPI.kicad_sch`) and to the
+  status display connector J39. In BOOTSEL the RP2040 pad pull-down holds it low, so the
+  master shows nothing in bootloader mode (the rig measured its status display dark 0.1 s
+  after HID cmd 23, 2026-11-29). Next board revision: a pull-up, for example 4.7k to 3V3.
 - **A shared sheet cannot vary a part per board.** All four boards include
   `rp_pico.kicad_sch`, so a change applies to split72 and split42 alike.
 - ⚠️ **The JLC exporter builds the BOM from the board's footprint properties**, and

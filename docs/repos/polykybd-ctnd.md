@@ -62,6 +62,10 @@ Python deps: `requirements.txt`. System packages (`uhubctl`, hidapi, `picotool`,
   right image writes RIGHT.
 - **The right half is flashed first**, because it talks over the split UART rather than
   USB HID.
+- ⚠️ **The rig has no keycap displays, only the two status displays.** The camera checks
+  the LEDs and the status displays, never a keycap legend. A probe that measures the
+  keycap area sees no change (2026-11-29: the slave drew BOOT-LOADER! and the whole-half
+  measure stayed at 0.33-0.38% lit pixels).
 
 ## The HIL suite
 
@@ -172,6 +176,12 @@ that need no change too.
 - [ ] GPIO-driven key matrix simulation, so tests can press keys on a normal image (the
   tutorial configuration presses keys only through cmd 14 on a debug image).
 - [ ] Test `scripts/setup.sh` on a fresh RPi4.
+- [ ] **One keycap display per half**, on the two keys where the FW-2 prompt draws A and
+  R. Then the camera can check a legend and the prompt on both halves. The bootloader
+  message shows only on the slave, and only on rows 1 and 3 (`display_bootloader_message()`).
+  The master shows it only after a board revision adds the `RESET` pull-up. Burn-in
+  is limited: the firmware turns the displays off after 20 min without input
+  (`turn_off=1200000ms` in the boot log).
 
 For UI work the Flask dev server runs directly:
 `cd /opt/polykybd-ctnd && PYTHONPATH=. venv/bin/python -m station.ui.app`.
