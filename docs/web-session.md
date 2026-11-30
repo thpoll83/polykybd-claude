@@ -138,10 +138,24 @@ finished: the maintainer had declined each finding and CodeRabbit had accepted.
 
 - Reading threads works: `gh api repos/<owner>/<repo>/pulls/<n>/ccr/review_threads`
   lists each thread with `resolved` and its `comment_ids`.
-- `mcp__github__resolve_review_thread` is the other route. It was not tried on these
-  threads, so it is not known whether the classifier allows it.
+- `mcp__github__resolve_review_thread` works, and is the route to use. On 2026-11-28 it
+  resolved two CodeRabbit threads on qmk_firmware#494 (`PRRT_kwDOFzeU1s69BjxM`, `…BjxN`).
+  Get the thread ID (`PRRT_…`) from `mcp__github__pull_request_read` with method
+  `get_review_comments`.
 - When neither works, list the open threads in your report and leave them to the user.
   An unresolved thread does not block a merge here.
+
+## Updating a checkout to the remote branch
+
+Update with `git fetch origin <branch> && git merge --ff-only origin/<branch>`. To read
+one file without updating, use `git show origin/<branch>:<path>`.
+
+Never run `git checkout origin/<branch> -- .` for this. It writes the remote's files into
+the working tree and the index while HEAD stays behind, so `git status` shows the newer
+files as staged changes. The auto-mode classifier then refuses `git reset --hard
+origin/<branch>` as destructive (2026-11-28, polykybd-claude). What worked: `git stash
+push`, then `git merge --ff-only origin/<branch>`. Compare the stash with
+`git diff stash@{0} origin/<branch>` before you drop it.
 
 ## The GraphQL API is refused
 
