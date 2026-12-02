@@ -27,6 +27,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import threading
 import urllib.request
 
 VIEWS = {
@@ -79,8 +80,18 @@ def valid_model(path):
         return False
 
 
+SAFE_LIB = re.compile(r"[A-Za-z0-9_.+-]+\.3dshapes")
+SAFE_NAME = re.compile(r"[A-Za-z0-9_.,+()-]+\.wrl")
+
+
 def fetch_model(models, lib, name):
+    # The names come from the board file: allow only plain library and file names,
+    # so a crafted model path cannot write outside the models folder.
+    if not (SAFE_LIB.fullmatch(lib) and SAFE_NAME.fullmatch(name)) or ".." in lib + name:
+        return f"skipped model {lib}/{name}: not a plain library/file name"
     dest = os.path.join(models, lib, name)
+    if os.path.commonpath([os.path.realpath(dest), os.path.realpath(models)]) != os.path.realpath(models):
+        return f"skipped model {lib}/{name}: outside {models}"
     if valid_model(dest):
         return None
     os.makedirs(os.path.dirname(dest), exist_ok=True)
@@ -90,7 +101,7 @@ def fetch_model(models, lib, name):
         return f"no model {lib}/{name}: {e}"
     if len(data) < 2600 or not data.startswith(b"#VRML"):   # an error page, not a model
         return f"no model {lib}/{name} (got {len(data)} bytes)"
-    tmp = dest + ".part"
+    tmp = f"{dest}.{os.getpid()}.{threading.get_ident()}.part"   # one per writer
     with open(tmp, "wb") as f:
         f.write(data)
     os.replace(tmp, dest)   # a partial download never has the model's name
@@ -136,7 +147,7 @@ def render3d(args):
                 scale = [float(v) for v in sc.split(",")]
             # Only the model blocks that named OLD get NEW and the scale; a footprint
             # that already used NEW keeps its own scale.
-            pat = re.compile(r'(\(model "[^"]*)' + re.escape(old) + r'("\s*\(offset\s*\(xyz [^)]*\)\s*\)'
+            pat = re.compile(r'(\(model "[^"]*)' + re.escape(old) + r'("(?:\s*\((?:opacity|hide)[^)]*\))*\s*\(offset\s*\(xyz [^)]*\)\s*\)'
                              r'\s*\(scale\s*)(\(xyz [^)]*\))')
             def swap(m, new=new, scale=scale):
                 xyz = f"(xyz {scale[0]} {scale[1]} 1)" if scale else m.group(3)
