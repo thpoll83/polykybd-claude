@@ -346,6 +346,12 @@ Test recipes, fixture traps and the deadlock post-mortem: [`docs/testing.md`](..
 the mock keyboard (`dev_mock_primary`): [`docs/mock-device.md`](../../../PolyKybdHost/docs/mock-device.md).
 Tests are unittest, not pytest; GUI tests need `xvfb-run -a`.
 
+- ⚠️ **Register the MCP server with the output of `polyctl mcp --setup`, never with a
+  bare `polyctl mcp`.** An AI client starts the command outside the shell that activated
+  the venv, so a `polyctl` that is only in the venv is not on its `PATH`: the start
+  fails at once and the client reports "Connection closed" (Windows test round,
+  2026-12-02). `--setup` prints the `claude mcp add` command and the JSON entry with
+  the absolute path (PolyKybdHost #1084; `docs/mcp-server-plan.md` → *Using it*).
 - ⚠️ **A text-mode `open()` on a non-ASCII file we ship needs `encoding="utf-8"`.**
   Windows decodes with cp1252, and the lucky outcome is a crash; usually it is silent
   mojibake. Files the user owns keep the platform default. Re-run the AST sweep over the
