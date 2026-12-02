@@ -20,6 +20,7 @@ kicad-cli pcb render. Example --subst for the rig board:
     DHVQFN-16-1EP_2.5x3.5mm_P0.5mm_EP1x2mm.wrl=QFN-16-1EP_3x3mm_P0.5mm_EP1.7x1.7mm.wrl@0.833,1.167
 (the second one also scales the stand-in model to the real body)."""
 import argparse
+import concurrent.futures
 import os
 import re
 import shutil
@@ -52,7 +53,7 @@ def layers(args):
         png = os.path.join(d, "board.png")
         js = ("const {chromium}=require('playwright');(async()=>{const b=await chromium.launch();"
               f"const p=await b.newPage({{viewport:{{width:{args.width},height:1000}}}});"
-              f"await p.goto('file://{html}');await p.screenshot({{path:'{png}',fullPage:true}});"
+              f"await p.goto('file://{html}');await p.locator('img').screenshot({{path:'{png}'}});"
               "await b.close();})()")
         r = subprocess.run(["node", "-e", js], capture_output=True, text=True)
         if r.returncode != 0:
@@ -68,26 +69,47 @@ def layers(args):
     print("wrote", args.out)
 
 
+def valid_model(path):
+    """A real VRML model, not an HTML error page saved under the model's name."""
+    try:
+        with open(path, "rb") as f:
+            head = f.read(5)
+        return head == b"#VRML" and os.path.getsize(path) >= 2600
+    except OSError:
+        return False
+
+
+def fetch_model(models, lib, name):
+    dest = os.path.join(models, lib, name)
+    if valid_model(dest):
+        return None
+    os.makedirs(os.path.dirname(dest), exist_ok=True)
+    try:
+        data = urllib.request.urlopen(MODELS_URL + f"{lib}/{name}", timeout=60).read()
+    except Exception as e:   # noqa: BLE001 - a missing model only leaves a gap in the render
+        return f"no model {lib}/{name}: {e}"
+    if len(data) < 2600 or not data.startswith(b"#VRML"):   # an error page, not a model
+        return f"no model {lib}/{name} (got {len(data)} bytes)"
+    tmp = dest + ".part"
+    with open(tmp, "wb") as f:
+        f.write(data)
+    os.replace(tmp, dest)   # a partial download never has the model's name
+    return f"downloaded {lib}/{name}"
+
+
 def fetch_models(text, models):
-    """Download every model the board names that the models folder lacks."""
-    for lib, name in sorted(set(re.findall(r'\(model "\$\{KICAD\d_3DMODEL_DIR\}/([^/"]+)/([^"]+\.wrl)"', text))):
-        dest = os.path.join(models, lib, name)
-        if os.path.exists(dest):
-            continue
-        os.makedirs(os.path.dirname(dest), exist_ok=True)
-        try:
-            data = urllib.request.urlopen(MODELS_URL + f"{lib}/{name}", timeout=60).read()
-        except Exception as e:   # noqa: BLE001 - a missing model only leaves a gap in the render
-            print(f"no model {lib}/{name}: {e}")
-            continue
-        if len(data) < 2600 or not data.startswith(b"#VRML"):   # an error page, not a model
-            print(f"no model {lib}/{name} (got {len(data)} bytes)")
-            continue
-        open(dest, "wb").write(data)
-        print("downloaded", f"{lib}/{name}")
+    """Download every model the board names that the models folder lacks, 8 at a time."""
+    wanted = sorted(set(re.findall(r'\(model "\$\{KICAD\d_3DMODEL_DIR\}/([^/"]+)/([^"]+\.wrl)"', text)))
+    with concurrent.futures.ThreadPoolExecutor(8) as pool:
+        for msg in pool.map(lambda m: fetch_model(models, *m), wanted):
+            if msg:
+                print(msg)
 
 
 def render3d(args):
+    bad = [v for v in args.views.split(",") if v not in VIEWS]
+    if bad:
+        sys.exit(f"unknown view(s) {','.join(bad)}; known: {','.join(VIEWS)}")
     import pcbnew
     os.makedirs(args.outdir, exist_ok=True)
     models = os.path.abspath(args.models)
@@ -104,33 +126,55 @@ def render3d(args):
         if not pcbnew.SaveBoard(copy, b):
             sys.exit("could not save the render copy")
         text = open(copy).read()
+        # ${KIPRJMOD} would point at the temporary folder of the copy.
+        text = text.replace("${KIPRJMOD}", os.path.dirname(args.board))
         for sub in args.subst:
             old, new = sub.split("=", 1)
             scale = None
             if "@" in new:
                 new, sc = new.split("@", 1)
                 scale = [float(v) for v in sc.split(",")]
-            n = text.count(old)
-            text = text.replace(old, new)
-            if scale:
-                pat = (r'(' + re.escape(new) + r'"\s*\(offset\s*\(xyz [^)]*\)\s*\)\s*\(scale\s*)'
-                       r'\(xyz [^)]*\)')
-                text = re.sub(pat, rf'\g<1>(xyz {scale[0]} {scale[1]} 1)', text)
+            # Only the model blocks that named OLD get NEW and the scale; a footprint
+            # that already used NEW keeps its own scale.
+            pat = re.compile(r'(\(model "[^"]*)' + re.escape(old) + r'("\s*\(offset\s*\(xyz [^)]*\)\s*\)'
+                             r'\s*\(scale\s*)(\(xyz [^)]*\))')
+            def swap(m, new=new, scale=scale):
+                xyz = f"(xyz {scale[0]} {scale[1]} 1)" if scale else m.group(3)
+                return m.group(1) + new + m.group(2) + xyz
+            text, n = pat.subn(swap, text)
             print(f"substituted {old} -> {new} in {n} footprints")
         open(copy, "w").write(text)
         fetch_models(text, models)
         env = dict(os.environ, KICAD8_3DMODEL_DIR=models, KICAD9_3DMODEL_DIR=models)
         w, h = args.size.split("x")
+        for f in os.listdir(args.outdir):   # views of an earlier run with other --views
+            if re.fullmatch(r"\d+_(" + "|".join(VIEWS) + r")\.png", f):
+                os.remove(os.path.join(args.outdir, f))
         procs = []
-        for i, v in enumerate(args.views.split(",")):
-            out = os.path.join(args.outdir, f"{i + 1}_{v}.png")
-            procs.append((out, subprocess.Popen(
-                ["kicad-cli", "pcb", "render", *VIEWS[v], "--quality", "high",
-                 "--background", "opaque", "-w", w, "-h", h, "-o", out, copy],
-                env=env, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True)))
-        for out, p in procs:
-            _o, err = p.communicate(timeout=600)
-            print(("wrote " + out) if p.returncode == 0 else f"failed {out}: {err[-500:]}")
+        failed = 0
+        try:
+            for i, v in enumerate(args.views.split(",")):
+                out = os.path.join(args.outdir, f"{i + 1}_{v}.png")
+                procs.append((out, subprocess.Popen(
+                    ["kicad-cli", "pcb", "render", *VIEWS[v], "--quality", "high",
+                     "--background", "opaque", "-w", w, "-h", h, "-o", out, copy],
+                    env=env, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True)))
+            for out, p in procs:
+                _o, err = p.communicate(timeout=600)
+                if p.returncode == 0:
+                    print("wrote " + out)
+                else:
+                    failed += 1
+                    print(f"failed {out}: {err[-500:]}")
+                    if os.path.exists(out):
+                        os.remove(out)
+        finally:
+            for _out, p in procs:   # a timeout or Ctrl-C leaves no render running
+                if p.poll() is None:
+                    p.kill()
+                    p.wait()
+        if failed:
+            sys.exit(f"{failed} view(s) failed")
 
 
 def main():

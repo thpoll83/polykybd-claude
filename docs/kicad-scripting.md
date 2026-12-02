@@ -1,8 +1,8 @@
 # KiCad scripting in the web session
 
 How to install and script KiCad 9 in the cloud container, and what goes wrong.
-Learned on the rig board (`polykybd-ctnd/hardware/rig-hat/`, PR #194, 2026-11/12),
-which is generated in full by `pcbnew` scripts and routed by KiCadRoutingTools.
+Learned on the rig board (`polykybd-ctnd/hardware/rig-hat/`), which is generated in
+full by `pcbnew` scripts and routed by KiCadRoutingTools.
 Rendering a board for review: the `render-kicad-board` skill.
 
 ## Install
@@ -19,7 +19,8 @@ Rendering a board for review: the `render-kicad-board` skill.
   (`dpkg -l | grep kicad`).
 - 3D models are not installed. Download the `.wrl` files a render needs from
   `https://gitlab.com/kicad/libraries/kicad-packages3D/-/raw/9.0.0/<lib>.3dshapes/<name>.wrl`
-  into one folder and point `KICAD8_3DMODEL_DIR` and `KICAD9_3DMODEL_DIR` at it. A
+  to `<folder>/<lib>.3dshapes/<name>.wrl` (keep the library folder: the board names it)
+  and point `KICAD8_3DMODEL_DIR` and `KICAD9_3DMODEL_DIR` at `<folder>`. A
   missing model is downloaded as an HTML error page of under 2.6 kB; delete those.
 - Shapely 2 (`python3-shapely`, 2.0 on Ubuntu 24.04) works with KiCad's Python.
   Shapely 1.8 does not: its `STRtree.query()` returns geometries, not indices.
@@ -50,9 +51,11 @@ Rendering a board for review: the `render-kicad-board` skill.
 
 ## kicad-cli
 
-- ⚠️ **`kicad-cli pcb drc` reads the rules from the `.kicad_pro` with the board's name
-  next to it.** Without it, DRC uses KiCad's defaults (0.2 mm clearance): a copy of the
-  rig board gave 499 false clearance violations.
+- ⚠️ **`kicad-cli pcb drc` reads the net classes and constraints from the `.kicad_pro`
+  with the board's name next to it, and custom rules from the `.kicad_dru` of the same
+  name.** Copy both with a board. Without the `.kicad_pro`, DRC uses KiCad's defaults
+  (0.2 mm clearance): a copy of the rig board gave 499 false clearance violations.
+  Without the `.kicad_dru`, the custom rules are not checked.
 - ⚠️ **DRC has no check for an out-of-date zone fill.** An unfilled plane shows up as
   unconnected items and dangling vias (148 and 131 on the rig board), not as a zone
   message.
@@ -87,5 +90,5 @@ in about 8 minutes. `python3 build_router.py` builds its Rust router.
 - Its tracks need cleanup: trim dangling ends, then straighten chains of segments to
   horizontal, vertical and 45 deg. The rig board's `route_board.py` does both
   (`trim_dangling`, `pull_tight`) and stays deterministic: two runs give the same file.
-- Freerouting was tried first and dropped: 1.9 is single-threaded and too slow, 2.1
-  ignored `-mp` and stalled at about 300 open connections.
+- Do not use Freerouting for a board of this size: 1.9 is single-threaded and too
+  slow, 2.1 ignored `-mp` and stalled at about 300 open connections.
