@@ -106,7 +106,8 @@ Detail: [`docs/review-conventions.md`](docs/review-conventions.md) and the
 - Ignore CodeRabbit's "Docstring Coverage 80%" check.
 - J-Bot (Codex, Gemini as fallback) reviews on demand only, in all nine repos: comment
   `/jbot` on the PR. A red `review` check is a J-Bot error (model, quota), not a finding.
-  Detail: `docs/review-conventions.md`.
+  ⚠️ A green check is not proof of a review: with the Codex quota used up it can end
+  green with 0 findings. Read the job log. Detail: `docs/review-conventions.md`.
 - Verify every AI reviewer finding against the code. Fix the true ones. Decline the
   false ones on the thread with the counter-evidence.
 - ⚠️ Name the check you ran, not a stronger one ("read the code" is not "ran the test").
@@ -151,6 +152,9 @@ English that a non-native reader can follow (maintainer's rule, 2026-10-15).
 - Real technical terms (CRC, magic number, backpressure) and product names stay.
 - A README says nothing about CI or bot coverage: each repo checks a different set of
   changes, so the claim is wrong somewhere. Point security reports to `SECURITY.md`.
+- ⚠️ The rig's camera is not public until the maintainer announces it (2027). No camera
+  wording in public READMEs, docs pages, commit messages or PR bodies; code and code
+  comments may name it. Camera notes go here (`docs/repos/polykybd-ctnd.md`).
 - ⚠️ Settle public wording with the maintainer before pushing it to several repos. Ask
   before a push, comment or text change across repos (maintainer's feedback, 2026-11-21).
 

@@ -29,11 +29,18 @@ only rig rules. `.claude/rules/*.md` add warnings when you Read a matching file.
 | `systemd/`, `scripts/` | units, `setup.sh`, `self-update.sh`, `register-runner.sh`, `runner-ctl.sh`, kiosk and backlight scripts |
 | `tests/` | offline unit tests (no hardware). Run them with `python3 -m unittest discover -s tests -t . -p "*_test.py"`: without `-p` the default pattern matches nothing and reports `Ran 0 tests … OK` |
 | `perf/baselines/`, `perf/fixtures/` | committed perf baselines |
+| `hardware/rig-hat/` | the rig's Raspberry Pi 4 HAT (rev A, PR #194): a KiCad project generated in full by `tools/` (schematic, placement, routing with KiCadRoutingTools, silkscreen). Edit the scripts, never the KiCad files; the README has the regenerate and check steps. KiCad quirks: [`../kicad-scripting.md`](../kicad-scripting.md) |
 | `.github/workflows/qmk-test.yml` | an old 94-line template. The live workflow is in `qmk_firmware` (1000+ lines); don't copy this one over it |
 
 `firmware/` is created by `setup.sh`; the UI picks up UF2 files dropped there.
 Python deps: `requirements.txt`. System packages (`uhubctl`, hidapi, `picotool`,
 `xss-lock`, `x11-xserver-utils`, chromium) come from `setup.sh`.
+
+⚠️ **The camera is not public yet** (maintainer's rule, 2026-11; announcement planned
+for 2027). This repo is public: its README, `hardware/rig-hat/README.md`, commit
+messages and PR bodies do not mention the camera. Code and code comments may. Camera
+setup notes are kept in this rules file. The auto-mode classifier refused a README edit
+that said "camera ribbon"; the rig-hat README says "flex cable".
 
 ## Hardware and roles
 
