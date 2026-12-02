@@ -218,6 +218,11 @@ and relative links were adjusted to suit a standalone file.
     2026-11-19 it failed first because Google had retired `gemini-2.5-flash`, then
     because six PRs at once used up the free tier (20 requests a day; one review
     uses 3 or 4). The check is not required, so it does not block a merge.
+    ⚠️ **A green `review` check can still mean no review** (ctnd #194, 2026-12-01, run
+    46749398806). The Codex usage limit was reached during the run: every review pass
+    failed with "You've hit your usage limit", the job reported "0 finding(s)" and
+    ended green, and nothing was posted on the PR. After a `/jbot`, check that a
+    J-Bot review or comment for the PR's head exists before counting it as reviewed.
     ⚠️ **About 12 Codex reviews in 30 minutes used up the window** (2026-11-23, 21:18
     UTC). The job log then says "usageLimitExceeded ... try again at <time>", and the
     `review` check is red until that time. Ask for one PR at a time. Comment once per PR with the job id, and merge

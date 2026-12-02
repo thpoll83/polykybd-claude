@@ -29,11 +29,16 @@ only rig rules. `.claude/rules/*.md` add warnings when you Read a matching file.
 | `systemd/`, `scripts/` | units, `setup.sh`, `self-update.sh`, `register-runner.sh`, `runner-ctl.sh`, kiosk and backlight scripts |
 | `tests/` | offline unit tests (no hardware). Run them with `python3 -m unittest discover -s tests -t . -p "*_test.py"`: without `-p` the default pattern matches nothing and reports `Ran 0 tests … OK` |
 | `perf/baselines/`, `perf/fixtures/` | committed perf baselines |
+| `hardware/rig-hat/` | the rig's Raspberry Pi 4 HAT (rev A, PR #194): a KiCad project generated in full by `tools/` (schematic, placement, routing with KiCadRoutingTools, silkscreen). Edit the scripts, never the KiCad files; the README has the regenerate and check steps. KiCad quirks: [`../kicad-scripting.md`](../kicad-scripting.md) |
 | `.github/workflows/qmk-test.yml` | an old 94-line template. The live workflow is in `qmk_firmware` (1000+ lines); don't copy this one over it |
 
 `firmware/` is created by `setup.sh`; the UI picks up UF2 files dropped there.
 Python deps: `requirements.txt`. System packages (`uhubctl`, hidapi, `picotool`,
 `xss-lock`, `x11-xserver-utils`, chromium) come from `setup.sh`.
+
+⚠️ **Unannounced rig hardware** is not named in this repo or in polykybd-ctnd's public
+text (README, `hardware/rig-hat/README.md`, `docs/`, commit messages, PR bodies). Code
+and code comments may name it. Its notes are in the private `polykybd-costing` repo.
 
 ## Hardware and roles
 
@@ -62,9 +67,9 @@ Python deps: `requirements.txt`. System packages (`uhubctl`, hidapi, `picotool`,
   right image writes RIGHT.
 - **The right half is flashed first**, because it talks over the split UART rather than
   USB HID.
-- ⚠️ **The rig has no keycap displays, only the two status displays.** The camera checks
-  the LEDs and the status displays, never a keycap legend. A probe that measures the
-  keycap area sees no change (2026-11-29: the slave drew BOOT-LOADER! and the whole-half
+- ⚠️ **The rig has no keycap displays, only the two status displays.** A rig check
+  can only see the LEDs and the status displays, never a keycap legend. A probe that
+  measures the keycap area sees no change (2026-11-29: the slave drew BOOT-LOADER! and the whole-half
   measure stayed at 0.33-0.38% lit pixels).
 
 ## The HIL suite
@@ -177,7 +182,7 @@ that need no change too.
   tutorial configuration presses keys only through cmd 14 on a debug image).
 - [ ] Test `scripts/setup.sh` on a fresh RPi4.
 - [ ] **One keycap display per half**, on the two keys where the FW-2 prompt draws A and
-  R. Then the camera can check a legend and the prompt on both halves. The bootloader
+  R. Then the rig can check a legend and the prompt on both halves. The bootloader
   message shows only on the slave, and only on rows 1 and 3 (`display_bootloader_message()`).
   The master shows it only after a board revision adds the `RESET` pull-up. Burn-in
   is limited: the firmware turns the displays off after 20 min without input

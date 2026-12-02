@@ -39,6 +39,12 @@ Groups: `case` (all case variants, the shared spacer, and `case/step/`), `diffus
 ## KiCad boards
 
 Board-level facts, extractions and re-route costs: [`docs/KICAD_BOARDS.md`](../../../PolyKybd/docs/KICAD_BOARDS.md).
+Installing KiCad 9 and scripting it with `pcbnew` and `kicad-cli`: [`../kicad-scripting.md`](../kicad-scripting.md).
+
+- ⚠️ **`pcbnew` is available after installing KiCad 9 from its PPA** (2026-12-01:
+  `import pcbnew` worked in the system `python3`; the rig board was generated with it).
+  The `investigate-kicad-pcb` skill still calls pcbnew "UNAVAILABLE": correct that line
+  in the next session that has this repo attached with push access.
 
 - ⚠️ **`*.kicad_sch` is authoritative.** `poly_kb.net`, `poly_kb.xml` and the KiCad-5
   `.sch` files are generated, last touched 2024-02-17, two board revisions old.
