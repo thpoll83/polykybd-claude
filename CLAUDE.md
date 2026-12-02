@@ -152,9 +152,10 @@ English that a non-native reader can follow (maintainer's rule, 2026-10-15).
 - Real technical terms (CRC, magic number, backpressure) and product names stay.
 - A README says nothing about CI or bot coverage: each repo checks a different set of
   changes, so the claim is wrong somewhere. Point security reports to `SECURITY.md`.
-- ⚠️ The rig's camera is not public until the maintainer announces it (2027). No camera
-  wording in public READMEs, docs pages, commit messages or PR bodies; code and code
-  comments may name it. Camera notes go here (`docs/repos/polykybd-ctnd.md`).
+- ⚠️ This repo is public. Rig hardware the maintainer has not announced is not named in
+  any public text: READMEs, docs pages, rules files, skills, commit messages, PR bodies.
+  Code and code comments may name it. Its notes are in the private `polykybd-costing`
+  repo; ask the maintainer before naming new rig hardware anywhere else.
 - ⚠️ Settle public wording with the maintainer before pushing it to several repos. Ask
   before a push, comment or text change across repos (maintainer's feedback, 2026-11-21).
 

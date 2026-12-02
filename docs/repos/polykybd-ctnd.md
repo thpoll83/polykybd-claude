@@ -36,11 +36,9 @@ only rig rules. `.claude/rules/*.md` add warnings when you Read a matching file.
 Python deps: `requirements.txt`. System packages (`uhubctl`, hidapi, `picotool`,
 `xss-lock`, `x11-xserver-utils`, chromium) come from `setup.sh`.
 
-⚠️ **The camera is not public yet** (maintainer's rule, 2026-11; announcement planned
-for 2027). This repo is public: its README, `hardware/rig-hat/README.md`, commit
-messages and PR bodies do not mention the camera. Code and code comments may. Camera
-setup notes are kept in this rules file. The auto-mode classifier refused a README edit
-that said "camera ribbon"; the rig-hat README says "flex cable".
+⚠️ **Unannounced rig hardware** is not named in this repo or in polykybd-ctnd's public
+text (README, `hardware/rig-hat/README.md`, `docs/`, commit messages, PR bodies). Code
+and code comments may name it. Its notes are in the private `polykybd-costing` repo.
 
 ## Hardware and roles
 
@@ -69,9 +67,9 @@ that said "camera ribbon"; the rig-hat README says "flex cable".
   right image writes RIGHT.
 - **The right half is flashed first**, because it talks over the split UART rather than
   USB HID.
-- ⚠️ **The rig has no keycap displays, only the two status displays.** The camera checks
-  the LEDs and the status displays, never a keycap legend. A probe that measures the
-  keycap area sees no change (2026-11-29: the slave drew BOOT-LOADER! and the whole-half
+- ⚠️ **The rig has no keycap displays, only the two status displays.** A rig check
+  can only see the LEDs and the status displays, never a keycap legend. A probe that
+  measures the keycap area sees no change (2026-11-29: the slave drew BOOT-LOADER! and the whole-half
   measure stayed at 0.33-0.38% lit pixels).
 
 ## The HIL suite
@@ -184,7 +182,7 @@ that need no change too.
   tutorial configuration presses keys only through cmd 14 on a debug image).
 - [ ] Test `scripts/setup.sh` on a fresh RPi4.
 - [ ] **One keycap display per half**, on the two keys where the FW-2 prompt draws A and
-  R. Then the camera can check a legend and the prompt on both halves. The bootloader
+  R. Then the rig can check a legend and the prompt on both halves. The bootloader
   message shows only on the slave, and only on rows 1 and 3 (`display_bootloader_message()`).
   The master shows it only after a board revision adds the `RESET` pull-up. Burn-in
   is limited: the firmware turns the displays off after 20 min without input
