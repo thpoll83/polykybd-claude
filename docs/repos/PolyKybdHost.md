@@ -363,6 +363,12 @@ Tests are unittest, not pytest; GUI tests need `xvfb-run -a`.
 - ⚠️ **A change to concurrent file access is not done when the tests pass.** Mutation-sweep
   it and race it with real processes.
 - **Run the real entry point once before believing a mocked suite.**
+- ⚠️ **`font_downloader_test.test_yaml_matches_firmware_copy` compares the host's
+  `noto-fonts.yaml` with the `qmk_firmware` checkout beside it.** It fails when
+  that checkout is out of date. Before calling it drift, compare with
+  `git -C ../qmk_firmware show origin/PolyKybd:keyboards/polykybd/fonts/noto-fonts.yaml`
+  (the only failure of the full suite before #1087 and #1097; the host file
+  matched `origin/PolyKybd` both times).
 - ⚠️ **The `.gitignore` rule `profile.*` hides any `profile.py`.** It hid
   `tests/fuzz/profile.py`, so every fuzz module failed to import in a clean clone while
   the local suite passed (7022 tests, CodeRabbit on #1026). Run a new test package from a
