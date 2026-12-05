@@ -151,8 +151,8 @@ brightness 10 min). [`docs/hid-worker-refactor.md`](../../../PolyKybdHost/docs/h
 
 The host connects to any firmware with protocol ≥ `MIN_SUPPORTED_PROTOCOL` (2), then
 gates each feature with `FEATURE_MIN_PROTOCOL` (`device/poly_kybd.py`). `__protocol__`
-(`polyhost/_version.py`) is the newest protocol the host knows, 35 today, changed
-together with firmware `PROTOCOL_VERSION`. [`docs/protocol-gate.md`](../../../PolyKybdHost/docs/protocol-gate.md).
+(`polyhost/_version.py`) is the newest protocol the host knows. Read the number there.
+It changes together with firmware `PROTOCOL_VERSION`. [`docs/protocol-gate.md`](../../../PolyKybdHost/docs/protocol-gate.md).
 
 - ⚠️ **Every new device command must be version-gated**: the `FEATURE_MIN_PROTOCOL`
   entry, `self.supports()` in both accessors, the GUI menu gate, `polyctl`, and the
