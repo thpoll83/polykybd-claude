@@ -14,6 +14,9 @@ matching file. Work deliberately not done, and why:
 [`docs/FUTURE_WORK.md`](../../../PolyKybdHost/docs/FUTURE_WORK.md). Read it before designing something it
 already weighed.
 
+Find definitions, callers by name and importers with the code index
+([`../code-index.md`](../code-index.md)) before reading source.
+
 ## Commands
 
 ```bash

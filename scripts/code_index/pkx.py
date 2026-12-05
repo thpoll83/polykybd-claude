@@ -1,0 +1,462 @@
+#!/usr/bin/env python3
+"""Query the code index of qmk_firmware (fw) and PolyKybdHost (host).
+
+    pkx.py status                     index commit and the files changed since
+    pkx.py sym REGEX [--repo R]       where a symbol is defined, with its signature
+    pkx.py outline PATH               the symbols of one file
+    pkx.py files REGEX                files whose path or summary matches
+    pkx.py callers NAME               direct callers (fw: exact; host: by name)
+    pkx.py callees NAME               what a function calls (fw only)
+    pkx.py impact NAME [--depth N]    transitive callers up to the entry points (fw)
+    pkx.py stack [NAME] [--top N]     stack frame bytes per function (fw)
+    pkx.py importers MODULE           modules that import MODULE (host)
+    pkx.py pre FILE.c [--lines A-B]   the file with its macros expanded (fw)
+    pkx.py fetch                      download the index the CI built (code-index branch)
+    pkx.py build [--repo R]           build the index from the working tree
+
+The first query fetches the index when there is none. docs/code-index.md
+explains the files and when the index is stale.
+"""
+
+import argparse
+import io
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tarfile
+import tempfile
+from collections import defaultdict
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+WORK = Path(os.environ.get("PK_WORKSPACE", "/home/user"))
+CACHE = Path(os.environ.get("PK_INDEX_CACHE", Path.home() / ".cache" / "pk-code-index"))
+REPOS = {"fw": "qmk_firmware", "host": "PolyKybdHost"}
+BRANCH = "code-index"
+ROOT_MARK = "@ROOT@"
+# Functions QMK or ChibiOS call by name: an `impact` chain that ends here reaches the device.
+ENTRY_HINT = re.compile(r"(_kb|_user|_task|_init|_irq|_handler|_cb|_callback|"
+                        r"^main$|^raw_hid_receive|^process_record)")
+
+
+def die(msg):
+    print(msg, file=sys.stderr)
+    sys.exit(1)
+
+
+def src_dir(key):
+    return WORK / REPOS[key]
+
+
+def idx_dir(key):
+    return CACHE / REPOS[key]
+
+
+def _exec(argv, **kw):
+    """Run a program. Every caller passes a list argv built in this file from fixed
+    program names (git, qmk, the compiler of a compile_commands entry, this
+    Python) plus paths and names from the user's own command line; no shell runs."""
+    # nosemgrep: python.lang.security.audit.dangerous-subprocess-use-audit
+    return subprocess.run(argv, **kw)
+
+
+def git(key, *args, check=True):
+    r = _exec(["git", "-C", str(src_dir(key)), *args], capture_output=True, text=True)
+    if check and r.returncode:
+        die(f"git {' '.join(args)} failed in {REPOS[key]}:\n{r.stderr.strip()}")
+    return r.stdout
+
+
+def fetch(key, quiet=False):
+    if not src_dir(key).is_dir():
+        return False
+    r = _exec(["git", "-C", str(src_dir(key)), "fetch", "-q", "--depth=1", "origin", BRANCH],
+              capture_output=True, text=True)
+    if r.returncode:
+        if not quiet:
+            print(f"[pkx] {REPOS[key]}: no {BRANCH} branch on origin ({r.stderr.strip()[:200]})."
+                  f" Run `pkx.py build --repo {key}`.", file=sys.stderr)
+        return False
+    out = idx_dir(key)
+    tmp = Path(tempfile.mkdtemp(dir=CACHE.parent if CACHE.parent.exists() else None))
+    arch = _exec(["git", "-C", str(src_dir(key)), "archive", "FETCH_HEAD"],
+                 capture_output=True, check=True)
+    with tarfile.open(fileobj=io.BytesIO(arch.stdout)) as tf:
+        tf.extractall(tmp, filter="data")
+    root = str(src_dir(key))
+    for cc in (tmp / "compile_commands").glob("*.json") if (tmp / "compile_commands").is_dir() else []:
+        cc.write_text(cc.read_text().replace(ROOT_MARK, root))
+    if out.exists():
+        shutil.rmtree(out)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    tmp.rename(out)
+    meta = json.loads((out / "meta.json").read_text())
+    if not quiet:
+        print(f"[pkx] {REPOS[key]}: index of {meta['commit'][:10]} ({meta['created']})",
+              file=sys.stderr)
+    return True
+
+
+def ensure(key):
+    if (idx_dir(key) / "meta.json").exists():
+        return True
+    CACHE.mkdir(parents=True, exist_ok=True)
+    return fetch(key)
+
+
+def rows(key, name):
+    path = idx_dir(key) / name
+    if not path.exists():
+        return []
+    with open(path, encoding="utf-8") as f:
+        return [line.rstrip("\n").split("\t") for line in f if not line.startswith("#")]
+
+
+def keys_for(arg):
+    keys = [arg] if arg else list(REPOS)
+    return [k for k in keys if ensure(k)]
+
+
+# ----------------------------------------------------------------- commands
+
+def current_blobs(key, paths):
+    """Path -> blob sha of the working tree, like build_index.git_files()."""
+    out = git(key, "ls-files", "-s", "-z", "--", *paths) if paths else ""
+    blobs = {}
+    for rec in filter(None, out.split("\0")):
+        meta, p = rec.split("\t", 1)
+        blobs[p] = meta.split()[1]
+    mod = filter(None, git(key, "ls-files", "-m", "-o", "-z", "--exclude-standard", "--",
+                           *paths).split("\0"))
+    mod = [p for p in set(mod) if (src_dir(key) / p).is_file()]
+    if mod:
+        blobs.update(zip(mod, git(key, "hash-object", "--", *mod).split()))
+    # A file deleted without `git rm` is still in ls-files.
+    return {p: b for p, b in blobs.items() if (src_dir(key) / p).is_file()}
+
+
+def stale_files(key):
+    indexed = {r[0]: r[1] for r in rows(key, "files.tsv")}
+    scope = json.loads((idx_dir(key) / "meta.json").read_text())["scope"]
+    now = current_blobs(key, scope)
+    suffix = tuple({Path(p).suffix for p in indexed})
+    now = {p: b for p, b in now.items() if p.endswith(suffix)}
+    changed = sorted(p for p in indexed if p in now and now[p] != indexed[p])
+    added = sorted(p for p in now if p not in indexed)
+    removed = sorted(p for p in indexed if p not in now)
+    return changed, added, removed
+
+
+def cmd_status(a):
+    for key in keys_for(a.repo):
+        meta = json.loads((idx_dir(key) / "meta.json").read_text())
+        changed, added, removed = stale_files(key)
+        head = git(key, "rev-parse", "HEAD").strip()
+        print(f"{REPOS[key]}: index of {meta['commit'][:10]} ({meta['created']}), "
+              f"HEAD {head[:10]}, {meta['stats']}")
+        for label, lst in (("changed", changed), ("new", added), ("deleted", removed)):
+            if lst:
+                more = f" (+{len(lst) - 15} more)" if len(lst) > 15 else ""
+                print(f"  {label} since index: {' '.join(lst[:15])}{more}")
+        if not (changed or added or removed):
+            print("  index matches the working tree")
+
+
+def cmd_sym(a):
+    rx = re.compile(a.regex)
+    for key in keys_for(a.repo):
+        for r in rows(key, "symbols.tsv"):
+            name = r[0]
+            if rx.search(name) and (not a.kind or r[1] == a.kind):
+                print(f"{key}\t" + "\t".join(c for c in r if c))
+
+
+def cmd_outline(a):
+    path = a.path
+    for key in keys_for(a.repo):
+        root = str(src_dir(key)) + "/"
+        p = path[len(root):] if path.startswith(root) else path
+        hits = [r for r in rows(key, "symbols.tsv") if r[2].rsplit(":", 1)[0] == p]
+        info = [r for r in rows(key, "files.tsv") if r[0] == p]
+        if info:
+            print(f"{p}  {info[0][2]} lines  {info[0][3]}")
+        for r in hits:
+            if key == "fw":
+                print(f"  {r[2].rsplit(':', 1)[1]:>5} {r[1]:<9} {r[0]} {r[4]}")
+            else:
+                print(f"  {r[2].rsplit(':', 1)[1]:>5} {r[1]:<6} {r[0]}{r[3] if r[1] != 'class' else ' ' + r[3]}"
+                      + (f"  # {r[4]}" if r[4] else ""))
+
+
+def cmd_files(a):
+    rx = re.compile(a.regex, re.I)
+    for key in keys_for(a.repo):
+        for r in rows(key, "files.tsv"):
+            if rx.search(r[0]) or rx.search(r[3] if len(r) > 3 else ""):
+                print(f"{r[0]}\t{r[2]}\t{r[3] if len(r) > 3 else ''}")
+
+
+def fw_graph():
+    """Call graph keyed by (name, definition), so two static functions with one name
+    stay apart. A callee with several definitions (a weak default and its override)
+    is an edge to each."""
+    by_callee, by_caller, defs = defaultdict(list), defaultdict(list), defaultdict(set)
+    for r in rows("fw", "callgraph.tsv"):
+        caller, cdef, callee, tdef, site, var = (r + [""] * 6)[:6]
+        defs[caller].add(cdef)
+        by_caller[(caller, cdef)].append((callee, tdef, site, var))
+        for d in (tdef.split(";") if tdef else [""]):
+            defs[callee].add(d)
+            by_callee[(callee, d)].append((caller, cdef, site, var))
+    return by_callee, by_caller, defs
+
+
+def ids_for(name, defs):
+    """`name` or `name@file:line` -> the graph nodes it means."""
+    if "@" in name:
+        n, d = name.split("@", 1)
+        return [(n, x) for x in defs.get(n, ()) if x == d or x.startswith(d)] or [(n, d)]
+    return sorted((name, d) for d in defs.get(name, {""}))
+
+
+def other_refs(name, edges):
+    """Count source references that are not calls in the graph (pointers, tables)."""
+    out = git("fw", "grep", "-n", "-w", "-e", name, "--",
+              *(f":(glob){d}/**/*.{x}" for d in ("keyboards/polykybd", "modules/polykybd",
+                                                  "quantum", "tmk_core") for x in ("c", "h")),
+              check=False)
+    sites = {s for *_, s, _ in edges}
+    refs = []
+    for line in out.splitlines():
+        f, ln, text = line.split(":", 2)
+        if f"{f}:{ln}" in sites or re.match(r"\s*(//|\*)", text):
+            continue
+        if re.search(rf"\b{re.escape(name)}\s*\(", text) and not re.search(r"[=,{]\s*&?" + re.escape(name) + r"\b\s*[,;}]", text):
+            continue  # a call or the definition/declaration
+        refs.append(f"{f}:{ln}: {text.strip()[:100]}")
+    return refs
+
+
+def cmd_callers(a):
+    if a.repo != "host" and ensure("fw"):
+        by_callee, _, defs = fw_graph()
+        ids = ids_for(a.name, defs)
+        edges = []
+        for node in ids:
+            label = f"\t[{node[0]}@{node[1]}]" if len(ids) > 1 else ""
+            for caller, cdef, site, var in sorted(by_callee.get(node, [])):
+                edges.append((caller, cdef, site, var))
+                print(f"fw\t{caller}\t{site}\t{var}{label}")
+        refs = other_refs(a.name, edges)
+        if refs:
+            print(f"fw\t{len(refs)} non-call reference(s), e.g. function pointers or tables:")
+            for r in refs[:10]:
+                print(f"fw\t  {r}")
+    if a.repo != "fw" and ensure("host"):
+        tail = a.name.split(".")[-1]
+        for callee, caller, site in rows("host", "calls.tsv"):
+            if callee == a.name or callee.endswith("." + tail) or callee == tail:
+                print(f"host\t{caller}\t{site}\t{callee}")
+
+
+def cmd_callees(a):
+    ensure("fw") or die("no firmware index")
+    _, by_caller, defs = fw_graph()
+    for node in ids_for(a.name, defs):
+        for callee, tdef, site, var in sorted(by_caller.get(node, []), key=lambda e: e[2]):
+            print(f"{site}\t{callee}\t{tdef}\t{var}")
+
+
+def cmd_impact(a):
+    ensure("fw") or die("no firmware index")
+    by_callee, _, defs = fw_graph()
+    start = ids_for(a.name, defs)
+    seen = {n: 0 for n in start}
+    frontier, roots = list(start), set()
+    for depth in range(1, a.depth + 1):
+        nxt = []
+        for node in frontier:
+            callers = by_callee.get(node, [])
+            if not callers:
+                roots.add(node)
+            for caller, cdef, site, var in callers:
+                cid = (caller, cdef)
+                if cid not in seen:
+                    seen[cid] = depth
+                    nxt.append(cid)
+                    print(f"{'  ' * depth}{caller}  ({cdef or '?'}) -> {node[0]} at {site} [{var}]")
+        frontier = nxt
+    # The last level was not expanded: only a node with no callers is a root there.
+    roots |= {n for n in frontier if not by_callee.get(n)}
+    cut = [n for n in frontier if by_callee.get(n)]
+    names = sorted({n[0] for n in seen if ENTRY_HINT.search(n[0])})
+    print(f"# {len(seen) - len(start)} functions reach {a.name}. Each is printed once, on the "
+          f"first route found; `pkx.py callers` lists every caller of one function.")
+    print(f"# no direct caller (an entry point, or a pointer call with no known target): "
+          f"{', '.join(sorted({r[0] for r in roots if r not in start})) or '-'}")
+    if names:
+        print(f"# entry points / hooks on the way: {', '.join(names)}")
+    if cut:
+        print(f"# stopped at depth {a.depth} with {len(cut)} functions that have callers; "
+              f"raise --depth to go further")
+
+
+def cmd_stack(a):
+    ensure("fw") or die("no firmware index")
+    data = rows("fw", "stack.tsv")
+    if a.name:
+        for r in data:
+            if r[0] == a.name:
+                print("\t".join(r))
+        return
+
+    def size(r):
+        m = re.search(r"=(\d+)", r[2])
+        return int(m.group(1)) if m else 0
+    for r in sorted(data, key=size, reverse=True)[:a.top]:
+        print("\t".join(r))
+
+
+def cmd_importers(a):
+    ensure("host") or die("no host index")
+    want = a.module
+
+    def hit(path):
+        return path == want or path.startswith(want + ".")
+    for mod, target, names, at in rows("host", "imports.tsv"):
+        # `from pkg import a, b` is stored as target pkg, names "a,b": each name
+        # is a module or an attribute of pkg.
+        if hit(target) or any(hit(f"{target}.{n}") for n in names.split(",") if n):
+            print(f"{mod}\t{at}\t{target}{(' : ' + names) if names else ''}")
+
+
+def cmd_pre(a):
+    ensure("fw") or die("no firmware index")
+    src = src_dir("fw")
+    f = os.path.relpath(os.path.abspath(a.file), src) if os.path.isabs(a.file) or \
+        Path(a.file).exists() and not a.file.startswith("keyboards") else a.file
+    cc = idx_dir("fw") / "compile_commands" / f"{a.variant}.json"
+    db = json.loads(cc.read_text())
+    entry = next((e for e in db if e["file"] == f or e["file"].endswith("/" + f)), None)
+    if entry is None:
+        die(f"{f} is not a translation unit of {a.variant}. Headers: run `pre` on a .c that includes it.")
+    sys.path.insert(0, str(HERE))
+    from build_index import entry_args
+    args = entry_args(entry)
+    if entry["file"] in args:
+        args = args[:args.index(entry["file"]) + 1]
+    drop = {"-o", "-MF", "-MT", "-MQ"}
+    clean, skip = [], False
+    for x in args:
+        if skip:
+            skip = False
+            continue
+        if x in drop:
+            skip = True
+            continue
+        if x in ("-MD", "-MMD", "-MP", "-c") or x.startswith("-Wa,"):
+            continue
+        clean.append(x)
+    gen = re.search(r"\.build/obj_[^/]+/src", " ".join(clean))
+    if gen and not (src / gen.group(0)).is_dir():
+        # The generated headers (info_config.h ...) exist only after a build.
+        sys.path.insert(0, str(HERE))
+        from build_index import C_VARIANTS
+        cmd = ["qmk", "compile", "-kb", f"polykybd/{a.variant}", "-km", "default"]
+        for e in C_VARIANTS[a.variant]:
+            cmd += ["-e", e]
+        print(f"[pkx] {gen.group(0)} is missing, running {' '.join(cmd)}", file=sys.stderr)
+        env = dict(os.environ, QMK_HOME=str(src))
+        env["PATH"] = "/root/.qmk_venv/bin:" + env.get("PATH", "")
+        _exec(cmd, cwd=src, env=env, check=True, stdout=subprocess.DEVNULL)
+    r = _exec(clean + ["-E", "-Wno-error"], cwd=entry["directory"], capture_output=True, text=True)
+    if r.returncode:
+        die(r.stderr[-2000:])
+    lo, hi = 0, 10 ** 9
+    if a.lines:
+        lo, hi = (int(x) for x in a.lines.split("-"))
+    cur, ln, last = None, 0, None
+    target = entry["file"]
+    for line in r.stdout.splitlines():
+        m = re.match(r'# (\d+) "([^"]+)"', line)
+        if m:
+            ln, cur = int(m.group(1)), m.group(2)
+            continue
+        if cur and (cur == target or cur.endswith("/" + target)) and lo <= ln <= hi:
+            if line.strip():
+                if last is not None and ln != last + 1:
+                    print(f"/* {ln} */")
+                print(line)
+                last = ln
+        ln += 1
+
+
+def cmd_fetch(a):
+    CACHE.mkdir(parents=True, exist_ok=True)
+    for key in ([a.repo] if a.repo else REPOS):
+        fetch(key)
+
+
+def cmd_build(a):
+    keys = [a.repo] if a.repo else list(REPOS)
+    for key in keys:
+        cmd = [sys.executable, str(HERE / "build_index.py"), "--repo", REPOS[key],
+               "--src", str(src_dir(key)), "--out", str(idx_dir(key))]
+        if key == "fw" and a.variants is not None:
+            cmd += ["--variants", a.variants]
+        env = dict(os.environ)
+        if key == "fw":
+            env.setdefault("QMK_HOME", str(src_dir(key)))
+            env["PATH"] = "/root/.qmk_venv/bin:" + env.get("PATH", "")
+        r = _exec(cmd, env=env, stdout=subprocess.DEVNULL)
+        if r.returncode not in (0, 2):
+            die(f"[pkx] building the {REPOS[key]} index failed (exit {r.returncode})")
+        if r.returncode == 2:
+            print("[pkx] some translation units failed: see callgraph_failed.tsv. "
+                  "Their calls are missing from the graph.", file=sys.stderr)
+        if key == "fw":
+            for cc in (idx_dir(key) / "compile_commands").glob("*.json"):
+                cc.write_text(cc.read_text().replace(ROOT_MARK, str(src_dir(key))))
+        print(f"[pkx] built {idx_dir(key)}", file=sys.stderr)
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__,
+                                 formatter_class=argparse.RawDescriptionHelpFormatter)
+    sub = ap.add_subparsers(dest="cmd", required=True)
+
+    def add(name, fn, *args, repo=True):
+        p = sub.add_parser(name)
+        for spec in args:
+            p.add_argument(*spec[0], **spec[1])
+        if repo:
+            p.add_argument("--repo", choices=list(REPOS))
+        p.set_defaults(fn=fn)
+        return p
+
+    add("status", cmd_status)
+    add("sym", cmd_sym, (["regex"], {}), (["--kind"], {"help": "function, macro, struct, method, class ..."}))
+    add("outline", cmd_outline, (["path"], {}))
+    add("files", cmd_files, (["regex"], {}))
+    add("callers", cmd_callers, (["name"], {}))
+    add("callees", cmd_callees, (["name"], {}), repo=False)
+    add("impact", cmd_impact, (["name"], {}), (["--depth"], {"type": int, "default": 6}), repo=False)
+    add("stack", cmd_stack, (["name"], {"nargs": "?"}), (["--top"], {"type": int, "default": 20}),
+        repo=False)
+    add("importers", cmd_importers, (["module"], {}), repo=False)
+    add("pre", cmd_pre, (["file"], {}), (["--variant"], {"default": "split72"}),
+        (["--lines"], {"help": "A-B, source line range"}), repo=False)
+    add("fetch", cmd_fetch)
+    add("build", cmd_build, (["--variants"], {"help": "fw: comma list, empty = no call graph"}))
+    a = ap.parse_args()
+    a.fn(a)
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except BrokenPipeError:
+        pass
