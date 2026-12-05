@@ -25,12 +25,15 @@ npm run build > /tmp/build.log 2>&1   # -> dist/, expect "N page(s) built"
 - ⚠️ **Never use the `--ignore-scripts` + `passthroughImageService` fallback on an image
   change.** It skips `sharp`, so the build stops reflecting what the site serves.
 
-## No CI on pull requests
+## CI on pull requests
 
-`deploy.yml` is the only workflow and runs on `push: [main]` and `workflow_dispatch`.
-Nothing builds a PR, and CodeRabbit must be asked by hand. **Run `npm run build` before
-pushing and grep `dist/` for what you changed.** A green PR can have had zero checks
-compile the site (#48).
+- `pr-build.yml` runs on every pull request: `npm ci`, `npm run build`, then
+  `node scripts/check-links.mjs`, which fails on an internal link or `#anchor` that has
+  no target in `dist/`. It skips external URLs. Run the same three commands before
+  pushing.
+- The check does not read the page text. Grep `dist/` for what you changed.
+- `deploy.yml` runs on `push: [main]` and `workflow_dispatch` and publishes the site.
+  `jbot-review.yml` runs J-Bot on a `/jbot` comment. CodeRabbit must be asked by hand.
 
 - ⚠️ **An on-demand Claude reviewer was tried and removed (2026-08-20). Don't rebuild
   it.** Three requests, every run green, zero reviews posted (`permission_denials_count`
@@ -82,7 +85,8 @@ habits below from all pages, so don't bring them back.
   80%, so 1 rem is 12.8 px. Mermaid keeps its natural size when that is smaller.
 - **`redirects:`** in the same file emit meta-refresh stubs (9 today) that are not
   Starlight pages, so nothing from `head` reaches them. "Every HTML file in `dist/`" and
-  "every page" (85 content pages today) are different counts.
+  "every page" are different counts: the build log gives the pages ("N page(s) built"),
+  `find dist -name '*.html' | wc -l` gives the files.
 - **`routeMiddleware: './src/starlightRouteData.ts'`** clears `toc`, so there is no
   right-hand table of contents and the right side of the viewport is free.
 - ⚠️ **Starlight's CSS is in `@layer starlight.*`, and an unlayered rule takes priority

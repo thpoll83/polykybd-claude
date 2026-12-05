@@ -22,8 +22,11 @@ skill; the mechanics, the `release-notes` branch and `scripts/publish_release.py
   the three repos with a Python runner, so a break introduced here fails
   there.
 
-- **`.github/workflows/publish-release.yml` runs `publish_release.py` on GitHub**
-  (`qmk_firmware` and `PolyKybdHost`, byte-identical). Start it from the Actions tab or
+- **`.github/workflows/publish-release.yml` runs `publish_release.py` on GitHub.**
+  Today only `PolyKybdHost` has it. The `qmk_firmware` copy is in open PR
+  qmk_firmware#436 and is not merged, so a firmware release is published with
+  `python scripts/publish_release.py` by hand. When #436 merges, the two copies must be
+  byte-identical. Start the workflow from the Actions tab or
   from the PolyKybd Flasher app's Maintenance menu (`PolyKybdHost/android/README.md`).
   `dry_run` is on by default. Publishing needs the repo secret `RELEASE_TOKEN`
   (fine-grained, Contents read/write): a release made with the built-in `GITHUB_TOKEN`

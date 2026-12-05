@@ -151,8 +151,8 @@ brightness 10 min). [`docs/hid-worker-refactor.md`](../../../PolyKybdHost/docs/h
 
 The host connects to any firmware with protocol ≥ `MIN_SUPPORTED_PROTOCOL` (2), then
 gates each feature with `FEATURE_MIN_PROTOCOL` (`device/poly_kybd.py`). `__protocol__`
-(`polyhost/_version.py`) is the newest protocol the host knows, 35 today, changed
-together with firmware `PROTOCOL_VERSION`. [`docs/protocol-gate.md`](../../../PolyKybdHost/docs/protocol-gate.md).
+(`polyhost/_version.py`) is the newest protocol the host knows. Read the number there.
+It changes together with firmware `PROTOCOL_VERSION`. [`docs/protocol-gate.md`](../../../PolyKybdHost/docs/protocol-gate.md).
 
 - ⚠️ **Every new device command must be version-gated**: the `FEATURE_MIN_PROTOCOL`
   entry, `self.supports()` in both accessors, the GUI menu gate, `polyctl`, and the
@@ -181,8 +181,8 @@ together with firmware `PROTOCOL_VERSION`. [`docs/protocol-gate.md`](../../../Po
   link off, and a path that reads the cache directly ignores the switch.
   [`docs/architecture.md`](../../../PolyKybdHost/docs/architecture.md) → *Transport probe*.
 - ⚠️ **`expect(Cmd.X)` also matches a NACK.** On a closed range, read the verdict at
-  `reply[2]` before reporting success. `set_idle_timeout` does; `set_glyph_size`,
-  `set_idle_style` and `set_glyph_script` don't yet.
+  `reply[2]` before reporting success. `set_idle_timeout`, `set_glyph_size`,
+  `set_idle_style` and `set_glyph_script` do (PolyKybdHost#1105).
 
 ## Font pack, icon library and overlays
 
