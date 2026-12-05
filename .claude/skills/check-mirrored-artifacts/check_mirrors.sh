@@ -78,7 +78,16 @@ jbot_ref=""
 jbot_count=0
 for r in "$ROOT"/*/; do
     r=${r%/}
-    [ -f "$r/$JBOT" ] || continue
+    if [ ! -f "$r/$JBOT" ]; then
+        # Every PolyKybd repo has the workflow. A git checkout without it is a
+        # gap; a directory that is no checkout is not a repo.
+        if [ -e "$r/.git" ]; then
+            echo "MISSING jbot-review.yml  ${r##*/}"
+            echo "         absent: $r/$JBOT"
+            fail=1
+        fi
+        continue
+    fi
     jbot_count=$((jbot_count + 1))
     if [ -z "$jbot_ref" ]; then
         jbot_ref=$r
@@ -86,6 +95,7 @@ for r in "$ROOT"/*/; do
         check "jbot-review.yml  ${jbot_ref##*/} vs ${r##*/}" "$jbot_ref" "$JBOT" "$r" "$JBOT"
     fi
 done
+echo "        jbot-review.yml found in $jbot_count checked-out repo(s); a repo that is not checked out is not compared"
 if [ "$jbot_count" -lt 2 ]; then
     echo "SKIP    jbot-review.yml"
     echo "         $jbot_count checked-out repo(s) under $ROOT have $JBOT; 2 are needed to compare"

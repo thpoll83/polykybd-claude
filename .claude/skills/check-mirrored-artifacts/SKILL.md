@@ -61,7 +61,7 @@ Python runner — so that is where a break in any copy surfaces.
 qmk copy is in open PR qmk_firmware#436, so the script exits non-zero until that PR
 merges. This `MISSING` line is expected; any other `MISSING` or `DRIFTED` line is not.
 
-`jbot-review.yml` is compared between every repo under `/home/user` that has the file.
+`jbot-review.yml` is compared between every repo under `/home/user` that has the file. A git checkout without the file is `MISSING`. The script prints how many repos it compared; a repo that is not checked out is not compared.
 A checked-out repo without the file is not reported, so the script does not prove that
 all nine repos have it (`docs/review-conventions.md`).
 
