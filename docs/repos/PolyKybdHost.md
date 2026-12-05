@@ -181,8 +181,8 @@ It changes together with firmware `PROTOCOL_VERSION`. [`docs/protocol-gate.md`](
   link off, and a path that reads the cache directly ignores the switch.
   [`docs/architecture.md`](../../../PolyKybdHost/docs/architecture.md) → *Transport probe*.
 - ⚠️ **`expect(Cmd.X)` also matches a NACK.** On a closed range, read the verdict at
-  `reply[2]` before reporting success. `set_idle_timeout` does; `set_glyph_size`,
-  `set_idle_style` and `set_glyph_script` don't yet.
+  `reply[2]` before reporting success. `set_idle_timeout`, `set_glyph_size`,
+  `set_idle_style` and `set_glyph_script` do (PolyKybdHost#1105).
 
 ## Font pack, icon library and overlays
 
