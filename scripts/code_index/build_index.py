@@ -24,7 +24,11 @@ import shutil
 import subprocess
 import sys
 import tempfile
+from collections import defaultdict
 from pathlib import Path
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import fnptr  # noqa: E402
 
 FORMAT = 1
 ROOT_MARK = "@ROOT@"
@@ -272,31 +276,64 @@ def parse_ci(text, src):
     return nodes, edges
 
 
-def callee_defs(callee, tl, defs, statics):
+def callee_defs(callee, tl, defs, statics, keep_static=False):
     """The definitions a call to `callee` can reach.
 
     `tl` is the definition of a static callee in the caller's own translation
     unit. Any other call reaches only the global definitions of that name, so a
     weak default and the override that replaces it at link time are both kept,
-    and a static function in another file is a different function.
+    and a static function in another file is a different function. A call
+    through a pointer (`keep_static`) can reach a static function of any file,
+    because its address was taken there.
     """
     if tl:
         return [tl]
-    return sorted(d for d in defs.get(callee, ()) if (callee, d) not in statics)
+    return sorted(d for d in defs.get(callee, ())
+                  if keep_static or (callee, d) not in statics)
+
+
+def resolved_at(resolved, site, caller):
+    """clang's slots for the indirect call gcc reports at `site`.
+
+    gcc gives the line where a call statement starts, clang the line of the
+    callee expression; in a call that spans lines (printf with a pointer call
+    in its arguments) they differ, so the next lines of the same function count.
+    """
+    if site in resolved:
+        return [(s, t) for s, t, _ in resolved[site]]
+    f, _, line = site.rpartition(":")
+    if not line.isdigit():
+        return []
+    for d in (1, 2, 3):
+        hits = [(s, t) for s, t, fn in resolved.get(f"{f}:{int(line) + d}", []) if fn == caller]
+        if hits:
+            return hits
+    return []
 
 
 def c_callgraph(src, out, variants, keep_build):
     defs = {}        # name -> set of def locations
     statics = set()  # (name, def location) of static functions
-    edges = {}       # (caller, caller_loc, callee, callee_loc or "", site) -> set(variants)
+    edges = {}       # (caller, caller_loc, callee, callee_loc or "", site, via) -> set(variants)
+    stored = {}      # (slot, function, stored_at) -> set(variants)
+    fp_errors = set()
     stack = {}       # (name, loc) -> {variant: "N kind"}
     failed = []
     (out / "compile_commands").mkdir(exist_ok=True)
     for variant in variants:
         db = compile_db(src, variant, C_VARIANTS[variant], keep_build)
-        stored = json.dumps(db, indent=1).replace(src.rstrip("/") + "/", ROOT_MARK + "/")
-        stored = stored.replace(json.dumps(src.rstrip("/"))[1:-1], ROOT_MARK)
-        (out / "compile_commands" / f"{variant}.json").write_text(stored, encoding="utf-8")
+        text = json.dumps(db, indent=1).replace(src.rstrip("/") + "/", ROOT_MARK + "/")
+        text = text.replace(json.dumps(src.rstrip("/"))[1:-1], ROOT_MARK)
+        (out / "compile_commands" / f"{variant}.json").write_text(text, encoding="utf-8")
+        resolved = defaultdict(list)   # call site -> [(slot, targets)]
+        if fnptr.available():
+            targets, sites, sources, errs = fnptr.resolve(db, src, C_SCOPE)
+            for where, fn, slot in sites:
+                resolved[where].append((slot, sorted(targets.get(slot, ())), fn))
+            for slot, kind, value, where in sources:
+                if kind == "fn":
+                    stored.setdefault((slot, value, where), set()).add(variant)
+            fp_errors |= {(variant, rel(f, src), m) for f, m in errs}
         with tempfile.TemporaryDirectory() as tmp, \
                 concurrent.futures.ThreadPoolExecutor(os.cpu_count() or 2) as pool:
             jobs = [pool.submit(callgraph_tu, e, tmp, i) for i, e in enumerate(db)]
@@ -322,20 +359,30 @@ def c_callgraph(src, out, variants, keep_build):
                     # every function of the same name. A global one (a weak
                     # default too) can be replaced at link time.
                     tl = tn[1] if tn and tn[2] and callee in local else ""
-                    key = (caller, cloc, callee, tl, site)
-                    edges.setdefault(key, set()).add(variant)
+                    found = resolved_at(resolved, site, caller) if callee == "(indirect)" else []
+                    for slot, tgts in found:
+                        for tgt in tgts or ["(indirect)"]:
+                            edges.setdefault((caller, cloc, tgt, "", site, slot), set()).add(variant)
+                    if not found:
+                        edges.setdefault((caller, cloc, callee, tl, site, ""), set()).add(variant)
     rows = []
-    for (caller, cloc, callee, tl, site), vs in edges.items():
-        tdefs = callee_defs(callee, tl, defs, statics)
+    for (caller, cloc, callee, tl, site, via), vs in edges.items():
+        tdefs = callee_defs(callee, tl, defs, statics, keep_static=bool(via))
         tloc = ";".join(tdefs)
         if not (cloc.startswith(C_SCOPE) or site.startswith(C_SCOPE)
                 or any(d.startswith(C_SCOPE) for d in tdefs)):
             continue
         var = "all" if len(vs) == len(variants) else ",".join(sorted(vs))
-        rows.append((caller, cloc, callee, tloc, site, var))
+        rows.append((caller, cloc, callee, tloc, site, var, via))
     rows.sort()
     write_tsv(out / "callgraph.tsv",
-              ["caller", "caller_def", "callee", "callee_def", "callsite", "variants"], rows)
+              ["caller", "caller_def", "callee", "callee_def", "callsite", "variants", "via"], rows)
+    if stored:
+        write_tsv(out / "fnptr.tsv", ["slot", "function", "stored_at", "variants"],
+                  sorted((sl, fn, w, "all" if len(vs) == len(variants) else ",".join(sorted(vs)))
+                         for (sl, fn, w), vs in stored.items()))
+    if fp_errors:
+        write_tsv(out / "fnptr_errors.tsv", ["variant", "file", "error"], sorted(fp_errors))
     srows = []
     for (name, loc), per in sorted(stack.items(), key=lambda kv: kv[0][1]):
         srows.append((name, loc, " ".join(f"{v}={per[v]}" for v in variants if v in per)))
@@ -343,7 +390,7 @@ def c_callgraph(src, out, variants, keep_build):
     if failed:
         write_tsv(out / "callgraph_failed.tsv", ["variant", "file", "error"],
                   [(v, f, e[0] if e else "") for v, f, e in failed])
-    return len(rows), len(failed)
+    return len(rows), len(failed), len(stored)
 
 
 def index_c(src, out, variants, keep_build):
@@ -357,7 +404,11 @@ def index_c(src, out, variants, keep_build):
     write_tsv(out / "symbols.tsv", ["name", "kind", "def", "scope", "signature"], srows)
     stats = {"files": len(frows), "symbols": len(srows)}
     if variants:
-        stats["edges"], stats["failed_tus"] = c_callgraph(src, out, variants, keep_build)
+        if not fnptr.available():
+            print("[index] libclang is missing (pip install libclang): calls through "
+                  "function pointers stay unresolved", file=sys.stderr)
+        stats["edges"], stats["failed_tus"], stats["fnptr_stores"] = \
+            c_callgraph(src, out, variants, keep_build)
     return stats
 
 

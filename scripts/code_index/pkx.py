@@ -208,7 +208,9 @@ def fw_graph():
     is an edge to each."""
     by_callee, by_caller, defs = defaultdict(list), defaultdict(list), defaultdict(set)
     for r in rows("fw", "callgraph.tsv"):
-        caller, cdef, callee, tdef, site, var = (r + [""] * 6)[:6]
+        caller, cdef, callee, tdef, site, var, via = (r + [""] * 7)[:7]
+        if via:
+            var = f"{var} via {via}"
         defs[caller].add(cdef)
         by_caller[(caller, cdef)].append((callee, tdef, site, var))
         for d in (tdef.split(";") if tdef else [""]):
@@ -255,7 +257,11 @@ def cmd_callers(a):
             for caller, cdef, site, var in sorted(by_callee.get(node, [])):
                 edges.append((caller, cdef, site, var))
                 print(f"fw\t{caller}\t{site}\t{var}{label}")
-        refs = other_refs(a.name.split("@", 1)[0], edges)
+        bare = a.name.split("@", 1)[0]
+        stores = [r for r in rows("fw", "fnptr.tsv") if r[1] == bare]
+        for slot, _fn, where, var in stores:
+            print(f"fw\tstored in {slot} at {where}\t{var}")
+        refs = [] if (idx_dir("fw") / "fnptr.tsv").exists() else other_refs(bare, edges)
         if refs:
             print(f"fw\t{len(refs)} non-call reference(s), e.g. function pointers or tables:")
             for r in refs:

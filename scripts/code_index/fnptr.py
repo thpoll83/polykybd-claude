@@ -1,0 +1,370 @@
+"""Resolve firmware calls through function pointers, for build_index.py.
+
+gcc's call graph has an "(indirect)" edge for each call through a pointer and
+no edge to the function that runs. This module parses each translation unit
+with libclang and gives every pointer a "slot":
+
+    field:<struct>.<field>    the pointer is a struct field (ops tables, cmd->fn)
+    var:<name>                a global variable or a global array
+    local:<function>.<name>   a local variable
+    param:<function>#<index>  a function parameter (callbacks)
+
+It records where each function's address is stored into a slot (initializers,
+assignments, arguments) and which slot each indirect call reads. An indirect
+call then gets an edge to every function stored in its slot. A slot that is
+filled from another slot (a parameter passed on, a field copied into a
+variable) takes the other slot's functions too. The result is a superset: a
+call through io->press lists every function ever stored in that field.
+"""
+
+import os
+import sys
+from collections import defaultdict
+
+try:
+    import clang.cindex as ci
+except ImportError:  # reported by build_index.py
+    ci = None
+
+K = ci.CursorKind if ci else None
+
+
+def available():
+    return ci is not None
+
+
+def _strip(c):
+    """Skip parens, implicit casts, casts and `*`/`&` around an expression."""
+    while c is not None:
+        kids = list(c.get_children())
+        if c.kind in (K.UNEXPOSED_EXPR, K.PAREN_EXPR, K.CSTYLE_CAST_EXPR) and kids:
+            c = kids[-1]
+        elif c.kind == K.UNARY_OPERATOR and kids and _op(c) in ("*", "&"):
+            c = kids[0]
+        else:
+            return c
+    return c
+
+
+def _op(c):
+    toks = [t.spelling for t in c.get_tokens()]
+    return toks[0] if toks else ""
+
+
+ALIASES = {}   # "anon@file:line" -> typedef name, filled while parsing
+
+
+def _rel(path):
+    root = os.environ.get("PK_SRC_ROOT", "").rstrip("/") + "/"
+    return path[len(root):] if root != "/" and path.startswith(root) else path
+
+
+def _record_name(t):
+    """A stable name for the struct a field belongs to (the typedef for an anonymous one)."""
+    shown = None
+    while True:
+        if t.kind == ci.TypeKind.POINTER:
+            t = t.get_pointee()
+        elif t.kind in (ci.TypeKind.CONSTANTARRAY, ci.TypeKind.INCOMPLETEARRAY):
+            t = t.element_type
+        elif t.kind == ci.TypeKind.ELABORATED:
+            t = t.get_named_type()
+        elif t.kind == ci.TypeKind.TYPEDEF:
+            shown = shown or t.get_typedef_name()
+            nxt = t.get_declaration().underlying_typedef_type
+            if nxt.kind in (ci.TypeKind.POINTER,):
+                shown = None
+            t = nxt
+        else:
+            break
+    decl = t.get_canonical().get_declaration()
+    tag = decl.spelling if decl is not None else ""
+    if tag and "(unnamed" not in tag and "(anonymous" not in tag:
+        return tag
+    loc = decl.location if decl is not None else None
+    key = f"anon@{_rel(loc.file.name)}:{loc.line}" if loc is not None and loc.file else "anon"
+    if shown:
+        ALIASES[key] = shown
+    return key
+
+
+def slot_of(expr):
+    """The slot an lvalue / callee expression reads, or None."""
+    e = _strip(expr)
+    if e is None:
+        return None
+    if e.kind == K.ARRAY_SUBSCRIPT_EXPR:
+        kids = list(e.get_children())
+        return slot_of(kids[0]) if kids else None
+    if e.kind == K.MEMBER_REF_EXPR:
+        kids = list(e.get_children())
+        if not kids:
+            return None
+        return f"field:{_record_name(kids[0].type)}.{e.spelling}"
+    if e.kind == K.DECL_REF_EXPR and e.referenced is not None:
+        d = e.referenced
+        if d.kind == K.PARM_DECL:
+            fn = d.semantic_parent
+            if fn is not None and fn.kind == K.FUNCTION_DECL:
+                for i, a in enumerate(fn.get_arguments()):
+                    if a == d:
+                        return f"param:{fn.spelling}#{i}"
+            return None
+        if d.kind == K.VAR_DECL:
+            if d.semantic_parent is not None and d.semantic_parent.kind == K.FUNCTION_DECL:
+                return f"local:{d.semantic_parent.spelling}.{d.spelling}"
+            return f"var:{d.spelling}"
+    return None
+
+
+def _value(expr):
+    """('fn', name) for a function address, ('slot', s) for a pointer read, else None."""
+    e = _strip(expr)
+    if e is None:
+        return None
+    if e.kind == K.DECL_REF_EXPR and e.referenced is not None and \
+            e.referenced.kind == K.FUNCTION_DECL:
+        return ("fn", e.referenced.spelling)
+    if e.kind == K.CONDITIONAL_OPERATOR:
+        kids = list(e.get_children())
+        vals = [_value(k) for k in kids[1:]]
+        vals = [v for v in vals if v]
+        return ("many", vals) if vals else None
+    s = slot_of(e)
+    return ("slot", s) if s else None
+
+
+def _is_fnptr(t):
+    t = t.get_canonical()
+    while t.kind in (ci.TypeKind.CONSTANTARRAY, ci.TypeKind.INCOMPLETEARRAY):
+        t = t.element_type.get_canonical()
+    return t.kind == ci.TypeKind.POINTER and \
+        t.get_pointee().get_canonical().kind in (ci.TypeKind.FUNCTIONPROTO,
+                                                 ci.TypeKind.FUNCTIONNOPROTO)
+
+
+class Collector:
+    def __init__(self, root, in_scope):
+        self.root = root.rstrip("/") + "/"
+        self.in_scope = in_scope
+        self.sources = set()   # (slot, kind, value, where)
+        self.sites = set()     # (where, function, slot)
+        self.fn = ""
+
+    def where(self, c):
+        loc = c.location
+        if loc is None:
+            return ""
+        if loc.file is None:
+            return ""
+        f = loc.file.name
+        if f.startswith(self.root):
+            f = f[len(self.root):]
+        return f"{os.path.normpath(f)}:{loc.line}"
+
+    def add(self, slot, val, c):
+        if not slot or not val:
+            return
+        if val[0] == "many":
+            for v in val[1]:
+                self.add(slot, v, c)
+            return
+        self.sources.add((slot, val[0], val[1], self.where(c)))
+
+    def init_list(self, il, slot_prefix_type=None, var_slot=None):
+        """Walk an initializer list; record functions stored in fields or array cells."""
+        t = il.type.get_canonical()
+        kids = list(il.get_children())
+        if t.kind == ci.TypeKind.RECORD:
+            fields = list(t.get_fields())
+            names = [f.spelling for f in fields]
+            rec = _record_name(il.type)
+            pos = 0
+            for k in kids:
+                # libclang lists the children in source order. A designated
+                # child (`.b = fb`) names its field; a positional one takes the
+                # field after the previous one, as in C.
+                toks = [x.spelling for x in k.get_tokens()][:3]
+                if len(toks) == 3 and toks[0] == "." and toks[2] == "=" and toks[1] in names:
+                    pos = names.index(toks[1])
+                if pos >= len(fields):
+                    break
+                f = fields[pos]
+                self.init_value(k, f"field:{rec}.{f.spelling}", f.type)
+                pos += 1
+        elif t.kind in (ci.TypeKind.CONSTANTARRAY, ci.TypeKind.INCOMPLETEARRAY):
+            for k in kids:
+                self.init_value(k, var_slot, t.element_type)
+
+    def init_value(self, k, slot, ftype):
+        ks = _strip(k)
+        if ks is not None and ks.kind == K.INIT_LIST_EXPR:
+            self.init_list(ks, var_slot=slot)
+        elif slot and _is_fnptr(ftype):
+            self.add(slot, _value(k), k)
+
+    def visit(self, c):
+        for ch in c.get_children():
+            self.node(ch)
+
+    def node(self, c):
+        k = c.kind
+        if k == K.FUNCTION_DECL and c.is_definition():
+            outer, self.fn = self.fn, c.spelling
+            self.visit(c)
+            self.fn = outer
+            return
+        if k == K.VAR_DECL:
+            kids = list(c.get_children())
+            init = kids[-1] if kids else None
+            slot = slot_of_decl(c)
+            if init is not None:
+                ini = _strip(init)
+                if ini is not None and ini.kind == K.INIT_LIST_EXPR:
+                    self.init_list(ini, var_slot=slot)
+                elif _is_fnptr(c.type):
+                    self.add(slot, _value(init), init)
+        elif k == K.BINARY_OPERATOR and _assign_op(c):
+            kids = list(c.get_children())
+            if len(kids) == 2 and _is_fnptr(kids[0].type):
+                self.add(slot_of(kids[0]), _value(kids[1]), c)
+        elif k == K.CALL_EXPR:
+            kids = list(c.get_children())
+            ref = c.referenced
+            if ref is not None and ref.kind == K.FUNCTION_DECL:
+                for i, a in enumerate(c.get_arguments()):
+                    if _is_fnptr(a.type):
+                        self.add(f"param:{ref.spelling}#{i}", _value(a), a)
+            elif kids and self.in_scope(self.where(c)):
+                self.sites.add((self.where(c), self.fn, slot_of(kids[0]) or "?"))
+                for i, a in enumerate(c.get_arguments()):
+                    if _is_fnptr(a.type):
+                        self.add(f"param:?#{i}", _value(a), a)
+        self.visit(c)
+
+
+def _assign_op(c):
+    kids = list(c.get_children())
+    if len(kids) != 2:
+        return False
+    toks = [t.spelling for t in c.get_tokens()]
+    lhs = list(kids[0].get_tokens())
+    return len(toks) > len(lhs) and toks[len(lhs)] == "="
+
+
+def slot_of_decl(d):
+    if d.semantic_parent is not None and d.semantic_parent.kind == K.FUNCTION_DECL:
+        return f"local:{d.semantic_parent.spelling}.{d.spelling}"
+    return f"var:{d.spelling}"
+
+
+def clang_args(entry):
+    """The gcc command of a compile_commands entry, made usable for libclang."""
+    args = list(entry["arguments"])
+    tail = []
+    if entry["file"] in args:
+        i = args.index(entry["file"])
+        args, after = args[:i], args[i + 1:]
+        # qmk appends gcc's system include dirs after the file; libclang needs them.
+        for j, a in enumerate(after[:-1]):
+            if a == "-isystem":
+                tail += ["-isystem", after[j + 1]]
+    out, skip = ["--target=thumbv6m-none-eabi", "-w", "-Wno-error"], False
+    drop_next = {"-o", "-MF", "-MT", "-MQ"}
+    for a in args[1:]:
+        if skip:
+            skip = False
+            continue
+        if a in drop_next:
+            skip = True
+            continue
+        if a.startswith(("-mcpu", "-mthumb", "-mno-", "-Wl,", "-Wa,", "-fno-builtin-printf", "-M")) \
+                or a in ("-c",):
+            continue
+        out.append(a)
+    return out + tail
+
+
+def parse_tu(entry, root, scope):
+    idx = ci.Index.create()
+    try:
+        tu = idx.parse(os.path.join(entry["directory"], entry["file"]),
+                       args=clang_args(entry),
+                       options=0)
+    except ci.TranslationUnitLoadError as e:
+        return set(), set(), {"__error__": str(e)}
+    os.environ["PK_SRC_ROOT"] = root
+    col = Collector(root, lambda w: w.startswith(scope))
+    col.visit(tu.cursor)
+    out = dict(ALIASES)
+    errs = [d for d in tu.diagnostics if d.severity >= ci.Diagnostic.Error]
+    if errs:
+        # clang rejects some GCC-only code; the declarations it drops are missing here.
+        out["__diag__"] = f"{len(errs)} clang error(s), first: {errs[0].spelling} at {col.where(errs[0])}"
+    return col.sources, col.sites, out
+
+
+def _worker(args):
+    entry, root, scope = args
+    # The compile command's relative -I and -include paths start at its directory.
+    os.chdir(entry["directory"])
+    return parse_tu(entry, root, scope)
+
+
+def resolve(db, root, scope, jobs=None):
+    """Parse every TU of a compile database. Returns (targets, sites, sources, errors).
+
+    targets: slot -> {function}, closed over slot-to-slot copies.
+    sites:   {(file:line, function, slot)} of the indirect calls in scope.
+    sources: {(slot, kind, value, where)} as recorded.
+    """
+    import concurrent.futures
+    sources, sites, errors, aliases = set(), set(), [], {}
+    with concurrent.futures.ProcessPoolExecutor(jobs or os.cpu_count() or 2) as pool:
+        for (src, st, al), e in zip(pool.map(_worker, [(e, root, scope) for e in db]), db):
+            sources |= src
+            sites |= st
+            for key in ("__error__", "__diag__"):
+                if key in al:
+                    errors.append((e["file"], al.pop(key)))
+            aliases.update(al)
+
+    def named(slot):
+        for key, name in aliases.items():
+            slot = slot.replace(key + ".", name + ".")
+        return slot
+    sources = {(named(a), b, named(c) if b == "slot" else c, d) for a, b, c, d in sources}
+    sites = {(a, b, named(c)) for a, b, c in sites}
+    direct = defaultdict(set)
+    copies = defaultdict(set)
+    for slot, kind, value, _ in sources:
+        if kind == "fn":
+            direct[slot].add(value)
+        elif kind == "slot":
+            copies[slot].add(value)
+    targets = {}
+
+    def close(slot, seen):
+        if slot in targets:
+            return targets[slot]
+        out = set(direct.get(slot, ()))
+        for other in copies.get(slot, ()):
+            if other not in seen:
+                out |= close(other, seen | {other})
+        return out
+    for slot in set(direct) | set(copies) | {s for _, _, s in sites}:
+        targets[slot] = close(slot, {slot})
+    return targets, sites, sources, errors
+
+
+if __name__ == "__main__":
+    import json
+    db = json.load(open(sys.argv[1]))
+    root = sys.argv[2]
+    only = sys.argv[3] if len(sys.argv) > 3 else None
+    if only:
+        db = [e for e in db if e["file"].endswith(only)]
+    t, s, src, err = resolve(db, root, ("keyboards/polykybd/", "modules/polykybd/"))
+    for where, fn, slot in sorted(s):
+        print(f"{where}\t{fn}\t{slot}\t{','.join(sorted(t.get(slot, ()))) or '-'}")
+    print(len(err), "errors", err[:3], file=sys.stderr)
