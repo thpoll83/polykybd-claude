@@ -162,6 +162,11 @@ rules are in polykybd-claude. Mechanics, the `release-notes` branch and the gate
   artifact had ever been applied on hardware. The gate accepts a delta to the release
   commit of only the auto-bump and files the build never reads (copied from
   `qmk-test.yml`'s `paths:` filter).
+- **The gate also refuses a commit whose `HIL test (split72)` job failed** and was not
+  passed by a later run of the same commit. Re-run the failed HIL job, then the release.
+- **`release.yml` verifies the signature against the previous release's `fw_pubkey.h`**
+  (`dev/tools/verify_firmware_sig.py`). A red step means `FW_SIGNING_KEY` does not match
+  the key keyboards hold (`docs/fw-update/signing.md` → *Key rotation*).
 - ⚠️ **Publishing within ~11 min of a firmware merge races that merge's own apply run.**
   On a refusal, look up the newest firmware merge's runs BY `head_sha` first. If its
   apply job is still running, wait and re-run the release. Dispatch `tier: fwapply` only
@@ -338,7 +343,7 @@ placement: [`docs/display/legend-layout.md`](../../../qmk_firmware/keyboards/pol
   `process_record_user()` for it too.
 - ⚠️ **Gate key→display mapping on `key_has_display(r,c)`** (74 keys, 72 OLEDs). Matrix
   and display indices differ on split72's right half; `key_display_index()` is the one
-  fold and `dev/tools/check_disp_index.py` checks it (manual, not in CI). A bug on one half
+  fold and `dev/tools/check_disp_index.py` checks it (CI job `Generated files match their inputs`, with `cog --check`). A bug on one half
   only is a sign of a wrong panel index.
 - ⚠️ **A gate that scans source must strip comments first**, or it matches its own
   documentation. This binds every `dev/tools/check_*.py`.
