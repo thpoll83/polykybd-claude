@@ -48,8 +48,16 @@ LICENSE_RE = re.compile(r"copyright|spdx|license|free software|warranty|gnu gene
                         r"\(c\)|all rights reserved", re.I)
 
 
+def _exec(argv, **kw):
+    """Run a program. Every caller passes a list argv built in this file from fixed
+    program names (git, ctags, qmk) or from a compile_commands.json entry that
+    `qmk compile` wrote for this checkout; no shell runs."""
+    # nosemgrep: python.lang.security.audit.dangerous-subprocess-use-audit
+    return subprocess.run(argv, **kw)
+
+
 def run(cmd, **kw):
-    return subprocess.run(cmd, check=True, text=True, capture_output=True, **kw).stdout
+    return _exec(cmd, check=True, text=True, capture_output=True, **kw).stdout
 
 
 def tsv(row):
@@ -99,7 +107,7 @@ def c_symbols(src, files):
     with tempfile.NamedTemporaryFile("w", delete=False) as lst:
         lst.write("\n".join(paths))
     try:
-        out = run(["ctags", "--languages=C,C++", "--langmap=C:+.h", "--kinds-C=fgsutvdx",
+        out = run(["ctags", "--languages=C,C++", "--langmap=C:+.h", "--kinds-C=fgsutvdxe",
                    "--fields=+nKSse", "--extras=-F", "--output-format=json", "-f", "-",
                    "-L", lst.name], cwd=src)
     finally:
@@ -143,7 +151,7 @@ def compile_db(src, variant, extra, keep_build):
     for e in extra:
         cmd += ["-e", e]
     print(f"[index] {' '.join(cmd)}", file=sys.stderr)
-    subprocess.run(cmd, cwd=src, env=env, check=True, stdout=subprocess.DEVNULL)
+    _exec(cmd, cwd=src, env=env, check=True, stdout=subprocess.DEVNULL)
     db = json.loads(Path(src, "compile_commands.json").read_text())
     if not keep_build:
         Path(src, "compile_commands.json").unlink()
@@ -178,7 +186,7 @@ def callgraph_tu(e, tmp, idx):
     obj = os.path.join(tmp, f"tu{idx}.o")
     # Appended last so that the build's own -Werror does not override -Wno-error.
     out += CG_FLAGS + ["-o", obj]
-    r = subprocess.run(out, cwd=e["directory"], capture_output=True, text=True)
+    r = _exec(out, cwd=e["directory"], capture_output=True, text=True)
     ci = os.path.join(tmp, f"tu{idx}.ci")
     if r.returncode or not os.path.exists(ci):
         return None, e["file"], r.stderr[-400:]
@@ -222,7 +230,7 @@ def parse_ci(text, src):
 
 def c_callgraph(src, out, variants, keep_build):
     defs = {}        # name -> set of def locations
-    edges = {}       # (caller, caller_loc, callee, site) -> set(variants)
+    edges = {}       # (caller, caller_loc, callee, callee_loc or "", site) -> set(variants)
     stack = {}       # (name, loc) -> {variant: "N kind"}
     failed = []
     (out / "compile_commands").mkdir(exist_ok=True)
@@ -250,11 +258,14 @@ def c_callgraph(src, out, variants, keep_build):
                     caller = sn[0] if sn else base_name(s)
                     callee = tn[0] if tn else base_name(t)
                     cloc = sn[1] if sn else ""
-                    key = (caller, cloc, callee, site)
+                    # A callee defined in this TU (a static function) is that
+                    # definition, not every function of the same name.
+                    tl = tn[1] if tn and tn[2] else ""
+                    key = (caller, cloc, callee, tl, site)
                     edges.setdefault(key, set()).add(variant)
     rows = []
-    for (caller, cloc, callee, site), vs in edges.items():
-        tdefs = sorted(defs.get(callee, ()))
+    for (caller, cloc, callee, tl, site), vs in edges.items():
+        tdefs = [tl] if tl else sorted(defs.get(callee, ()))
         tloc = ";".join(tdefs)
         if not (cloc.startswith(C_SCOPE) or site.startswith(C_SCOPE)
                 or any(d.startswith(C_SCOPE) for d in tdefs)):
@@ -309,7 +320,8 @@ def short_sig(fn):
 
 def first_doc_line(node):
     d = ast.get_docstring(node, clean=True) if node is not None else None
-    return d.strip().splitlines()[0][:120] if d else ""
+    d = d.strip() if d else ""
+    return d.splitlines()[0][:120] if d else ""
 
 
 def call_name(f):
@@ -454,8 +466,11 @@ def main():
         "`polykybd-claude/docs/code-index.md`.\n")
     print(json.dumps(meta, indent=1))
     if stats.get("failed_tus"):
+        # The index is written, but its call graph misses those files: exit 2 so
+        # the workflow does not publish it and `pkx.py build` warns.
         print(f"[index] {stats['failed_tus']} translation units failed, see callgraph_failed.tsv",
               file=sys.stderr)
+        sys.exit(2)
 
 
 if __name__ == "__main__":

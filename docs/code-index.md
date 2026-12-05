@@ -1,8 +1,8 @@
 # Code index
 
-The code index answers "where is X defined", "who calls X", "what does a change
-to X reach" and "what is in this file" from small TSV files, so a session does
-not read whole source files to find out. It covers qmk_firmware
+The code index lists definitions, callers, the functions that reach a given
+function and a one-line summary of each file, in small TSV files. A session
+reads those lines instead of whole source files. It covers qmk_firmware
 (`keyboards/polykybd/`, `modules/polykybd/`) and PolyKybdHost (`polyhost/`,
 `scripts/`, `tools/`, `tests/`).
 
@@ -28,11 +28,22 @@ The first query downloads the index from the repo's `code-index` branch into
 1. Before you read source to find a symbol, its callers or a file's purpose, ask
    `pkx.py`. Then read only the lines it points to.
 2. Before you change a firmware function's behaviour or signature, run `impact`
-   on it. The output is the set of code paths that can see the change.
-3. Run `status` first in a branch with changes. Entries for the files it lists
-   describe the default branch, not your working tree. `pkx.py build --repo fw`
-   (about 100 s) or `--repo host` (5 s) rebuilds the index from the working tree.
-   `pkx.py build --repo fw --variants ""` skips the call graph (5 s).
+   on it. It lists the functions that reach it, up to `--depth` (default 6). Each
+   function is printed once, on the first route found, so `impact` is a list of
+   affected functions, not of every route. `callers` gives every direct caller
+   of one function.
+3. Run `status` first in a branch with changes. It lists the files that differ
+   from the indexed snapshot: the default branch for a fetched index, the
+   working tree of that moment for a local build. Entries for those files are
+   out of date. `pkx.py build --repo fw` (about 100 s) or `--repo host` (5 s)
+   rebuilds the index from the working tree.
+4. ⚠️ `pkx.py build --repo fw --variants ""` (5 s) builds symbols only. It
+   replaces the cached index, so `callers`, `callees`, `impact` and `stack` then
+   return nothing and `pre` has no compile database. Run a full build or
+   `pkx.py fetch` before you use them.
+5. Two static functions with the same name are separate nodes. When a name
+   has several definitions, `callers` labels each `name@file:line`, and
+   `impact name@file:line` follows one of them.
 
 ## What each command can miss
 
@@ -41,6 +52,11 @@ The first query downloads the index from the repo's `code-index` branch into
   non-call references (tables, assignments) it finds with `git grep` below the
   edges. A function in `impact`'s "no direct caller" line that is not a QMK hook
   is usually called this way.
+- **The call graph has only the calls that gcc compiled.** Code behind a
+  build option the two variants do not set has no edges. A translation unit
+  that failed to compile is listed in `callgraph_failed.tsv`. The build then
+  exits with status 2, and the workflow does not publish that index. A missing
+  edge is not proof that a call does not exist.
 - **The firmware call graph is per variant.** The last column is `all`,
   `split72` or `split42`. split72 is built in the shipping shape
   (`POLYKYBD_DOOM_PACK=yes`), like the CI. Code behind other build options
@@ -63,8 +79,8 @@ Firmware (`qmk_firmware`):
 | `compile_commands/<variant>.json` | the compile database, for clangd and `pre` |
 
 The call graph comes from gcc's `-fcallgraph-info=su,da`. Each translation unit
-is compiled a second time with inlining off, so every call in the source has an
-edge. Edges are kept when the caller, the call site or the callee is in our
+is compiled a second time with inlining off, so a call that gcc compiles keeps
+its edge even when the optimized build inlines it. Edges are kept when the caller, the call site or the callee is in our
 code, so QMK core calling a `_kb` hook is in the graph. A callee with two
 definitions (a weak QMK default and our override) lists both.
 

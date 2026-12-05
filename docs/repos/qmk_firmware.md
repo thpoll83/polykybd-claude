@@ -25,7 +25,7 @@ matching file.
 
 Find definitions, callers, call chains and stack frames with the code index
 ([`../code-index.md`](../code-index.md)) before reading source: `pkx.py impact <function>`
-lists every path from the QMK hooks to a function you are about to change.
+lists the functions that reach a function you are about to change, up to `--depth`.
 
 ## Building and flashing
 
