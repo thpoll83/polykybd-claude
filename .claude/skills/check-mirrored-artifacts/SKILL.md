@@ -1,6 +1,6 @@
 ---
 name: check-mirrored-artifacts
-description: Verify the files PolyKybd keeps byte-identical across repos have not drifted — the frozen ISO index table (3 copies), the font render manifests, QMK's keycodes.h, publish_release.py, and that no repo carries a stale copy of a shared skill — and, the half no `cmp` can cover, that each GENERATED artifact's generator still resolves its input. Use when a change touches any mirrored or generated file, before a release, when a preview or a decoded value looks wrong for no reason, at the end of a cross-repo session, or when asked "are the copies in sync / did something drift / is this file stale". NOT for syncing font-pack bundles to the host (that is reship-fontpack-bundle) and NOT for editing a shared skill (edit it once, in polykybd-claude).
+description: Verify the files PolyKybd keeps byte-identical across repos have not drifted — the frozen ISO index table (3 copies), the font render manifests, QMK's keycodes.h, publish_release.py, publish-release.yml, jbot-review.yml, and that no repo carries a stale copy of a shared skill — and, the half no `cmp` can cover, that each GENERATED artifact's generator still resolves its input. Use when a change touches any mirrored or generated file, before a release, when a preview or a decoded value looks wrong for no reason, at the end of a cross-repo session, or when asked "are the copies in sync / did something drift / is this file stale". NOT for syncing font-pack bundles to the host (that is reship-fontpack-bundle) and NOT for editing a shared skill (edit it once, in polykybd-claude).
 ---
 
 # Check the mirrored and generated artifacts
@@ -22,8 +22,17 @@ answerable by `cmp`:
 bash /home/user/polykybd-claude/.claude/skills/check-mirrored-artifacts/check_mirrors.sh
 ```
 
-It checks the copies listed below and prints `ok` / `DRIFTED` per line, exiting non-zero on any
-drift or missing file. Measured clean on 2026-09-14 — a clean result is the normal one,
+It checks the copies listed below and prints one result per line:
+
+- `ok`: the two copies are byte-identical.
+- `DRIFTED`: the copies differ. The run exits non-zero.
+- `MISSING`: both repos are checked out and one of them does not have the file. The run
+  exits non-zero.
+- `SKIP`: one of the two repos is not checked out under `/home/user` (for example
+  `wincompose`), so the pair was not compared. A `SKIP` does not change the exit code.
+  Attach the repo and run the script again to compare that pair.
+
+Measured clean on 2026-09-14 — a clean result is the normal one,
 and is evidence the discipline is working rather than that the check is unnecessary.
 
 | artifact | copies | what drift costs |
@@ -34,6 +43,8 @@ and is evidence the discipline is working rather than that the check is unnecess
 | `lang_flags.json` | same two | the editor cannot rebuild a flag glyph correctly |
 | `keycodes.h` | qmk `quantum/`, host `polyhost/res/` | the layout editor shows wrong keycode names, files new ones under the wrong tab, and offers values the firmware moved |
 | `publish_release.py` | qmk + host + wincompose `scripts/` | a release gate present in one copy and absent in another, which is how wincompose shipped two mislabelled releases |
+| `publish-release.yml` | qmk + host `.github/workflows/` | the Flasher app's Publish runs different steps per repo |
+| `jbot-review.yml` | `.github/workflows/` of every checked-out repo that has it | J-Bot runs different steps or a different action version per repo |
 | (formerly) the nine mirrored skills | now ONE copy in `polykybd-claude/.claude/skills/`; the script flags any repo that still carries a copy | each copy becomes the newer one for a different note |
 
 ⚠️ **`publish_release.py` drifted in BOTH directions at once, which no single-sided
@@ -45,6 +56,14 @@ the missing half in wincompose is the mechanism behind two mislabelled releases
 **three** copies, not two, and wincompose is the one a `for` loop over qmk/host misses.
 Its tests live in host `tests/scripts/publish_release_test.py` only — the one repo with a
 Python runner — so that is where a break in any copy surfaces.
+
+⚠️ **`publish-release.yml` is `MISSING` in qmk today.** Only the host has the file. The
+qmk copy is in open PR qmk_firmware#436, so the script exits non-zero until that PR
+merges. This `MISSING` line is expected; any other `MISSING` or `DRIFTED` line is not.
+
+`jbot-review.yml` is compared between every repo under `/home/user` that has the file.
+A checked-out repo without the file is not reported, so the script does not prove that
+all nine repos have it (`docs/review-conventions.md`).
 
 ⚠️ **The skills are the case where drift is PURE LOSS, not tailoring.** Measured before
 they were harmonised: each copy was ahead of the other on a different note, and nothing
