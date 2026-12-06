@@ -309,7 +309,7 @@ def resolved_at(resolved, site, caller):
     if not line.isdigit():
         return []
     here = resolved.get(f"{f}:{line}", [])
-    hits = [h for h in here if h[2] == caller] or here
+    hits = [h for h in here if h[2] == caller]
     if hits:
         if col.isdigit():
             before = [h[3] for h in hits if h[3] <= int(col)]

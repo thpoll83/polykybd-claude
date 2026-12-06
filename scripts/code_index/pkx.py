@@ -266,9 +266,17 @@ def cmd_callers(a):
         stores = [r for r in rows("fw", "fnptr.tsv") if ours(r[1])]
         for slot, _fn, where, var in stores:
             print(f"fw\tstored in {slot} at {where}\t{var}")
-        refs = [] if (idx_dir("fw") / "fnptr.tsv").exists() else other_refs(bare, edges)
+        what = "non-call reference(s), e.g. function pointers or tables"
+        if (idx_dir("fw") / "fnptr.tsv").exists():
+            # The stores above cover every file clang parsed. Search the others.
+            bad = {r[1] for r in rows("fw", "fnptr_errors.tsv")} \
+                if (idx_dir("fw") / "fnptr_errors.tsv").exists() else set()
+            refs = [r for r in other_refs(bare, edges) if r.split(":", 1)[0] in bad] if bad else []
+            what = "non-call reference(s) in files clang could not parse (fnptr_errors.tsv)"
+        else:
+            refs = other_refs(bare, edges)
         if refs:
-            print(f"fw\t{len(refs)} non-call reference(s), e.g. function pointers or tables:")
+            print(f"fw\t{len(refs)} {what}:")
             for r in refs:
                 print(f"fw\t  {r}")
     if a.repo != "fw" and ensure("host"):

@@ -55,7 +55,9 @@ The first query downloads the index from the repo's `code-index` branch into
   `@<file>` after its name (`param:apply@lib/a.c#0`), and so does a stored
   static function in `fnptr.tsv`. A call through a slot gets an edge to every
   function stored in that slot anywhere: in a table initializer, an assignment,
-  or an argument. The edge's last column names the slot (`via
+  or an argument. A function passed as an argument to a call through a pointer
+  is stored in `args:<slot>#<index>` and reaches parameter `<index>` of each
+  function in that slot. The edge's last column names the slot (`via
   field:hid_cmd_t.fn`). `callers` also prints where the function is stored
   (`stored in field:hid_cmd_t.fn at hid_com.c:2166`). The edges are a superset:
   a call through `io->press` lists every function ever stored in that field.
@@ -69,7 +71,8 @@ The first query downloads the index from the repo's `code-index` branch into
 - **clang rejects some GCC-only code.** `fnptr_errors.tsv` lists each
   translation unit with clang errors (AVR `asm` in `lib8tion/trig8.h`,
   `_Alignas` in QMK's USB endpoint table). Function addresses stored in the
-  rejected code are missing.
+  rejected code are missing. For those files `callers` lists the references
+  that `git grep` finds.
 - **The call graph has only the calls that gcc compiled.** Code behind a
   build option the two variants do not set has no edges. A translation unit
   that failed to compile is listed in `callgraph_failed.tsv`. `build_index.py`

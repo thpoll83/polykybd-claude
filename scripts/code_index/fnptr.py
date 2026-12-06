@@ -32,15 +32,26 @@ except ImportError:  # reported by build_index.py
 K = ci.CursorKind if ci else None
 
 
+_OK = None
+
+
 def available():
-    return ci is not None
+    """True when the binding imports and its native library loads."""
+    global _OK
+    if _OK is None:
+        try:
+            _OK = ci is not None and ci.Index.create() is not None
+        except Exception:   # libclang.so missing or wrong version
+            _OK = False
+    return _OK
 
 
 def _strip(c):
     """Skip parens, implicit casts, casts and `*`/`&` around an expression."""
     while c is not None:
         kids = list(c.get_children())
-        if c.kind in (K.UNEXPOSED_EXPR, K.PAREN_EXPR, K.CSTYLE_CAST_EXPR) and kids:
+        if c.kind in (K.UNEXPOSED_EXPR, K.PAREN_EXPR, K.CSTYLE_CAST_EXPR,
+                      K.COMPOUND_LITERAL_EXPR) and kids:
             c = kids[-1]
         elif c.kind == K.UNARY_OPERATOR and kids and _op(c) in ("*", "&"):
             c = kids[0]
@@ -195,13 +206,18 @@ class Collector:
                 # libclang lists the children in source order. A designated
                 # child (`.b = fb`) names its field; a positional one takes the
                 # field after the previous one, as in C.
-                toks = [x.spelling for x in k.get_tokens()][:3]
-                if len(toks) == 3 and toks[0] == "." and toks[2] == "=" and toks[1] in names:
-                    pos = names.index(toks[1])
+                path = _designator(k)
+                if path and path[0] in names:
+                    pos = names.index(path[0])
                 if pos >= len(fields):
                     break
-                f = fields[pos]
-                self.init_value(k, f"field:{rec}.{f.spelling}", f.type)
+                f, frec = fields[pos], rec
+                for name in path[1:]:   # `.inner.fn = x` stores into inner's field fn
+                    sub = {g.spelling: g for g in f.type.get_canonical().get_fields()}
+                    if name not in sub:
+                        break
+                    frec, f = _record_name(f.type), sub[name]
+                self.init_value(k, f"field:{frec}.{f.spelling}", f.type)
                 pos += 1
         elif t.kind in (ci.TypeKind.CONSTANTARRAY, ci.TypeKind.INCOMPLETEARRAY):
             for k in kids:
@@ -239,6 +255,10 @@ class Collector:
             kids = list(c.get_children())
             if len(kids) == 2 and _is_fnptr(kids[0].type):
                 self.add(slot_of(kids[0]), _value(kids[1]), c)
+            elif len(kids) == 2:
+                rhs = _strip(kids[1])
+                if rhs is not None and rhs.kind == K.INIT_LIST_EXPR:
+                    self.init_list(rhs, var_slot=slot_of(kids[0]))
         elif k == K.CALL_EXPR:
             kids = list(c.get_children())
             ref = c.referenced
@@ -247,11 +267,23 @@ class Collector:
                     if _is_fnptr(a.type):
                         self.add(f"param:{_name(ref)}#{i}", _value(a), a)
             elif kids and self.in_scope(self.where(c)):
-                self.sites.add((self.where(c, col=True), self.fn, slot_of(kids[0]) or "?"))
+                slot = slot_of(kids[0]) or "?"
+                self.sites.add((self.where(c, col=True), self.fn, slot))
                 for i, a in enumerate(c.get_arguments()):
                     if _is_fnptr(a.type):
-                        self.add(f"param:?#{i}", _value(a), a)
+                        # resolve() passes it on to parameter i of each target.
+                        self.add(f"args:{slot}#{i}", _value(a), a)
         self.visit(c)
+
+
+def _designator(k):
+    """['inner', 'fn'] for a `.inner.fn = x` initializer, [] for a positional one."""
+    toks = [x.spelling for x in k.get_tokens()]
+    path, i = [], 0
+    while i + 1 < len(toks) and toks[i] == ".":
+        path.append(toks[i + 1])
+        i += 2
+    return path if i < len(toks) and toks[i] == "=" else []
 
 
 def _assign_op(c):
@@ -271,7 +303,11 @@ def slot_of_decl(d):
 
 def clang_args(entry):
     """The gcc command of a compile_commands entry, made usable for libclang."""
-    args = list(entry["arguments"])
+    if "arguments" in entry:
+        args = list(entry["arguments"])
+    else:
+        import shlex
+        args = shlex.split(entry["command"])
     tail = []
     if entry["file"] in args:
         i = args.index(entry["file"])
@@ -348,24 +384,42 @@ def resolve(db, root, scope, jobs=None):
     sites = {(a, b, named(c)) for a, b, c in sites}
     direct = defaultdict(set)
     copies = defaultdict(set)
+    passed = defaultdict(set)   # (call slot, index) -> {(kind, value)} of indirect-call arguments
     for slot, kind, value, _ in sources:
-        if kind == "fn":
+        if slot.startswith("args:"):
+            call, _, i = slot[5:].rpartition("#")
+            passed[(call, i)].add((kind, value))
+        elif kind == "fn":
             direct[slot].add(value)
         elif kind == "slot":
             copies[slot].add(value)
-    targets = {}
 
-    def close(slot, seen):
-        if slot in targets:
-            return targets[slot]
-        out = set(direct.get(slot, ()))
-        for other in copies.get(slot, ()):
-            if other not in seen:
-                out |= close(other, seen | {other})
-        return out
-    for slot in set(direct) | set(copies) | {s for _, _, s in sites}:
-        targets[slot] = close(slot, {slot})
-    return targets, sites, sources, errors
+    def close_all():
+        targets = {}
+
+        def close(slot, seen):
+            out = set(direct.get(slot, ()))
+            for other in copies.get(slot, ()):
+                if other not in seen:
+                    out |= close(other, seen | {other})
+            return out
+        for slot in set(direct) | set(copies) | {s for _, _, s in sites} | \
+                {c for c, _ in passed}:
+            targets[slot] = close(slot, {slot})
+        return targets
+    # An argument of an indirect call goes to that parameter of every target.
+    # A new parameter value can add targets to another call, so repeat.
+    while True:
+        targets, grew = close_all(), False
+        for (call, i), vals in passed.items():
+            for fn in targets.get(call, ()):
+                for kind, value in vals:
+                    into = direct if kind == "fn" else copies
+                    if value not in into[f"param:{fn}#{i}"]:
+                        into[f"param:{fn}#{i}"].add(value)
+                        grew = True
+        if not grew:
+            return targets, sites, sources, errors
 
 
 if __name__ == "__main__":

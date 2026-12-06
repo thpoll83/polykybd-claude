@@ -116,5 +116,45 @@ class StaticSlotTest(unittest.TestCase):
         self.assertEqual(self.targets["param:run#0"], {"cb@a.c"})
 
 
+SLOT_FIXTURE = {
+    "s.c": "struct in { int (*fn)(int); };\n"
+           "struct out { int n; struct in inner; };\n"
+           "struct ops { int (*a)(int); };\n"
+           "int f1(int x) { return x; }\n"
+           "int f2(int x) { return x; }\n"
+           "int f3(int x) { return x; }\n"
+           "struct out o = { .inner.fn = f1 };\n"
+           "struct ops *cur;\n"
+           "void set(void) { *cur = (struct ops){ .a = f2 }; }\n"
+           "int each(int (*cb)(int)) { return cb(1); }\n"
+           "int (*walk)(int (*)(int)) = each;\n"
+           "int go(void) { return walk(f3); }\n",
+}
+
+
+@unittest.skipUnless(fnptr.available(), "libclang not installed")
+class SlotSourcesTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        with tempfile.TemporaryDirectory() as tmp:
+            for name, text in SLOT_FIXTURE.items():
+                (Path(tmp) / name).write_text(text)
+            db = [{"directory": tmp, "file": n, "command": f"gcc -c {n}"} for n in SLOT_FIXTURE]
+            cls.targets, _, _, cls.errors = fnptr.resolve(db, tmp, "", jobs=1)
+
+    def test_command_only_entry_parses(self):
+        self.assertEqual(self.errors, [])
+
+    def test_nested_designator(self):
+        self.assertEqual(self.targets.get("field:in.fn"), {"f1"})
+
+    def test_compound_literal_assignment(self):
+        self.assertEqual(self.targets.get("field:ops.a"), {"f2"})
+
+    def test_argument_of_an_indirect_call_reaches_the_target_parameter(self):
+        self.assertEqual(self.targets.get("var:walk"), {"each"})
+        self.assertEqual(self.targets.get("param:each#0"), {"f3"})
+
+
 if __name__ == "__main__":
     unittest.main()
