@@ -26,10 +26,25 @@ skill; the mechanics, the `release-notes` branch and `scripts/publish_release.py
   `qmk_firmware` (since #503, 2026-12-06) and `PolyKybdHost` have byte-identical
   copies. Start the workflow from the Actions tab or
   from the PolyKybd Flasher app's Maintenance menu (`PolyKybdHost/android/README.md`).
-  `dry_run` is on by default. Publishing needs the repo secret `RELEASE_TOKEN`
-  (fine-grained, Contents read/write): a release made with the built-in `GITHUB_TOKEN`
-  does not start `release.yml`, so the firmware would get no `.bin`/`.uf2`. Only the
-  repository owner's run publishes. A web session still cannot dispatch it.
+  `dry_run` is on by default. Publishing needs the repo secret `RELEASE_TOKEN`: a
+  release made with the built-in `GITHUB_TOKEN` does not start `release.yml`, so the
+  firmware would get no `.bin`/`.uf2`. Only the repository owner's run publishes. A web
+  session still cannot dispatch it.
+  - ⚠️ **`RELEASE_TOKEN` is a personal access token, not the polykybd-flasher GitHub
+    App.** The app only starts the workflow; its permissions do not change what the
+    token can do. The token needs, for each repo it publishes: repository access,
+    **Contents** read/write and **Workflows** read/write (classic token: the `repo`
+    and `workflow` scopes). Edit it under Settings → Developer settings → Personal
+    access tokens. An edited token keeps its value, so the secret stays valid.
+  - ⚠️ **A token without these permissions fails with**
+    `creating release failed (403): Resource not accessible by personal access token`.
+    Workflows read/write matters when the release commit's `.github/workflows/`
+    differs from the default branch, because creating the release also creates its
+    tag on that commit. `PolyKybd-fw-v1.14.1` (2026-12-06) failed twice with this
+    403: its commit `452106dfcc` had no `publish-release.yml` yet and an older
+    `code-index.yml`. Changing the GitHub App's permissions did not help; setting
+    the three permissions above on the token did. Nothing is created on a 403, so
+    run Publish again.
 
 - ⚠️ **The assets are named from the TAG, and `release.yml` now REFUSES a tag whose
   tree declares a different `FW_VERSION`** — its first step, before the build and before
