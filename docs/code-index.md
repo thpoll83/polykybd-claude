@@ -143,11 +143,10 @@ holds no history and triggers no other workflow.
 - ⚠️ A change to `build_index.py` does not re-run either workflow. After it
   merges, the maintainer runs both from the Actions tab (`workflow_dispatch`).
 - ⚠️ The firmware workflow builds both variants with `qmk compile --compiledb`
-  and needs universal-ctags (installed in the job) and the libclang Python
-  package. ⚠️ The job does not install libclang yet (a follow-up change to
-  qmk_firmware's `code-index.yml`), so the published index has no pointer
-  edges until then. A local `pkx.py build` needs `apt-get install -y universal-ctags` and
-  `pip install libclang==18.1.1` once per container. Without libclang the build
+  and needs universal-ctags and the libclang Python package. The job installs
+  both and fails if libclang does not load. A local `pkx.py build` needs
+  `apt-get install -y universal-ctags` and `pip install libclang==18.1.1` once
+  per container. Without libclang the build
   prints a warning and leaves every pointer call as `(indirect)`; `impact` and
   `callers` say so on such an index (`fnptr_resolved` in `meta.json`).
 - ⚠️ `qmk compile --compiledb` cleans `.build/` first. After a firmware
