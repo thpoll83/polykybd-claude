@@ -150,9 +150,13 @@ and relative links were adjusted to suit a standalone file.
     no threads and the summary showed only the walkthrough. The review with two
     architecture findings followed seconds later (10:40:38), and the "Review
     finished" reply to `@coderabbitai review` six seconds after that. The PR was
-    merged at 10:41 without that review being read. **Before you merge, wait for
-    the "Review finished" reply, then read the review whose `commit_id` equals the
-    head sha.**
+    merged at 10:41 without that review being read. **After CodeRabbit answers
+    `@coderabbitai review` with "Review triggered", wait for its "Review finished"
+    reply before you merge.** Then read the review whose `commit_id` equals the head
+    sha. A clean pass creates no review object: read the summary body and its
+    `📥 Commits` range instead. If CodeRabbit refuses or skips the request, no
+    "Review finished" reply comes: ask Revix and J-Bot (the review order in
+    `CLAUDE.md` → *Code review*).
   - ⚠️ **A check run's CONCLUSION can say `success` while its TITLE reports an
     open alert.** On #255 `CodeQL` read `completed / success / "1 new alert"`
     with an error-severity finding outstanding; a rollup that reads only the
