@@ -141,12 +141,21 @@ force-pushes the result as one commit to the `code-index` branch. The branch
 holds no history and triggers no other workflow.
 
 - ⚠️ A change to `build_index.py` does not re-run either workflow. After it
-  merges, the maintainer runs both from the Actions tab (`workflow_dispatch`).
+  merges, run both: `gh api -X POST
+  repos/thpoll83/<repo>/actions/workflows/code-index.yml/dispatches -f ref=<default>`
+  works from a web session (PolyKybdHost run 47638318792). A change only to the
+  firmware call graph (`fnptr.py`, `edge_rows`) leaves the host index byte-identical:
+  for #71 the builders before and after it and the CI run built the same files from
+  host commit 162a28c.
 - ⚠️ The firmware workflow builds both variants with `qmk compile --compiledb`
   and needs universal-ctags and the libclang Python package. The job installs
   both and fails if libclang does not load. A local `pkx.py build` needs
-  `apt-get install -y universal-ctags` and `pip install libclang==18.1.1` once
-  per container. Without libclang the build
+  `apt-get install -y universal-ctags` and
+  `/usr/local/bin/python3 -m pip install libclang==18.1.1` once per container
+  (a bare `pip` with the venv first on `PATH` installs into the venv). ⚠️ Run `pkx.py build` with `/usr/local/bin/python3`. It runs the
+  build with its own interpreter and adds the qmk venv to `PATH` itself. The venv's
+  `python3` has no libclang, so with the venv first on `PATH` the build resolves no
+  pointer calls (2026-12-06). Without libclang the build
   prints a warning and leaves every pointer call as `(indirect)`; `impact` and
   `callers` say so on such an index (`fnptr_resolved` in `meta.json`).
 - ⚠️ `qmk compile --compiledb` cleans `.build/` first. After a firmware

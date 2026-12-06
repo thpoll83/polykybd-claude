@@ -186,7 +186,9 @@ and relative links were adjusted to suit a standalone file.
     On PolyKybdHost#921 (2026-11-16) nothing came 55 minutes after "On it". Wait
     about 30 minutes, then ask CodeRabbit at its next hourly slot, and ask Revix
     again on the next push (the second request on #921 came back as a clean check
-    run). Its labels: `**issue:**` is
+    run). ⚠️ Revix does not answer in polykybd-claude: on #71 and #73 (2026-12-06) a
+    request got no reply, no check run and no review, while on qmk_firmware#502 it
+    replied within 90 s. Do not wait for it there. Its labels: `**issue:**` is
     blocking: verify it and fix what is real. `**suggestion:**` is optional under the PR rules: reply,
     resolve, and fix it only in a push you are making anyway. Some findings name
     a repo rule (`📏 Rule: explicit-utf8-encoding`). ⚠️ Its
@@ -305,6 +307,10 @@ and relative links were adjusted to suit a standalone file.
     "you've used your own review budget" or "too large", and Greptile and Qodo are
     over their limits or paused. On PolyKybdHost#875 Sourcery was out of budget and Revix
     was asked by hand.
+    ⚠️ Sourcery posts its budget notice as a comment seconds after the PR opens. When
+    it is there, post `@coderabbitai review`, `@revix-ai-review review` and `/jbot` in
+    the same turn. On qmk#502 (2026-12-06) only CodeRabbit was asked, and the user had
+    to ask for the other two before the merge.
   - ⚠️ **By 2026-10-08 CodeRabbit auto-review was OFF on all four repos, not only
     `polykybd-docs`.** On qmk#359, host#322 and ctnd#110 it posted *"Review skipped
     — Auto reviews are disabled on this repository"*, and it said the same again on
