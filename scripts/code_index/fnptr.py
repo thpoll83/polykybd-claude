@@ -165,11 +165,10 @@ def _is_fnptr(t):
 
 
 class Collector:
-    def __init__(self, root, in_scope):
+    def __init__(self, root):
         self.root = root.rstrip("/") + "/"
-        self.in_scope = in_scope
         self.sources = set()   # (slot, kind, value, where)
-        self.sites = set()     # (where, function, slot)
+        self.sites = set()     # (file:line:column, function, slot, callee column)
         self.fn = ""
 
     def where(self, c, col=False):
@@ -202,21 +201,31 @@ class Collector:
             names = [f.spelling for f in fields]
             rec = _record_name(il.type)
             pos = 0
+            inner = None   # (fields, index, record) after a `.a.b = x` designator
             for k in kids:
                 # libclang lists the children in source order. A designated
                 # child (`.b = fb`) names its field; a positional one takes the
-                # field after the previous one, as in C.
+                # field after the previous one, as in C. After `.a.b = x`, the
+                # next positional value goes to the field after a.b, then after a.
                 path = _designator(k)
+                if not path and inner and inner[1] + 1 < len(inner[0]):
+                    inner = (inner[0], inner[1] + 1, inner[2])
+                    g = inner[0][inner[1]]
+                    self.init_value(k, f"field:{inner[2]}.{g.spelling}", g.type)
+                    continue
+                inner = None
                 if path and path[0] in names:
                     pos = names.index(path[0])
                 if pos >= len(fields):
                     break
                 f, frec = fields[pos], rec
                 for name in path[1:]:   # `.inner.fn = x` stores into inner's field fn
-                    sub = {g.spelling: g for g in f.type.get_canonical().get_fields()}
+                    subs = list(f.type.get_canonical().get_fields())
+                    sub = [g.spelling for g in subs]
                     if name not in sub:
                         break
-                    frec, f = _record_name(f.type), sub[name]
+                    frec, f = _record_name(f.type), subs[sub.index(name)]
+                    inner = (subs, sub.index(name), frec)
                 self.init_value(k, f"field:{frec}.{f.spelling}", f.type)
                 pos += 1
         elif t.kind in (ci.TypeKind.CONSTANTARRAY, ci.TypeKind.INCOMPLETEARRAY):
@@ -266,9 +275,14 @@ class Collector:
                 for i, a in enumerate(c.get_arguments()):
                     if _is_fnptr(a.type):
                         self.add(f"param:{_name(ref)}#{i}", _value(a), a)
-            elif kids and self.in_scope(self.where(c)):
+            elif kids:
+                # Every indirect call, also in QMK core: its target can be our code.
                 slot = slot_of(kids[0]) or "?"
-                self.sites.add((self.where(c, col=True), self.fn, slot))
+                # gcc reports `(s->fn)(x)` at `s`, the start of the callee inside
+                # the parentheses; clang's call starts at `(`. Keep both columns.
+                callee = _strip(kids[0])
+                ccol = callee.extent.start.column if callee is not None else 0
+                self.sites.add((self.where(c, col=True), self.fn, slot, ccol))
                 for i, a in enumerate(c.get_arguments()):
                     if _is_fnptr(a.type):
                         # resolve() passes it on to parameter i of each target.
@@ -308,14 +322,10 @@ def clang_args(entry):
     else:
         import shlex
         args = shlex.split(entry["command"])
-    tail = []
     if entry["file"] in args:
-        i = args.index(entry["file"])
-        args, after = args[:i], args[i + 1:]
-        # qmk appends gcc's system include dirs after the file; libclang needs them.
-        for j, a in enumerate(after[:-1]):
-            if a == "-isystem":
-                tail += ["-isystem", after[j + 1]]
+        # Only the source file goes; options after it (qmk appends gcc's
+        # -isystem dirs and predefined macros there) are kept.
+        args.remove(entry["file"])
     out, skip = ["--target=thumbv6m-none-eabi", "-w", "-Wno-error"], False
     drop_next = {"-o", "-MF", "-MT", "-MQ"}
     for a in args[1:]:
@@ -329,7 +339,7 @@ def clang_args(entry):
                 or a in ("-c",):
             continue
         out.append(a)
-    return out + tail
+    return out
 
 
 def parse_tu(entry, root, scope):
@@ -341,13 +351,15 @@ def parse_tu(entry, root, scope):
     except ci.TranslationUnitLoadError as e:
         return set(), set(), {"__error__": str(e)}
     os.environ["PK_SRC_ROOT"] = root
-    col = Collector(root, lambda w: w.startswith(scope))
+    col = Collector(root)
     col.visit(tu.cursor)
     out = dict(ALIASES)
     errs = [d for d in tu.diagnostics if d.severity >= ci.Diagnostic.Error]
     if errs:
         # clang rejects some GCC-only code; the declarations it drops are missing here.
         out["__diag__"] = f"{len(errs)} clang error(s), first: {errs[0].spelling} at {col.where(errs[0])}"
+        # The files that hold the rejected code, headers included.
+        out["__diag_files__"] = " ".join(sorted({col.where(d).rpartition(":")[0] for d in errs} - {""}))
     return col.sources, col.sites, out
 
 
@@ -362,8 +374,9 @@ def resolve(db, root, scope, jobs=None):
     """Parse every TU of a compile database. Returns (targets, sites, sources, errors).
 
     targets: slot -> {function}, closed over slot-to-slot copies.
-    sites:   {(file:line:column, function, slot)} of the indirect calls in scope.
+    sites:   {(file:line:column, function, slot, callee column)} of every indirect call.
     sources: {(slot, kind, value, where)} as recorded.
+    errors:  [(translation unit, message, files with clang errors)].
     """
     import concurrent.futures
     sources, sites, errors, aliases = set(), set(), [], {}
@@ -371,9 +384,10 @@ def resolve(db, root, scope, jobs=None):
         for (src, st, al), e in zip(pool.map(_worker, [(e, root, scope) for e in db]), db):
             sources |= src
             sites |= st
+            files = al.pop("__diag_files__", "")
             for key in ("__error__", "__diag__"):
                 if key in al:
-                    errors.append((e["file"], al.pop(key)))
+                    errors.append((e["file"], al.pop(key), files))
             aliases.update(al)
 
     def named(slot):
@@ -381,7 +395,7 @@ def resolve(db, root, scope, jobs=None):
             slot = slot.replace(key + ".", name + ".")
         return slot
     sources = {(named(a), b, named(c) if b == "slot" else c, d) for a, b, c, d in sources}
-    sites = {(a, b, named(c)) for a, b, c in sites}
+    sites = {(a, b, named(c), d) for a, b, c, d in sites}
     direct = defaultdict(set)
     copies = defaultdict(set)
     passed = defaultdict(set)   # (call slot, index) -> {(kind, value)} of indirect-call arguments
@@ -394,19 +408,21 @@ def resolve(db, root, scope, jobs=None):
         elif kind == "slot":
             copies[slot].add(value)
 
-    def close_all():
-        targets = {}
-
-        def close(slot, seen):
-            out = set(direct.get(slot, ()))
-            for other in copies.get(slot, ()):
+    def close(slot):
+        """The functions stored in `slot` or in any slot copied into it."""
+        out, seen, todo = set(), {slot}, [slot]
+        while todo:   # no recursion: a long chain of copies cannot overflow the stack
+            s = todo.pop()
+            out |= direct.get(s, set())
+            for other in copies.get(s, ()):
                 if other not in seen:
-                    out |= close(other, seen | {other})
-            return out
-        for slot in set(direct) | set(copies) | {s for _, _, s in sites} | \
-                {c for c, _ in passed}:
-            targets[slot] = close(slot, {slot})
-        return targets
+                    seen.add(other)
+                    todo.append(other)
+        return out
+
+    def close_all():
+        return {slot: close(slot) for slot in set(direct) | set(copies) |
+                {s for _, _, s, _ in sites} | {c for c, _ in passed}}
     # An argument of an indirect call goes to that parameter of every target.
     # A new parameter value can add targets to another call, so repeat.
     while True:
@@ -430,6 +446,6 @@ if __name__ == "__main__":
     if only:
         db = [e for e in db if e["file"].endswith(only)]
     t, s, src, err = resolve(db, root, ("keyboards/polykybd/", "modules/polykybd/"))
-    for where, fn, slot in sorted(s):
+    for where, fn, slot, _ in sorted(s):
         print(f"{where}\t{fn}\t{slot}\t{','.join(sorted(t.get(slot, ()))) or '-'}")
     print(len(err), "errors", err, file=sys.stderr)

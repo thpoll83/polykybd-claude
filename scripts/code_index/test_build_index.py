@@ -66,22 +66,34 @@ class ParseNmTest(unittest.TestCase):
 
 
 class ResolvedAtTest(unittest.TestCase):
-    # file:line -> [(slot, targets, function, clang column)]
-    R = {"x.c:5": [("field:ops.a", ["fa"], "run", 33), ("field:ops.b", ["fb"], "run", 43)],
-         "x.c:6": [("field:ops.a", ["fa"], "run2", 34)],
-         "x.c:9": [("var:cb", ["fc"], "late", 10)]}
+    # file:line -> [(slot, targets, function, clang call column, callee column)]
+    R = {"x.c:5": [("field:ops.a", ["fa"], "run", 33, 33), ("field:ops.b", ["fb"], "run", 43, 43)],
+         "x.c:6": [("field:ops.a", ["fa"], "run2", 34, 36)],
+         "x.c:7": [("field:ops.a", ["fa"], "mixed", 5, 5)],
+         "x.c:8": [("field:ops.b", ["fb"], "mixed", 9, 9)],
+         "x.c:10": [("var:a", ["fa"], "outer", 9, 9)],
+         "x.c:11": [("var:b", ["fb"], "outer", 9, 9)]}
 
     def test_two_calls_on_one_line_get_their_own_slot(self):
         self.assertEqual(bi.resolved_at(self.R, "x.c:5:33", "run"), [("field:ops.a", ["fa"])])
         self.assertEqual(bi.resolved_at(self.R, "x.c:5:43", "run"), [("field:ops.b", ["fb"])])
 
     def test_gcc_column_inside_parentheses(self):
-        # (s->a)(1): clang column 34, gcc column 36.
+        # (s->a)(1): clang's call starts at 34, gcc reports the callee at 36.
         self.assertEqual(bi.resolved_at(self.R, "x.c:6:36", "run2"), [("field:ops.a", ["fa"])])
 
-    def test_call_that_spans_lines(self):
-        self.assertEqual(bi.resolved_at(self.R, "x.c:7:3", "late"), [("var:cb", ["fc"])])
-        self.assertEqual(bi.resolved_at(self.R, "x.c:7:3", "other"), [])
+    def test_mixed_line_does_not_take_the_previous_call(self):
+        # x->a(); printf("%d",\n x->b());  gcc reports b at printf (7:13).
+        self.assertEqual(bi.resolved_at(self.R, "x.c:7:5", "mixed"), [("field:ops.a", ["fa"])])
+        self.assertEqual(bi.resolved_at(self.R, "x.c:7:13", "mixed"), [("field:ops.b", ["fb"])])
+
+    def test_calls_in_a_multiline_expression_keep_every_slot(self):
+        # return outer(\n a(1),\n b(2));  gcc reports both at line 9.
+        both = [("var:a", ["fa"]), ("var:b", ["fb"])]
+        self.assertEqual(bi.resolved_at(self.R, "x.c:9:12", "outer"), both)
+
+    def test_other_function(self):
+        self.assertEqual(bi.resolved_at(self.R, "x.c:5:33", "other"), [])
 
 
 STATIC_FIXTURE = {
@@ -128,7 +140,17 @@ SLOT_FIXTURE = {
            "void set(void) { *cur = (struct ops){ .a = f2 }; }\n"
            "int each(int (*cb)(int)) { return cb(1); }\n"
            "int (*walk)(int (*)(int)) = each;\n"
-           "int go(void) { return walk(f3); }\n",
+           "int go(void) { return walk(f3); }\n"
+           "struct two { int (*p)(int); int (*q)(int); };\n"
+           "struct wrap { struct two t; int (*r)(int); };\n"
+           "int f4(int x) { return x; }\n"
+           "int f5(int x) { return x; }\n"
+           "struct wrap w = { .t.p = f4, f5 };\n"
+           "#ifdef AFTER\n"
+           "int (*opt)(int) = f1;\n"
+           "#else\n"
+           "int (*opt)(int) = f2;\n"
+           "#endif\n",
 }
 
 
@@ -139,7 +161,7 @@ class SlotSourcesTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             for name, text in SLOT_FIXTURE.items():
                 (Path(tmp) / name).write_text(text)
-            db = [{"directory": tmp, "file": n, "command": f"gcc -c {n}"} for n in SLOT_FIXTURE]
+            db = [{"directory": tmp, "file": n, "command": f"gcc -c {n} -DAFTER"} for n in SLOT_FIXTURE]
             cls.targets, _, _, cls.errors = fnptr.resolve(db, tmp, "", jobs=1)
 
     def test_command_only_entry_parses(self):
@@ -150,6 +172,13 @@ class SlotSourcesTest(unittest.TestCase):
 
     def test_compound_literal_assignment(self):
         self.assertEqual(self.targets.get("field:ops.a"), {"f2"})
+
+    def test_positional_value_after_a_nested_designator(self):
+        self.assertEqual(self.targets.get("field:two.p"), {"f4"})
+        self.assertEqual(self.targets.get("field:two.q"), {"f5"})
+
+    def test_options_after_the_source_file_are_kept(self):
+        self.assertEqual(self.targets.get("var:opt"), {"f1"})
 
     def test_argument_of_an_indirect_call_reaches_the_target_parameter(self):
         self.assertEqual(self.targets.get("var:walk"), {"each"})

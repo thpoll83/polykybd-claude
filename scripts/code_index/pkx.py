@@ -258,19 +258,28 @@ def cmd_callers(a):
                 edges.append((caller, cdef, site, var))
                 print(f"fw\t{caller}\t{site}\t{var}{label}")
         bare = a.name.split("@", 1)[0]
-        files = {loc.rpartition(":")[0] for _, loc in ids if loc}
+        static = {tuple(r[:2]) for r in rows("fw", "static.tsv")} \
+            if (idx_dir("fw") / "static.tsv").exists() else set()
+        known = [n for n in ids if n[1]]
+        sfiles = {loc.rpartition(":")[0] for n, loc in known if (n, loc) in static}
+        has_global = not known or any(n not in static for n in known)
 
-        def ours(fn):   # a static function is stored as name@file
+        def ours(fn):   # a static function is stored as name@file, a global one as name
             name, _, f = fn.partition("@")
-            return name == bare and (not f or not files or f in files)
+            if name != bare:
+                return False
+            return (f in sfiles or not known) if f else has_global
         stores = [r for r in rows("fw", "fnptr.tsv") if ours(r[1])]
         for slot, _fn, where, var in stores:
             print(f"fw\tstored in {slot} at {where}\t{var}")
         what = "non-call reference(s), e.g. function pointers or tables"
         if (idx_dir("fw") / "fnptr.tsv").exists():
             # The stores above cover every file clang parsed. Search the others.
-            bad = {r[1] for r in rows("fw", "fnptr_errors.tsv")} \
-                if (idx_dir("fw") / "fnptr_errors.tsv").exists() else set()
+            bad = set()
+            for r in rows("fw", "fnptr_errors.tsv") \
+                    if (idx_dir("fw") / "fnptr_errors.tsv").exists() else []:
+                bad.add(r[1])   # the translation unit and every file with a clang error
+                bad.update(r[3].split() if len(r) > 3 else [])
             refs = [r for r in other_refs(bare, edges) if r.split(":", 1)[0] in bad] if bad else []
             what = "non-call reference(s) in files clang could not parse (fnptr_errors.tsv)"
         else:
@@ -326,6 +335,10 @@ def cmd_impact(a):
     if cut:
         print(f"# stopped at depth {a.depth} with {len(cut)} functions that have callers; "
               f"raise --depth to go further")
+    if (idx_dir("fw") / "fnptr_errors.tsv").exists():
+        n = len(rows("fw", "fnptr_errors.tsv"))
+        print(f"# clang could not parse {n} translation unit(s) fully (fnptr_errors.tsv): "
+              f"a call through a pointer can have more targets than listed")
 
 
 def cmd_stack(a):

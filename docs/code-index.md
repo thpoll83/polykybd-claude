@@ -61,6 +61,9 @@ The first query downloads the index from the repo's `code-index` branch into
   field:hid_cmd_t.fn`). `callers` also prints where the function is stored
   (`stored in field:hid_cmd_t.fn at hid_com.c:2166`). The edges are a superset:
   a call through `io->press` lists every function ever stored in that field.
+  When gcc reports several pointer calls of one expression at the same place
+  (calls in the arguments of a call that spans lines), each of them gets the
+  targets of all of them.
 - **An indirect call with no target** keeps the callee `(indirect)`. On
   2026-12-05 three remain: `USBConfig.sof_cb` (QMK never sets it), the core1
   entry point (passed to the hardware) and the DOOM pack's `init` (read from the
@@ -69,10 +72,11 @@ The first query downloads the index from the repo's `code-index` branch into
   `stub_void`). The functions that run when a pack is loaded are in the pack
   image, which is built separately and not indexed.
 - **clang rejects some GCC-only code.** `fnptr_errors.tsv` lists each
-  translation unit with clang errors (AVR `asm` in `lib8tion/trig8.h`,
-  `_Alignas` in QMK's USB endpoint table). Function addresses stored in the
-  rejected code are missing. For those files `callers` lists the references
-  that `git grep` finds.
+  translation unit with clang errors and the files that hold them (AVR `asm` in
+  `lib8tion/trig8.h`, `_Alignas` in QMK's USB endpoint table). Function
+  addresses stored in the rejected code are missing, so a pointer call can have
+  more targets than the graph lists; `impact` says so below its result. For
+  those files `callers` lists the references that `git grep` finds.
 - **The call graph has only the calls that gcc compiled.** Code behind a
   build option the two variants do not set has no edges. A translation unit
   that failed to compile is listed in `callgraph_failed.tsv`. `build_index.py`
@@ -99,7 +103,8 @@ Firmware (`qmk_firmware`):
 | `callgraph.tsv` | call site: caller, caller def, callee, callee def(s), call site, variants, pointer slot (empty for a direct call) |
 | `stack.tsv` | function: def, frame bytes per variant (`static` = fixed size) |
 | `fnptr.tsv` | function address stored in a pointer slot: slot, function, where, variants |
-| `fnptr_errors.tsv` | translation unit with clang errors: variant, file, first error |
+| `fnptr_errors.tsv` | translation unit with clang errors: variant, file, first error, files with errors |
+| `static.tsv` | static function: name, def (for `callers name@file:line`) |
 | `compile_commands/<variant>.json` | the compile database, for clangd and `pre` |
 
 The call graph comes from gcc's `-fcallgraph-info=su,da`. Each translation unit
@@ -132,8 +137,10 @@ holds no history and triggers no other workflow.
 - ⚠️ A change to `build_index.py` does not re-run either workflow. After it
   merges, the maintainer runs both from the Actions tab (`workflow_dispatch`).
 - ⚠️ The firmware workflow builds both variants with `qmk compile --compiledb`
-  and needs universal-ctags and the libclang Python package (both installed in
-  the job). A local `pkx.py build` needs `apt-get install -y universal-ctags` and
+  and needs universal-ctags (installed in the job) and the libclang Python
+  package. ⚠️ The job does not install libclang yet (a follow-up change to
+  qmk_firmware's `code-index.yml`), so the published index has no pointer
+  edges until then. A local `pkx.py build` needs `apt-get install -y universal-ctags` and
   `pip install libclang==18.1.1` once per container. Without libclang the build
   prints a warning and leaves every pointer call as `(indirect)`.
 - ⚠️ `qmk compile --compiledb` cleans `.build/` first. After a firmware
