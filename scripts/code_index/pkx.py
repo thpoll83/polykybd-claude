@@ -260,14 +260,12 @@ def stored_here(query, ids, defs, static, stored):
     gdefs = [d for n, d in ids if d in defs.get(n, ()) and (n, d) not in static]
     if not sdefs and not gdefs:
         # Nothing known about the query: show the stores of the name, but only
-        # the file's own when both name a file. static.tsv has the definition
-        # line of a static store: a static of the name in that file at another
-        # line is a different function than `name@file:line`.
+        # the file's own when both name a file. A store has no definition line,
+        # so it cannot confirm `name@file:line` without static.tsv or the graph.
         if not (want and f):
             return True
         wfile, _, wline = want.partition(":")
-        return f == wfile and not (wline and any(
-            n == bare and loc.rpartition(":")[0] == wfile for n, loc in static))
+        return f == wfile and not wline
     if f:
         return f in {loc.rpartition(":")[0] for loc in sdefs}
     return bool(gdefs)
@@ -359,6 +357,9 @@ def fnptr_notes():
     if stats.get("fnptr_resolved") is False:
         notes.append("# this index was built without libclang: calls through function "
                      "pointers have no targets and no stores are listed")
+    elif "edges" in stats and "fnptr_resolved" not in stats:
+        notes.append("# this index was built by an older build_index.py: calls through "
+                     "function pointers can have no targets; run `pkx.py build`")
     if (idx_dir("fw") / "fnptr_errors.tsv").exists():
         n = len(rows("fw", "fnptr_errors.tsv"))
         notes.append(f"# clang could not parse {n} translation unit(s) fully (fnptr_errors.tsv): "

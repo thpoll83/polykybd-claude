@@ -418,6 +418,11 @@ class FnptrNotesTest(unittest.TestCase):
         self.assertEqual(len(notes), 1)
         self.assertIn("could not parse 1 translation unit", notes[0])
 
+    def test_index_from_an_older_builder(self):
+        notes = self.notes({"edges": 10}, False)
+        self.assertEqual(len(notes), 1)
+        self.assertIn("older build_index.py", notes[0])
+
     def test_complete_index(self):
         self.assertEqual(self.notes({"fnptr_resolved": True}, False), [])
 
@@ -456,7 +461,8 @@ class StoredHereTest(unittest.TestCase):
     def test_file_query_skips_another_file_store_when_nothing_is_known(self):
         self.assertFalse(self.here("helper@c.c", "helper@d.c"))
         self.assertTrue(self.here("helper@c.c", "helper@c.c"))
-        self.assertTrue(self.here("helper@c.c:4", "helper@c.c"))
+        # The store has no definition line: nothing confirms line 4.
+        self.assertFalse(self.here("helper@c.c:4", "helper@c.c"))
 
     def test_line_query_skips_a_static_at_another_line(self):
         # static.tsv has helper at a.c:3: helper@a.c:4 is another function.
