@@ -229,12 +229,17 @@ def ids_for(name, defs):
     return sorted((name, d) for d in defs.get(name, {""}))
 
 
-def other_refs(name, edges):
-    """Count source references that are not calls in the graph (pointers, tables)."""
-    out = git("fw", "grep", "-n", "-w", "-e", name, "--",
-              *(f":(glob){d}/**/*.{x}" for d in ("keyboards/polykybd", "modules/polykybd",
-                                                  "quantum", "tmk_core") for x in ("c", "h")),
-              check=False)
+def other_refs(name, edges, files=None):
+    """Count source references that are not calls in the graph (pointers, tables).
+
+    Searches `files` when given, else the firmware and QMK core sources.
+    """
+    paths = sorted(files) if files is not None else [
+        f":(glob){d}/**/*.{x}" for d in ("keyboards/polykybd", "modules/polykybd",
+                                         "quantum", "tmk_core") for x in ("c", "h")]
+    if not paths:
+        return []
+    out = git("fw", "grep", "-n", "-w", "-e", name, "--", *paths, check=False)
     sites = {s for *_, s, _ in edges}
     refs = []
     for line in out.splitlines():
@@ -280,7 +285,7 @@ def cmd_callers(a):
                     if (idx_dir("fw") / "fnptr_errors.tsv").exists() else []:
                 bad.add(r[1])   # the translation unit and every file with a clang error
                 bad.update(r[3].split() if len(r) > 3 else [])
-            refs = [r for r in other_refs(bare, edges) if r.split(":", 1)[0] in bad] if bad else []
+            refs = other_refs(bare, edges, bad)
             what = "non-call reference(s) in files clang could not parse (fnptr_errors.tsv)"
         else:
             refs = other_refs(bare, edges)

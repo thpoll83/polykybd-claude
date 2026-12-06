@@ -1,5 +1,6 @@
 """Tests for build_index.py. Run: python3 -m unittest scripts/code_index/test_build_index.py"""
 import shutil
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -8,6 +9,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import build_index as bi  # noqa: E402
 import fnptr  # noqa: E402
+import pkx  # noqa: E402
 
 FIXTURE = {
     # a.c: its own static helper, and a weak hook that it calls itself.
@@ -201,6 +203,38 @@ class SlotSourcesTest(unittest.TestCase):
         # return sum(1,\n 2 +\n walk(f3));  walk is on line 26, sum starts on 24.
         lines = {s[4] for s in self.sites if s[1] == "multi"}
         self.assertEqual(lines, {(24, 26)})
+
+
+class OtherRefsTest(unittest.TestCase):
+    """`callers` searches the files clang could not parse, wherever they are."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp = tempfile.TemporaryDirectory()
+        root = Path(cls.tmp.name)
+        for rel, text in {"lib/lib8tion/trig8.h": "static fn_t t = cb;\n",
+                          "quantum/q.c": "fn_t q = cb;\n"}.items():
+            (root / rel).parent.mkdir(parents=True, exist_ok=True)
+            (root / rel).write_text(text, encoding="utf-8")
+        for args in (["init", "-q"], ["add", "-A"]):
+            subprocess.run(["git", "-C", str(root), *args], check=True)
+        cls.saved = pkx.src_dir
+        pkx.src_dir = lambda key: root
+
+    @classmethod
+    def tearDownClass(cls):
+        pkx.src_dir = cls.saved
+        cls.tmp.cleanup()
+
+    def test_a_header_outside_the_default_paths(self):
+        refs = pkx.other_refs("cb", [], {"lib/lib8tion/trig8.h"})
+        self.assertEqual(refs, ["lib/lib8tion/trig8.h:1: static fn_t t = cb;"])
+
+    def test_no_files_means_no_search(self):
+        self.assertEqual(pkx.other_refs("cb", [], set()), [])
+
+    def test_default_paths(self):
+        self.assertEqual(pkx.other_refs("cb", []), ["quantum/q.c:1: fn_t q = cb;"])
 
 
 if __name__ == "__main__":
