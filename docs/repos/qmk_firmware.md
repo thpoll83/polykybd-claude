@@ -139,8 +139,8 @@ file (identical is conclusive; a difference is not proof we own it, so check
 [`docs/build/upstream-patches.md`](../../../qmk_firmware/keyboards/polykybd/docs/build/upstream-patches.md)), and read the triggers
 (`workflow_call`-only and `github.repository == 'qmk/qmk_firmware'` gates never run here).
 For a workflow, a 404 from upstream means ours, for example `bump-version.yml`,
-`cppcheck.yml`, `polykybd-unit-test.yml`, `qmk-test.yml` and `release.yml`.
-`publish-release.yml` is not on `PolyKybd`: it is only in open PR qmk_firmware#436.
+`cppcheck.yml`, `polykybd-unit-test.yml`, `publish-release.yml` (since #503),
+`qmk-test.yml` and `release.yml`.
 
 - ⚠️ **The scanner looked at the inherited file and not at ours.** The one real
   injection in that sweep was in `bump-version.yml`. A report naming an upstream path is
