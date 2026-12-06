@@ -137,6 +137,20 @@ the updater: [`docs/SELF_UPDATE.md`](../../../polykybd-ctnd/docs/SELF_UPDATE.md)
 - ⚠️ **A rig provisioned before a unit was added never gets it.**
   `sudo bash ./scripts/setup.sh --units-only` (with `bash`: older checkouts lack the
   execute bit).
+- ⚠️ **One lock serializes the rig: an flock on `var/rig.lock`.** HIL and perf runs, the
+  CI sync, `self-update.sh` and the UI's rig actions take it. A manual control (USB power,
+  BOOTSEL, reset, handedness) clicked during a run is queued and runs after it. **Stop
+  run** ends a UI action at its next log line. While `var/rig.lock` cannot be opened, the
+  queued controls are dropped with one log line. Detail: [`HIL_SUITE_NOTES.md`](../../../polykybd-ctnd/docs/HIL_SUITE_NOTES.md) → *The rig lock*.
+- ⚠️ **Two state files block rig actions.** `var/checkout-broken` marks a checkout that
+  a sync or update left incomplete. `var/requirements-installed` holds the blob id of the
+  `requirements.txt` that pip installed last; pip removes it before it starts. While the
+  first exists, or the second does not match `requirements.txt`, Flash, Run Tests and
+  Measure Perf are refused and the service does not restart itself.
+- **The UI service restarts itself when the rig is free** after `station/`,
+  `requirements.txt` or `var/requirements-installed` changed (the code watch, every
+  30 s). After a record it could not read at its start, an install before its first read
+  needs `sudo systemctl restart polykybd-ctnd.service`. Detail: [`SELF_UPDATE.md`](../../../polykybd-ctnd/docs/SELF_UPDATE.md).
 - **The runner's first registration needs SSH**; after that the UI's ⚕ Diagnose,
   ⟳ Restart and ↻ Re-register recover it. [`docs/RUNNER.md`](../../../polykybd-ctnd/docs/RUNNER.md).
 
