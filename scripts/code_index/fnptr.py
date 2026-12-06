@@ -9,6 +9,9 @@ with libclang and gives every pointer a "slot":
     local:<function>.<name>   a local variable
     param:<function>#<index>  a function parameter (callbacks)
 
+A static function or file-scope variable gets `@<file>` after its name, so two
+static functions with the same name in different files have separate slots.
+
 It records where each function's address is stored into a slot (initializers,
 assignments, arguments) and which slot each indirect call reads. An indirect
 call then gets an edge to every function stored in its slot. A slot that is
@@ -57,6 +60,13 @@ ALIASES = {}   # "anon@file:line" -> typedef name, filled while parsing
 def _rel(path):
     root = os.environ.get("PK_SRC_ROOT", "").rstrip("/") + "/"
     return path[len(root):] if root != "/" and path.startswith(root) else path
+
+
+def _name(d):
+    """d's name, with `@<file>` when it has internal linkage (static)."""
+    if d.linkage == ci.LinkageKind.INTERNAL and d.location.file is not None:
+        return f"{d.spelling}@{_rel(d.location.file.name)}"
+    return d.spelling
 
 
 def _record_name(t):
@@ -108,12 +118,12 @@ def slot_of(expr):
             if fn is not None and fn.kind == K.FUNCTION_DECL:
                 for i, a in enumerate(fn.get_arguments()):
                     if a == d:
-                        return f"param:{fn.spelling}#{i}"
+                        return f"param:{_name(fn)}#{i}"
             return None
         if d.kind == K.VAR_DECL:
             if d.semantic_parent is not None and d.semantic_parent.kind == K.FUNCTION_DECL:
-                return f"local:{d.semantic_parent.spelling}.{d.spelling}"
-            return f"var:{d.spelling}"
+                return f"local:{_name(d.semantic_parent)}.{d.spelling}"
+            return f"var:{_name(d)}"
     return None
 
 
@@ -124,7 +134,7 @@ def _value(expr):
         return None
     if e.kind == K.DECL_REF_EXPR and e.referenced is not None and \
             e.referenced.kind == K.FUNCTION_DECL:
-        return ("fn", e.referenced.spelling)
+        return ("fn", _name(e.referenced))
     if e.kind == K.CONDITIONAL_OPERATOR:
         kids = list(e.get_children())
         vals = [_value(k) for k in kids[1:]]
@@ -151,7 +161,7 @@ class Collector:
         self.sites = set()     # (where, function, slot)
         self.fn = ""
 
-    def where(self, c):
+    def where(self, c, col=False):
         loc = c.location
         if loc is None:
             return ""
@@ -160,7 +170,8 @@ class Collector:
         f = loc.file.name
         if f.startswith(self.root):
             f = f[len(self.root):]
-        return f"{os.path.normpath(f)}:{loc.line}"
+        w = f"{os.path.normpath(f)}:{loc.line}"
+        return f"{w}:{loc.column}" if col else w
 
     def add(self, slot, val, c):
         if not slot or not val:
@@ -234,9 +245,9 @@ class Collector:
             if ref is not None and ref.kind == K.FUNCTION_DECL:
                 for i, a in enumerate(c.get_arguments()):
                     if _is_fnptr(a.type):
-                        self.add(f"param:{ref.spelling}#{i}", _value(a), a)
+                        self.add(f"param:{_name(ref)}#{i}", _value(a), a)
             elif kids and self.in_scope(self.where(c)):
-                self.sites.add((self.where(c), self.fn, slot_of(kids[0]) or "?"))
+                self.sites.add((self.where(c, col=True), self.fn, slot_of(kids[0]) or "?"))
                 for i, a in enumerate(c.get_arguments()):
                     if _is_fnptr(a.type):
                         self.add(f"param:?#{i}", _value(a), a)
@@ -254,8 +265,8 @@ def _assign_op(c):
 
 def slot_of_decl(d):
     if d.semantic_parent is not None and d.semantic_parent.kind == K.FUNCTION_DECL:
-        return f"local:{d.semantic_parent.spelling}.{d.spelling}"
-    return f"var:{d.spelling}"
+        return f"local:{_name(d.semantic_parent)}.{d.spelling}"
+    return f"var:{_name(d)}"
 
 
 def clang_args(entry):
@@ -315,7 +326,7 @@ def resolve(db, root, scope, jobs=None):
     """Parse every TU of a compile database. Returns (targets, sites, sources, errors).
 
     targets: slot -> {function}, closed over slot-to-slot copies.
-    sites:   {(file:line, function, slot)} of the indirect calls in scope.
+    sites:   {(file:line:column, function, slot)} of the indirect calls in scope.
     sources: {(slot, kind, value, where)} as recorded.
     """
     import concurrent.futures

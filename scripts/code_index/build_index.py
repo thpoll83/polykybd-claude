@@ -272,7 +272,7 @@ def parse_ci(text, src):
         m = EDGE_RE.match(line)
         if m:
             site = rel(m.group(3) or "", src)
-            edges.append((m.group(1), m.group(2), ":".join(site.split(":")[:2])))
+            edges.append((m.group(1), m.group(2), ":".join(site.split(":")[:3])))
     return nodes, edges
 
 
@@ -293,19 +293,31 @@ def callee_defs(callee, tl, defs, statics, keep_static=False):
 
 
 def resolved_at(resolved, site, caller):
-    """clang's slots for the indirect call gcc reports at `site`.
+    """clang's slots for the indirect call gcc reports at `site` (file:line:column).
 
-    gcc gives the line where a call statement starts, clang the line of the
-    callee expression; in a call that spans lines (printf with a pointer call
-    in its arguments) they differ, so the next lines of the same function count.
+    On the call's line, gcc and clang give the same column for `s->fn(x)`; for
+    `(s->fn)(x)` or `(*s->fn)(x)` gcc points into the parentheses, after clang's
+    column. So the call is the clang site of the same function with the largest
+    column that is not after gcc's. gcc gives the line where a call statement
+    starts, clang the line of the callee expression; in a call that spans lines
+    (printf with a pointer call in its arguments) they differ, so the next lines
+    of the same function count.
     """
-    if site in resolved:
-        return [(s, t) for s, t, _ in resolved[site]]
-    f, _, line = site.rpartition(":")
+    f, line, col = (site.rsplit(":", 2) + ["", ""])[:3]
+    if not line.isdigit():
+        f, line, col = site.rpartition(":")[0], site.rpartition(":")[2], ""
     if not line.isdigit():
         return []
+    here = resolved.get(f"{f}:{line}", [])
+    hits = [h for h in here if h[2] == caller] or here
+    if hits:
+        if col.isdigit():
+            before = [h[3] for h in hits if h[3] <= int(col)]
+            if before:
+                hits = [h for h in hits if h[3] == max(before)]
+        return [(s, t) for s, t, _, _ in hits]
     for d in (1, 2, 3):
-        hits = [(s, t) for s, t, fn in resolved.get(f"{f}:{int(line) + d}", []) if fn == caller]
+        hits = [(s, t) for s, t, fn, _ in resolved.get(f"{f}:{int(line) + d}", []) if fn == caller]
         if hits:
             return hits
     return []
@@ -325,11 +337,12 @@ def c_callgraph(src, out, variants, keep_build):
         text = json.dumps(db, indent=1).replace(src.rstrip("/") + "/", ROOT_MARK + "/")
         text = text.replace(json.dumps(src.rstrip("/"))[1:-1], ROOT_MARK)
         (out / "compile_commands" / f"{variant}.json").write_text(text, encoding="utf-8")
-        resolved = defaultdict(list)   # call site -> [(slot, targets)]
+        resolved = defaultdict(list)   # file:line -> [(slot, targets, function, column)]
         if fnptr.available():
             targets, sites, sources, errs = fnptr.resolve(db, src, C_SCOPE)
             for where, fn, slot in sites:
-                resolved[where].append((slot, sorted(targets.get(slot, ())), fn))
+                at, _, col = where.rpartition(":")
+                resolved[at].append((slot, sorted(targets.get(slot, ())), fn, int(col)))
             for slot, kind, value, where in sources:
                 if kind == "fn":
                     stored.setdefault((slot, value, where), set()).add(variant)
@@ -350,7 +363,8 @@ def c_callgraph(src, out, variants, keep_build):
                             statics.add((name, loc))
                         if st and loc.startswith(C_SCOPE):
                             stack.setdefault((name, loc), {})[variant] = st
-                for s, t, site in es:
+                for s, t, at in es:
+                    site = ":".join(at.split(":")[:2])
                     sn, tn = nodes.get(s), nodes.get(t)
                     caller = sn[0] if sn else base_name(s)
                     callee = tn[0] if tn else base_name(t)
@@ -359,7 +373,7 @@ def c_callgraph(src, out, variants, keep_build):
                     # every function of the same name. A global one (a weak
                     # default too) can be replaced at link time.
                     tl = tn[1] if tn and tn[2] and callee in local else ""
-                    found = resolved_at(resolved, site, caller) if callee == "(indirect)" else []
+                    found = resolved_at(resolved, at, caller) if callee == "(indirect)" else []
                     for slot, tgts in found:
                         for tgt in tgts or ["(indirect)"]:
                             edges.setdefault((caller, cloc, tgt, "", site, slot), set()).add(variant)
@@ -367,7 +381,11 @@ def c_callgraph(src, out, variants, keep_build):
                         edges.setdefault((caller, cloc, callee, tl, site, ""), set()).add(variant)
     rows = []
     for (caller, cloc, callee, tl, site, via), vs in edges.items():
-        tdefs = callee_defs(callee, tl, defs, statics, keep_static=bool(via))
+        # fnptr names a stored static function `name@file`: that file's definition.
+        callee, _, sfile = callee.partition("@")
+        tdefs = [d for d in sorted(defs.get(callee, ())) if d.rpartition(":")[0] == sfile] \
+            if sfile else []
+        tdefs = tdefs or callee_defs(callee, tl, defs, statics, keep_static=bool(via))
         tloc = ";".join(tdefs)
         if not (cloc.startswith(C_SCOPE) or site.startswith(C_SCOPE)
                 or any(d.startswith(C_SCOPE) for d in tdefs)):

@@ -7,6 +7,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import build_index as bi  # noqa: E402
+import fnptr  # noqa: E402
 
 FIXTURE = {
     # a.c: its own static helper, and a weak hook that it calls itself.
@@ -62,6 +63,57 @@ class ParseNmTest(unittest.TestCase):
         nm = ("hook T 0 10\nhook.part.0 t 10 4\nhelper t 20 4\n"
               "only_clone.constprop.0 t 30 4\nweak_hook W 40 4\n")
         self.assertEqual(bi.parse_nm(nm), {"helper", "only_clone"})
+
+
+class ResolvedAtTest(unittest.TestCase):
+    # file:line -> [(slot, targets, function, clang column)]
+    R = {"x.c:5": [("field:ops.a", ["fa"], "run", 33), ("field:ops.b", ["fb"], "run", 43)],
+         "x.c:6": [("field:ops.a", ["fa"], "run2", 34)],
+         "x.c:9": [("var:cb", ["fc"], "late", 10)]}
+
+    def test_two_calls_on_one_line_get_their_own_slot(self):
+        self.assertEqual(bi.resolved_at(self.R, "x.c:5:33", "run"), [("field:ops.a", ["fa"])])
+        self.assertEqual(bi.resolved_at(self.R, "x.c:5:43", "run"), [("field:ops.b", ["fb"])])
+
+    def test_gcc_column_inside_parentheses(self):
+        # (s->a)(1): clang column 34, gcc column 36.
+        self.assertEqual(bi.resolved_at(self.R, "x.c:6:36", "run2"), [("field:ops.a", ["fa"])])
+
+    def test_call_that_spans_lines(self):
+        self.assertEqual(bi.resolved_at(self.R, "x.c:7:3", "late"), [("var:cb", ["fc"])])
+        self.assertEqual(bi.resolved_at(self.R, "x.c:7:3", "other"), [])
+
+
+STATIC_FIXTURE = {
+    # Two files each have a static apply() and a static cb(); a.c also passes
+    # its cb to a global run().
+    "a.c": "static int cb(int x) { return x; }\n"
+           "static int apply(int (*f)(int)) { return f(1); }\n"
+           "int run(int (*f)(int));\n"
+           "int go_a(void) { return apply(cb) + run(cb); }\n",
+    "b.c": "static int cb(int x) { return -x; }\n"
+           "static int apply(int (*f)(int)) { return f(2); }\n"
+           "int go_b(void) { return apply(cb); }\n",
+}
+
+
+@unittest.skipUnless(fnptr.available(), "libclang not installed")
+class StaticSlotTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        with tempfile.TemporaryDirectory() as tmp:
+            for name, text in STATIC_FIXTURE.items():
+                (Path(tmp) / name).write_text(text)
+            db = [{"directory": tmp, "file": n, "arguments": ["gcc", "-c", n]}
+                  for n in STATIC_FIXTURE]
+            cls.targets, cls.sites, cls.sources, _ = fnptr.resolve(db, tmp, "", jobs=1)
+
+    def test_static_parameters_of_two_files_are_separate(self):
+        self.assertEqual(self.targets["param:apply@a.c#0"], {"cb@a.c"})
+        self.assertEqual(self.targets["param:apply@b.c#0"], {"cb@b.c"})
+
+    def test_a_global_function_keeps_its_plain_slot(self):
+        self.assertEqual(self.targets["param:run#0"], {"cb@a.c"})
 
 
 if __name__ == "__main__":

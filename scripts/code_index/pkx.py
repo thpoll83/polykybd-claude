@@ -258,7 +258,12 @@ def cmd_callers(a):
                 edges.append((caller, cdef, site, var))
                 print(f"fw\t{caller}\t{site}\t{var}{label}")
         bare = a.name.split("@", 1)[0]
-        stores = [r for r in rows("fw", "fnptr.tsv") if r[1] == bare]
+        files = {loc.rpartition(":")[0] for _, loc in ids if loc}
+
+        def ours(fn):   # a static function is stored as name@file
+            name, _, f = fn.partition("@")
+            return name == bare and (not f or not files or f in files)
+        stores = [r for r in rows("fw", "fnptr.tsv") if ours(r[1])]
         for slot, _fn, where, var in stores:
             print(f"fw\tstored in {slot} at {where}\t{var}")
         refs = [] if (idx_dir("fw") / "fnptr.tsv").exists() else other_refs(bare, edges)

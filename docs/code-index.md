@@ -51,7 +51,9 @@ The first query downloads the index from the repo's `code-index` branch into
 - **Firmware calls through a function pointer** are resolved by
   `scripts/code_index/fnptr.py` with libclang. Each pointer gets a slot:
   `field:<struct>.<field>`, `var:<name>`, `local:<function>.<name>` or
-  `param:<function>#<index>`. A call through a slot gets an edge to every
+  `param:<function>#<index>`. A static function or file-scope variable has
+  `@<file>` after its name (`param:apply@lib/a.c#0`), and so does a stored
+  static function in `fnptr.tsv`. A call through a slot gets an edge to every
   function stored in that slot anywhere: in a table initializer, an assignment,
   or an argument. The edge's last column names the slot (`via
   field:hid_cmd_t.fn`). `callers` also prints where the function is stored
