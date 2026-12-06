@@ -155,8 +155,8 @@ and relative links were adjusted to suit a standalone file.
     reply before you merge.** Then read the review whose `commit_id` equals the head
     sha. A clean pass creates no review object: read the summary body and its
     `📥 Commits` range instead. If CodeRabbit refuses or skips the request, no
-    "Review finished" reply comes: ask Revix and J-Bot (the review order in
-    `CLAUDE.md` → *Code review*).
+    "Review finished" reply comes: continue with the next reviewer in the review
+    order in `CLAUDE.md` → *Code review*.
   - ⚠️ **A check run's CONCLUSION can say `success` while its TITLE reports an
     open alert.** On #255 `CodeQL` read `completed / success / "1 new alert"`
     with an error-severity finding outstanding; a rollup that reads only the
