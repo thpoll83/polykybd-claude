@@ -79,7 +79,7 @@ The first query downloads the index from the repo's `code-index` branch into
   translation unit with clang errors and the files that hold them (AVR `asm` in
   `lib8tion/trig8.h`, `_Alignas` in QMK's USB endpoint table). Function
   addresses stored in the rejected code are missing, so a pointer call can have
-  more targets than the graph lists; `impact` says so below its result.
+  more targets than the graph lists; `impact` and `callers` say so below their result.
   `callers` also lists the references that `git grep` finds in the firmware
   and QMK core sources and in those files, except calls and the stores it
   already printed (for example a function returned as a callback).
@@ -148,7 +148,8 @@ holds no history and triggers no other workflow.
   qmk_firmware's `code-index.yml`), so the published index has no pointer
   edges until then. A local `pkx.py build` needs `apt-get install -y universal-ctags` and
   `pip install libclang==18.1.1` once per container. Without libclang the build
-  prints a warning and leaves every pointer call as `(indirect)`.
+  prints a warning and leaves every pointer call as `(indirect)`; `impact` and
+  `callers` say so on such an index (`fnptr_resolved` in `meta.json`).
 - ⚠️ `qmk compile --compiledb` cleans `.build/` first. After a firmware
   `pkx.py build`, `.build/` holds only split42. `pre` runs an
   incremental build of its variant first: about 3 s when it is up to date,

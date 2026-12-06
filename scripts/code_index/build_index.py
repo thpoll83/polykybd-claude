@@ -485,6 +485,7 @@ def index_c(src, out, variants, keep_build):
                   "function pointers stay unresolved", file=sys.stderr)
         stats["edges"], stats["failed_tus"], stats["fnptr_stores"] = \
             c_callgraph(src, out, variants, keep_build)
+        stats["fnptr_resolved"] = fnptr.available()   # pkx warns when False
     return stats
 
 

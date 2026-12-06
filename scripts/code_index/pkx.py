@@ -260,8 +260,14 @@ def stored_here(query, ids, defs, static, stored):
     gdefs = [d for n, d in ids if d in defs.get(n, ()) and (n, d) not in static]
     if not sdefs and not gdefs:
         # Nothing known about the query: show the stores of the name, but only
-        # the file's own when both name a file.
-        return not (want and f) or f == want.partition(":")[0]
+        # the file's own when both name a file. static.tsv has the definition
+        # line of a static store: a static of the name in that file at another
+        # line is a different function than `name@file:line`.
+        if not (want and f):
+            return True
+        wfile, _, wline = want.partition(":")
+        return f == wfile and not (wline and any(
+            n == bare and loc.rpartition(":")[0] == wfile for n, loc in static))
     if f:
         return f in {loc.rpartition(":")[0] for loc in sdefs}
     return bool(gdefs)
@@ -276,7 +282,9 @@ def other_refs(name, edges, files=None, extra=()):
     paths = sorted(files) if files is not None else [
         f":(glob){d}/**/*.{x}" for d in ("keyboards/polykybd", "modules/polykybd",
                                          "quantum", "tmk_core") for x in ("c", "h")]
-    paths += [p for p in extra if p not in paths]
+    # Literal: a path from fnptr_errors.tsv must not act as pathspec magic
+    # (an exclusion) on the default search.
+    paths += [f":(literal){p}" for p in extra if p not in paths]
     if not paths:
         return []
     out = git("fw", "grep", "-n", "-w", "-e", name, "--", *paths, check=False)
@@ -326,6 +334,8 @@ def cmd_callers(a):
             print(f"fw\t{len(refs)} {what}:")
             for r in refs:
                 print(f"fw\t  {r}")
+        for note in fnptr_notes():
+            print(note)
     if a.repo != "fw" and ensure("host"):
         tail = a.name.split(".")[-1]
         for callee, caller, site in rows("host", "calls.tsv"):
@@ -339,6 +349,21 @@ def cmd_callees(a):
     for node in ids_for(a.name, defs):
         for callee, tdef, site, var in sorted(by_caller.get(node, []), key=lambda e: e[2]):
             print(f"{site}\t{callee}\t{tdef}\t{var}")
+
+
+def fnptr_notes():
+    """Lines that say where the firmware index misses pointer targets."""
+    notes = []
+    meta = idx_dir("fw") / "meta.json"
+    stats = json.loads(meta.read_text(encoding="utf-8")).get("stats", {}) if meta.exists() else {}
+    if stats.get("fnptr_resolved") is False:
+        notes.append("# this index was built without libclang: calls through function "
+                     "pointers have no targets and no stores are listed")
+    if (idx_dir("fw") / "fnptr_errors.tsv").exists():
+        n = len(rows("fw", "fnptr_errors.tsv"))
+        notes.append(f"# clang could not parse {n} translation unit(s) fully (fnptr_errors.tsv): "
+                     f"a call through a pointer can have more targets than listed")
+    return notes
 
 
 def cmd_impact(a):
@@ -373,10 +398,8 @@ def cmd_impact(a):
     if cut:
         print(f"# stopped at depth {a.depth} with {len(cut)} functions that have callers; "
               f"raise --depth to go further")
-    if (idx_dir("fw") / "fnptr_errors.tsv").exists():
-        n = len(rows("fw", "fnptr_errors.tsv"))
-        print(f"# clang could not parse {n} translation unit(s) fully (fnptr_errors.tsv): "
-              f"a call through a pointer can have more targets than listed")
+    for note in fnptr_notes():
+        print(note)
 
 
 def cmd_stack(a):

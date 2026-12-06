@@ -1,4 +1,5 @@
 """Tests for build_index.py. Run: python3 -m unittest scripts/code_index/test_build_index.py"""
+import json
 import re
 import shutil
 import subprocess
@@ -388,6 +389,38 @@ class OtherRefsTest(unittest.TestCase):
         self.assertEqual(sorted(refs), ["lib/lib8tion/trig8.h:1: static fn_t t = cb;",
                                         "quantum/q.c:1: fn_t q = cb;"])
 
+    def test_an_extra_path_is_not_pathspec_magic(self):
+        refs = pkx.other_refs("cb", [], extra=[":(exclude)quantum/q.c", "lib/lib8tion/trig8.h"])
+        self.assertEqual(sorted(refs), ["lib/lib8tion/trig8.h:1: static fn_t t = cb;",
+                                        "quantum/q.c:1: fn_t q = cb;"])
+
+
+class FnptrNotesTest(unittest.TestCase):
+    def notes(self, stats, errors):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "meta.json").write_text(json.dumps({"stats": stats}))
+            if errors:
+                (root / "fnptr_errors.tsv").write_text("split72\ta.c\terr\ta.c\n")
+            saved, pkx.idx_dir = pkx.idx_dir, lambda key: root
+            try:
+                return pkx.fnptr_notes()
+            finally:
+                pkx.idx_dir = saved
+
+    def test_index_without_libclang(self):
+        notes = self.notes({"fnptr_resolved": False}, False)
+        self.assertEqual(len(notes), 1)
+        self.assertIn("without libclang", notes[0])
+
+    def test_parse_errors(self):
+        notes = self.notes({"fnptr_resolved": True}, True)
+        self.assertEqual(len(notes), 1)
+        self.assertIn("could not parse 1 translation unit", notes[0])
+
+    def test_complete_index(self):
+        self.assertEqual(self.notes({"fnptr_resolved": True}, False), [])
+
 
 class CheckoutPathsTest(unittest.TestCase):
     def test_drops_all_marker_and_paths_outside_the_checkout(self):
@@ -424,6 +457,11 @@ class StoredHereTest(unittest.TestCase):
         self.assertFalse(self.here("helper@c.c", "helper@d.c"))
         self.assertTrue(self.here("helper@c.c", "helper@c.c"))
         self.assertTrue(self.here("helper@c.c:4", "helper@c.c"))
+
+    def test_line_query_skips_a_static_at_another_line(self):
+        # static.tsv has helper at a.c:3: helper@a.c:4 is another function.
+        self.assertFalse(self.here("helper@a.c:4", "helper@a.c"))
+        self.assertTrue(self.here("helper@a.c:3", "helper@a.c"))
 
     def test_bare_query_finds_a_global_store_without_a_graph_node(self):
         # cb: a static in a.c is known, the global cb has no edge (it calls
