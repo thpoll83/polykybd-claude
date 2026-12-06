@@ -56,7 +56,7 @@ The first query downloads the index from the repo's `code-index` branch into
 - **The call graph has only the calls that gcc compiled.** Code behind a
   build option the two variants do not set has no edges. A translation unit
   that failed to compile is listed in `callgraph_failed.tsv`. The build then
-  exits with status 2, and the workflow does not publish that index. A missing
+  exits with status 3, and the workflow does not publish that index. A missing
   edge is not proof that a call does not exist.
 - **The firmware call graph is per variant.** The last column is `all`,
   `split72` or `split42`. split72 is built in the shipping shape

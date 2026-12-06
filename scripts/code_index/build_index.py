@@ -39,6 +39,7 @@ C_VARIANTS = {
     "split42": [],
 }
 # Every call stays visible: an inlined call does not appear in -fcallgraph-info.
+PARTIAL = 3  # exit status: index written, some translation units failed
 CG_FLAGS = ["-fcallgraph-info=su,da", "-fno-inline", "-fno-inline-small-functions",
             "-fno-inline-functions-called-once", "-Wno-error"]
 
@@ -50,7 +51,7 @@ LICENSE_RE = re.compile(r"copyright|spdx|license|free software|warranty|gnu gene
 
 def _exec(argv, **kw):
     """Run a program. Every caller passes a list argv built in this file from fixed
-    program names (git, ctags, qmk) or from a compile_commands.json entry that
+    program names (git, ctags, qmk, the compiler's nm) or from a compile_commands.json entry that
     `qmk compile` wrote for this checkout; no shell runs."""
     # nosemgrep: python.lang.security.audit.dangerous-subprocess-use-audit
     return subprocess.run(argv, **kw)
@@ -166,7 +167,10 @@ def entry_args(e):
 
 
 def callgraph_tu(e, tmp, idx):
-    """Compile one TU with -fcallgraph-info; return the .ci text or None."""
+    """Compile one TU with -fcallgraph-info.
+
+    Returns (.ci text or None, file, error, names of the TU's static functions).
+    """
     args = entry_args(e)
     # `qmk compile --compiledb` appends clang-only -isystem and -D__builtin__ flags
     # after the source file; gcc warns on each redefinition, so they are dropped.
@@ -189,8 +193,22 @@ def callgraph_tu(e, tmp, idx):
     r = _exec(out, cwd=e["directory"], capture_output=True, text=True)
     ci = os.path.join(tmp, f"tu{idx}.ci")
     if r.returncode or not os.path.exists(ci):
-        return None, e["file"], r.stderr[-400:]
-    return Path(ci).read_text(errors="replace"), e["file"], ""
+        return None, e["file"], r.stderr[-400:], set()
+    return Path(ci).read_text(errors="replace"), e["file"], "", local_functions(out[0], obj, e)
+
+
+def local_functions(compiler, obj, e):
+    """Names of the functions with local linkage (nm type `t`) in `obj`.
+
+    gcc titles a static function's node "file.c:name", but a weak global one
+    too, so the linkage is read from the object file. `nm` is the one next to
+    the compiler (arm-none-eabi-gcc -> arm-none-eabi-nm).
+    """
+    nm = re.sub(r"(gcc|cc|g\+\+|c\+\+)(-[\d.]+)?$", "nm", compiler)
+    r = _exec([nm, "--defined-only", "-P", obj], cwd=e["directory"],
+              capture_output=True, text=True, check=True)
+    return {base_name(f[0]) for f in (ln.split() for ln in r.stdout.splitlines())
+            if len(f) > 1 and f[1] == "t"}
 
 
 NODE_RE = re.compile(r'^node: \{ title: "([^"]*)" label: "([^"]*)"(.*)\}$')
@@ -228,17 +246,13 @@ def parse_ci(text, src):
     return nodes, edges
 
 
-def is_static(title):
-    """gcc titles a static function's node "file.c:name", a global one "name"."""
-    return title != "__indirect_call" and ":" in title
-
-
 def callee_defs(callee, tl, defs, statics):
     """The definitions a call to `callee` can reach.
 
-    `tl` is the definition in the caller's own translation unit, if any. A call
-    to a function defined elsewhere reaches only the global definitions of that
-    name: a static function in another file is a different function.
+    `tl` is the definition of a static callee in the caller's own translation
+    unit. Any other call reaches only the global definitions of that name, so a
+    weak default and the override that replaces it at link time are both kept,
+    and a static function in another file is a different function.
     """
     if tl:
         return [tl]
@@ -261,15 +275,15 @@ def c_callgraph(src, out, variants, keep_build):
                 concurrent.futures.ThreadPoolExecutor(os.cpu_count() or 2) as pool:
             jobs = [pool.submit(callgraph_tu, e, tmp, i) for i, e in enumerate(db)]
             for j in jobs:
-                text, f, err = j.result()
+                text, f, err, local = j.result()
                 if text is None:
                     failed.append((variant, rel(f, src), err.strip().splitlines()[-1:] or [""]))
                     continue
                 nodes, es = parse_ci(text, src)
-                for title, (name, loc, is_def, st) in nodes.items():
+                for name, loc, is_def, st in nodes.values():
                     if is_def:
                         defs.setdefault(name, set()).add(loc)
-                        if is_static(title):
+                        if name in local:
                             statics.add((name, loc))
                         if st and loc.startswith(C_SCOPE):
                             stack.setdefault((name, loc), {})[variant] = st
@@ -278,9 +292,10 @@ def c_callgraph(src, out, variants, keep_build):
                     caller = sn[0] if sn else base_name(s)
                     callee = tn[0] if tn else base_name(t)
                     cloc = sn[1] if sn else ""
-                    # A callee defined in this TU (a static function) is that
-                    # definition, not every function of the same name.
-                    tl = tn[1] if tn and tn[2] else ""
+                    # A static callee defined in this TU is that definition, not
+                    # every function of the same name. A global one (a weak
+                    # default too) can be replaced at link time.
+                    tl = tn[1] if tn and tn[2] and callee in local else ""
                     key = (caller, cloc, callee, tl, site)
                     edges.setdefault(key, set()).add(variant)
     rows = []
@@ -486,11 +501,12 @@ def main():
         "`polykybd-claude/docs/code-index.md`.\n")
     print(json.dumps(meta, indent=1))
     if stats.get("failed_tus"):
-        # The index is written, but its call graph misses those files: exit 2 so
-        # the workflow does not publish it and `pkx.py build` warns.
+        # The index is written, but its call graph misses those files: exit
+        # PARTIAL so the workflow does not publish it and `pkx.py build` warns.
+        # argparse uses 2 and an uncaught error 1, so neither looks like this.
         print(f"[index] {stats['failed_tus']} translation units failed, see callgraph_failed.tsv",
               file=sys.stderr)
-        sys.exit(2)
+        sys.exit(PARTIAL)
 
 
 if __name__ == "__main__":

@@ -218,7 +218,9 @@ def ids_for(name, defs):
     """`name` or `name@file:line` -> the graph nodes it means."""
     if "@" in name:
         n, d = name.split("@", 1)
-        return [(n, x) for x in defs.get(n, ()) if x == d or x.startswith(d)] or [(n, d)]
+        ds = defs.get(n, ())
+        hits = [x for x in ds if x == d] or [x for x in ds if x.startswith(d)]
+        return [(n, x) for x in hits] or [(n, d)]
     return sorted((name, d) for d in defs.get(name, {""}))
 
 
@@ -250,7 +252,7 @@ def cmd_callers(a):
             for caller, cdef, site, var in sorted(by_callee.get(node, [])):
                 edges.append((caller, cdef, site, var))
                 print(f"fw\t{caller}\t{site}\t{var}{label}")
-        refs = other_refs(a.name, edges)
+        refs = other_refs(a.name.split("@", 1)[0], edges)
         if refs:
             print(f"fw\t{len(refs)} non-call reference(s), e.g. function pointers or tables:")
             for r in refs[:10]:
@@ -401,6 +403,7 @@ def cmd_fetch(a):
 
 
 def cmd_build(a):
+    from build_index import PARTIAL
     keys = [a.repo] if a.repo else list(REPOS)
     for key in keys:
         cmd = [sys.executable, str(HERE / "build_index.py"), "--repo", REPOS[key],
@@ -412,9 +415,9 @@ def cmd_build(a):
             env.setdefault("QMK_HOME", str(src_dir(key)))
             env["PATH"] = "/root/.qmk_venv/bin:" + env.get("PATH", "")
         r = _exec(cmd, env=env, stdout=subprocess.DEVNULL)
-        if r.returncode not in (0, 2):
+        if r.returncode not in (0, PARTIAL):
             die(f"[pkx] building the {REPOS[key]} index failed (exit {r.returncode})")
-        if r.returncode == 2:
+        if r.returncode == PARTIAL:
             print("[pkx] some translation units failed: see callgraph_failed.tsv. "
                   "Their calls are missing from the graph.", file=sys.stderr)
         if key == "fw":
