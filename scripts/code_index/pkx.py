@@ -81,7 +81,7 @@ def fetch(key, quiet=False):
               capture_output=True, text=True)
     if r.returncode:
         if not quiet:
-            print(f"[pkx] {REPOS[key]}: no {BRANCH} branch on origin ({r.stderr.strip()[:200]})."
+            print(f"[pkx] {REPOS[key]}: no {BRANCH} branch on origin ({r.stderr.strip()})."
                   f" Run `pkx.py build --repo {key}`.", file=sys.stderr)
         return False
     out = idx_dir(key)
@@ -92,12 +92,12 @@ def fetch(key, quiet=False):
         tf.extractall(tmp, filter="data")
     root = str(src_dir(key))
     for cc in (tmp / "compile_commands").glob("*.json") if (tmp / "compile_commands").is_dir() else []:
-        cc.write_text(cc.read_text().replace(ROOT_MARK, root))
+        cc.write_text(cc.read_text(encoding="utf-8").replace(ROOT_MARK, root), encoding="utf-8")
     if out.exists():
         shutil.rmtree(out)
     out.parent.mkdir(parents=True, exist_ok=True)
     tmp.rename(out)
-    meta = json.loads((out / "meta.json").read_text())
+    meta = json.loads((out / "meta.json").read_text(encoding="utf-8"))
     if not quiet:
         print(f"[pkx] {REPOS[key]}: index of {meta['commit'][:10]} ({meta['created']})",
               file=sys.stderr)
@@ -144,7 +144,7 @@ def current_blobs(key, paths):
 
 def stale_files(key):
     indexed = {r[0]: r[1] for r in rows(key, "files.tsv")}
-    scope = json.loads((idx_dir(key) / "meta.json").read_text())["scope"]
+    scope = json.loads((idx_dir(key) / "meta.json").read_text(encoding="utf-8"))["scope"]
     now = current_blobs(key, scope)
     suffix = tuple({Path(p).suffix for p in indexed})
     now = {p: b for p, b in now.items() if p.endswith(suffix)}
@@ -156,15 +156,14 @@ def stale_files(key):
 
 def cmd_status(a):
     for key in keys_for(a.repo):
-        meta = json.loads((idx_dir(key) / "meta.json").read_text())
+        meta = json.loads((idx_dir(key) / "meta.json").read_text(encoding="utf-8"))
         changed, added, removed = stale_files(key)
         head = git(key, "rev-parse", "HEAD").strip()
         print(f"{REPOS[key]}: index of {meta['commit'][:10]} ({meta['created']}), "
               f"HEAD {head[:10]}, {meta['stats']}")
         for label, lst in (("changed", changed), ("new", added), ("deleted", removed)):
             if lst:
-                more = f" (+{len(lst) - 15} more)" if len(lst) > 15 else ""
-                print(f"  {label} since index: {' '.join(lst[:15])}{more}")
+                print(f"  {label} since index: {' '.join(lst)}")
         if not (changed or added or removed):
             print("  index matches the working tree")
 
@@ -242,7 +241,7 @@ def other_refs(name, edges):
             continue
         if re.search(rf"\b{re.escape(name)}\s*\(", text) and not re.search(r"[=,{]\s*&?" + re.escape(name) + r"\b\s*[,;}]", text):
             continue  # a call or the definition/declaration
-        refs.append(f"{f}:{ln}: {text.strip()[:100]}")
+        refs.append(f"{f}:{ln}: {text.strip()}")
     return refs
 
 
@@ -259,7 +258,7 @@ def cmd_callers(a):
         refs = other_refs(a.name.split("@", 1)[0], edges)
         if refs:
             print(f"fw\t{len(refs)} non-call reference(s), e.g. function pointers or tables:")
-            for r in refs[:10]:
+            for r in refs:
                 print(f"fw\t  {r}")
     if a.repo != "fw" and ensure("host"):
         tail = a.name.split(".")[-1]
@@ -345,7 +344,7 @@ def cmd_pre(a):
     f = os.path.relpath(os.path.abspath(a.file), src) if os.path.isabs(a.file) or \
         Path(a.file).exists() and not a.file.startswith("keyboards") else a.file
     cc = idx_dir("fw") / "compile_commands" / f"{a.variant}.json"
-    db = json.loads(cc.read_text())
+    db = json.loads(cc.read_text(encoding="utf-8"))
     entry = next((e for e in db if e["file"] == f or e["file"].endswith("/" + f)), None)
     if entry is None:
         die(f"{f} is not a translation unit of {a.variant}. Headers: run `pre` on a .c that includes it.")
@@ -380,10 +379,10 @@ def cmd_pre(a):
         b = _exec(cmd, cwd=src, env=env, capture_output=True, text=True)
         if b.returncode:
             print(f"[pkx] warning: the build failed, the generated headers may be "
-                  f"missing or old:\n{b.stdout[-1500:]}{b.stderr[-500:]}", file=sys.stderr)
+                  f"missing or old:\n{b.stdout}{b.stderr}", file=sys.stderr)
     r = _exec(clean + ["-E", "-Wno-error"], cwd=entry["directory"], capture_output=True, text=True)
     if r.returncode:
-        die(r.stderr[-2000:])
+        die(r.stderr)
     lo, hi = 0, 10 ** 9
     if a.lines:
         lo, hi = (int(x) for x in a.lines.split("-"))
@@ -429,7 +428,8 @@ def cmd_build(a):
                   "Their calls are missing from the graph.", file=sys.stderr)
         if key == "fw":
             for cc in (idx_dir(key) / "compile_commands").glob("*.json"):
-                cc.write_text(cc.read_text().replace(ROOT_MARK, str(src_dir(key))))
+                cc.write_text(cc.read_text(encoding="utf-8").replace(ROOT_MARK, str(src_dir(key))),
+                              encoding="utf-8")
         print(f"[pkx] built {idx_dir(key)}", file=sys.stderr)
 
 

@@ -89,13 +89,17 @@ def git_files(src, scope, suffixes):
 
 
 def c_summary(text):
-    """First comment line that is not license text."""
-    for m in re.finditer(r"/\*(.*?)\*/|//([^\n]*)", text[:6000], re.S):
+    """First comment line that is not license text, from the comments before the code."""
+    end = 0
+    for m in re.finditer(r"/\*(.*?)\*/|//([^\n]*)", text, re.S):
+        if re.search(r"[{;]", text[end:m.start()]):
+            break   # past the first declaration: no file header comment
+        end = m.end()
         body = m.group(1) if m.group(1) is not None else m.group(2)
         for line in body.splitlines():
             line = line.strip(" */!<-=")
             if len(line.split()) >= 3 and not LICENSE_RE.search(line):
-                return line[:120]
+                return line
     return ""
 
 
@@ -157,7 +161,7 @@ def compile_db(src, variant, extra, keep_build):
     before = path.read_bytes() if path.is_file() else None
     try:
         _exec(cmd, cwd=src, env=env, check=True, stdout=subprocess.DEVNULL)
-        return json.loads(path.read_text())
+        return json.loads(path.read_text(encoding="utf-8"))
     finally:
         if not keep_build:
             if before is not None:
@@ -200,8 +204,8 @@ def callgraph_tu(e, tmp, idx):
     r = _exec(out, cwd=e["directory"], capture_output=True, text=True)
     ci = os.path.join(tmp, f"tu{idx}.ci")
     if r.returncode or not os.path.exists(ci):
-        return None, e["file"], r.stderr[-400:], set()
-    return Path(ci).read_text(errors="replace"), e["file"], "", local_functions(out[0], obj, e)
+        return None, e["file"], r.stderr, set()
+    return Path(ci).read_text(encoding="utf-8", errors="replace"), e["file"], "", local_functions(out[0], obj, e)
 
 
 def local_functions(compiler, obj, e):
@@ -292,7 +296,7 @@ def c_callgraph(src, out, variants, keep_build):
         db = compile_db(src, variant, C_VARIANTS[variant], keep_build)
         stored = json.dumps(db, indent=1).replace(src.rstrip("/") + "/", ROOT_MARK + "/")
         stored = stored.replace(json.dumps(src.rstrip("/"))[1:-1], ROOT_MARK)
-        (out / "compile_commands" / f"{variant}.json").write_text(stored)
+        (out / "compile_commands" / f"{variant}.json").write_text(stored, encoding="utf-8")
         with tempfile.TemporaryDirectory() as tmp, \
                 concurrent.futures.ThreadPoolExecutor(os.cpu_count() or 2) as pool:
             jobs = [pool.submit(callgraph_tu, e, tmp, i) for i, e in enumerate(db)]
@@ -346,7 +350,7 @@ def index_c(src, out, variants, keep_build):
     files = git_files(src, C_SCOPE, (".c", ".h", ".cpp"))
     frows = []
     for p in sorted(files):
-        text = Path(src, p).read_text(errors="replace")
+        text = Path(src, p).read_text(encoding="utf-8", errors="replace")
         frows.append((p, files[p], text.count("\n"), c_summary(text)))
     write_tsv(out / "files.tsv", ["path", "blob", "lines", "summary"], frows)
     srows = c_symbols(src, list(files))
@@ -372,13 +376,13 @@ def short_sig(fn):
     s = f"({s})"
     if fn.returns is not None:
         s += " -> " + ast.unparse(fn.returns)
-    return s[:200]
+    return s
 
 
 def first_doc_line(node):
     d = ast.get_docstring(node, clean=True) if node is not None else None
     d = d.strip() if d else ""
-    return d.splitlines()[0][:120] if d else ""
+    return d.splitlines()[0] if d else ""
 
 
 def call_name(f):
@@ -456,7 +460,7 @@ def index_py(src, out):
     files = git_files(src, PY_SCOPE, (".py",))
     frows, srows, crows, irows, errors = [], [], [], [], []
     for p in sorted(files):
-        text = Path(src, p).read_text(errors="replace")
+        text = Path(src, p).read_text(encoding="utf-8", errors="replace")
         try:
             tree = ast.parse(text, filename=p)
         except SyntaxError as e:
@@ -515,12 +519,12 @@ def main():
             "variants": variants,
             "created": datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds"),
             "stats": stats}
-    (out / "meta.json").write_text(json.dumps(meta, indent=1) + "\n")
+    (out / "meta.json").write_text(json.dumps(meta, indent=1) + "\n", encoding="utf-8")
     (out / "README.md").write_text(
         f"# Code index for {a.repo}\n\n"
         f"Generated from commit `{head}` by `polykybd-claude/scripts/code_index/build_index.py`.\n"
         "Query it with `polykybd-claude/scripts/code_index/pkx.py`; the files are described in\n"
-        "`polykybd-claude/docs/code-index.md`.\n")
+        "`polykybd-claude/docs/code-index.md`.\n", encoding="utf-8")
     print(json.dumps(meta, indent=1))
     if stats.get("failed_tus"):
         # The index is written, but its call graph misses those files: exit
