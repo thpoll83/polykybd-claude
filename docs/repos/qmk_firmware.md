@@ -107,8 +107,11 @@ red rig check; `debug-firmware-on-rig` runs a one-off probe.
   has a written reason.
 - ⚠️ **Applying N labels in one API call fires N workflow runs.**
 - ⚠️ **A `run:` step in a `container:` job with no `shell:` runs as `sh -e {0}`**: no
-  pipefail. A failure left of `&&` does not stop the step, and in a pipeline only the
-  last command's status counts. Put one command per line (qmk#502, run 47622509564).
+  pipefail. A failure left of `&&` does not stop the step: put such commands on
+  separate lines. In a pipeline only the last command's status counts, also on its own
+  line (`false | true` passes). When an earlier pipeline command must fail the step,
+  set `shell: bash` (GitHub then runs `bash -eo pipefail`) or split the pipeline
+  (qmk#502, run 47622509564).
 - ⚠️ **The `qmkfm/qmk_cli` image lists the GitHub CLI apt repository without its
   signing key**, so `apt-get update` exits 100. `code-index.yml` removes that source
   file first (`grep -rl cli.github.com /etc/apt/sources.list.d/ | xargs -r rm -f`).
