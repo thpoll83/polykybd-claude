@@ -38,9 +38,10 @@ The first query downloads the index from the repo's `code-index` branch into
    out of date. `pkx.py build --repo fw` (about 100 s) or `--repo host` (5 s)
    rebuilds the index from the working tree.
 4. ⚠️ `pkx.py build --repo fw --variants ""` (5 s) builds symbols only. It
-   replaces the cached index, so `callers`, `callees`, `impact` and `stack` then
-   return nothing and `pre` has no compile database. Run a full build or
-   `pkx.py fetch` before you use them.
+   replaces the cached index with one that has no firmware call graph, stack
+   data or compile database. `callers` and `callees` then list no firmware
+   calls, `impact` reports zero callers, `stack` prints nothing and `pre` fails.
+   Run a full build or `pkx.py fetch` before you use them.
 5. Two static functions with the same name are separate nodes. When a name
    has several definitions, `callers` labels each `name@file:line`, and
    `impact name@file:line` follows one of them.
@@ -82,7 +83,8 @@ The call graph comes from gcc's `-fcallgraph-info=su,da`. Each translation unit
 is compiled a second time with inlining off, so a call that gcc compiles keeps
 its edge even when the optimized build inlines it. Edges are kept when the caller, the call site or the callee is in our
 code, so QMK core calling a `_kb` hook is in the graph. A callee with two
-definitions (a weak QMK default and our override) lists both.
+definitions (a weak QMK default and our override) lists both. A static function
+is reached only from its own translation unit.
 
 Host (`PolyKybdHost`):
 
@@ -111,3 +113,5 @@ holds no history and triggers no other workflow.
 - ⚠️ `qmk compile --compiledb` cleans `.build/` first. After a firmware
   `pkx.py build`, `.build/` holds only split42. `pre` rebuilds the variant it
   needs (40 s).
+- The tests run with `python3 -m unittest scripts/code_index/test_build_index.py`
+  (needs gcc).

@@ -228,8 +228,26 @@ def parse_ci(text, src):
     return nodes, edges
 
 
+def is_static(title):
+    """gcc titles a static function's node "file.c:name", a global one "name"."""
+    return title != "__indirect_call" and ":" in title
+
+
+def callee_defs(callee, tl, defs, statics):
+    """The definitions a call to `callee` can reach.
+
+    `tl` is the definition in the caller's own translation unit, if any. A call
+    to a function defined elsewhere reaches only the global definitions of that
+    name: a static function in another file is a different function.
+    """
+    if tl:
+        return [tl]
+    return sorted(d for d in defs.get(callee, ()) if (callee, d) not in statics)
+
+
 def c_callgraph(src, out, variants, keep_build):
     defs = {}        # name -> set of def locations
+    statics = set()  # (name, def location) of static functions
     edges = {}       # (caller, caller_loc, callee, callee_loc or "", site) -> set(variants)
     stack = {}       # (name, loc) -> {variant: "N kind"}
     failed = []
@@ -248,9 +266,11 @@ def c_callgraph(src, out, variants, keep_build):
                     failed.append((variant, rel(f, src), err.strip().splitlines()[-1:] or [""]))
                     continue
                 nodes, es = parse_ci(text, src)
-                for name, loc, is_def, st in nodes.values():
+                for title, (name, loc, is_def, st) in nodes.items():
                     if is_def:
                         defs.setdefault(name, set()).add(loc)
+                        if is_static(title):
+                            statics.add((name, loc))
                         if st and loc.startswith(C_SCOPE):
                             stack.setdefault((name, loc), {})[variant] = st
                 for s, t, site in es:
@@ -265,7 +285,7 @@ def c_callgraph(src, out, variants, keep_build):
                     edges.setdefault(key, set()).add(variant)
     rows = []
     for (caller, cloc, callee, tl, site), vs in edges.items():
-        tdefs = [tl] if tl else sorted(defs.get(callee, ()))
+        tdefs = callee_defs(callee, tl, defs, statics)
         tloc = ";".join(tdefs)
         if not (cloc.startswith(C_SCOPE) or site.startswith(C_SCOPE)
                 or any(d.startswith(C_SCOPE) for d in tdefs)):
