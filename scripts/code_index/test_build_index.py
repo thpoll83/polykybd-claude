@@ -99,7 +99,13 @@ class ResolvedAtTest(unittest.TestCase):
          "x.c:30": [("var:d", ["fd"], "long", 9, 9, (30, 30, 12))],
          # return outer(a(),\n b());  outer is a direct call at column 12.
          "x.c:40": [("var:a", ["fa"], "same", 18, 18, (40, 41, 12))],
-         "x.c:41": [("var:b", ["fb"], "same", 9, 9, (40, 41, 12))]}
+         "x.c:41": [("var:b", ["fb"], "same", 9, 9, (40, 41, 12))],
+         # return outer(\n inner());  both through pointers, outer at column 12.
+         "x.c:50": [("var:outer", ["fo"], "nested", 12, 12, (50, 51, 12))],
+         "x.c:51": [("var:inner", ["fi"], "nested", 9, 9, (50, 51, 12))],
+         # s->a(1) + s->b(2);  one expression on one line, each call its own column.
+         "x.c:60": [("field:ops.a", ["fa"], "sum", 5, 5, (60, 60, 5)),
+                    ("field:ops.b", ["fb"], "sum", 17, 17, (60, 60, 5))]}
 
     def test_two_calls_on_one_line_get_their_own_slot(self):
         self.assertEqual(bi.resolved_at(self.R, "x.c:5:33", "run"), [("field:ops.a", ["fa"])])
@@ -128,6 +134,14 @@ class ResolvedAtTest(unittest.TestCase):
         # gcc reports a() and b() at outer (40:12): both slots count.
         both = [("var:a", ["fa"]), ("var:b", ["fb"])]
         self.assertEqual(bi.resolved_at(self.R, "x.c:40:12", "same"), both)
+
+    def test_pointer_call_around_a_pointer_call_on_the_next_line(self):
+        both = [("var:outer", ["fo"]), ("var:inner", ["fi"])]
+        self.assertEqual(bi.resolved_at(self.R, "x.c:50:12", "nested"), both)
+
+    def test_calls_of_one_expression_on_one_line_keep_their_own_slot(self):
+        self.assertEqual(bi.resolved_at(self.R, "x.c:60:5", "sum"), [("field:ops.a", ["fa"])])
+        self.assertEqual(bi.resolved_at(self.R, "x.c:60:17", "sum"), [("field:ops.b", ["fb"])])
 
     def test_other_function(self):
         self.assertEqual(bi.resolved_at(self.R, "x.c:5:33", "other"), [])

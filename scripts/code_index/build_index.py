@@ -323,17 +323,20 @@ def resolved_at(resolved, site, caller):
         return []
     n = int(line)
     here = [h for h in resolved.get(f"{f}:{n}", []) if h[2] == caller]
-    if col.isdigit():
-        exact = [h for h in here if int(col) in (h[3], h[4])]
-        if exact:
-            return [(h[0], h[1]) for h in exact]
     rest = [h for key, hs in sorted(resolved.items(), key=lambda kv: _line_key(kv[0]))
             if key.rpartition(":")[0] == f and int(key.rpartition(":")[2]) >= n
             for h in hs if h[2] == caller and h[5] and h[5][0] <= n <= h[5][1]]
+    starts = [h for h in rest if col.isdigit() and h[5][0] == n and len(h[5]) > 2
+              and h[5][2] == int(col)]
     if col.isdigit():
-        starts = [h for h in rest if h[5][0] == n and len(h[5]) > 2 and h[5][2] == int(col)]
-        if starts:
-            return [(h[0], h[1]) for h in starts]
+        exact = [h for h in here if int(col) in (h[3], h[4])]
+        if exact:
+            # `return outer(\n inner());` with both through pointers: gcc reports
+            # inner at outer too. The calls on later lines of an expression that
+            # starts here count as well; calls on this line have their own column.
+            return [(h[0], h[1]) for h in exact + [h for h in starts if h not in here]]
+    if starts:
+        return [(h[0], h[1]) for h in starts]
     later = [h for h in rest if h not in here]
     return [(h[0], h[1]) for h in (later or here)]
 
