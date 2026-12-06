@@ -23,6 +23,10 @@ only firmware rules. Each section names the doc with the full detail and history
 it before changing that subsystem. `.claude/rules/*.md` add warnings when you Read a
 matching file.
 
+Find definitions, callers, call chains and stack frames with the code index
+([`../code-index.md`](../code-index.md)) before reading source: `pkx.py impact <function>`
+lists the functions that reach a function you are about to change, up to `--depth`.
+
 ## Building and flashing
 
 `qmk compile -kb polykybd/split72 -km default`. The ARM toolchain installs in the remote
