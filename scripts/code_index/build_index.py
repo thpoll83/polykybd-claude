@@ -290,17 +290,31 @@ def callee_defs(callee, tl, defs, statics):
     return sorted(d for d in defs.get(callee, ()) if (callee, d) not in statics)
 
 
+def target_defs(callee, tl, defs, statics):
+    """(name, definitions) of a call graph target.
+
+    fnptr names a stored static function `name@file`. Only that file's definition
+    is the target. With no definition known there (gcc failed on that file), the
+    target has none: a global function of the same name is a different function.
+    """
+    name, _, sfile = callee.partition("@")
+    if sfile:
+        return name, [d for d in sorted(defs.get(name, ())) if d.rpartition(":")[0] == sfile]
+    return name, callee_defs(name, tl, defs, statics)
+
+
 def resolved_at(resolved, site, caller):
     """clang's slots for the indirect call gcc reports at `site` (file:line:column).
 
     `resolved` maps file:line to (slot, targets, function, call column, callee
-    column, (first, last) line of the outermost expression around the call). gcc
-    reports `s->fn(x)` at the call's column and `(s->fn)(x)` at the callee inside
-    the parentheses; clang gives both columns, so one matches. When none on gcc's
-    line matches, gcc gave the line where an expression starts (a pointer call
-    inside the arguments of a call that spans lines). Then every pointer call of
-    the same function on a later line of an expression that covers gcc's line
-    counts: gcc's coordinates do not say which one it is.
+    column, (first line, last line, first column) of the outermost expression
+    around the call). gcc reports `s->fn(x)` at the call's column and `(s->fn)(x)`
+    at the callee inside the parentheses; clang gives both columns, so one
+    matches. A pointer call inside a multiline expression gcc reports where the
+    outermost expression starts: every pointer call of that expression counts,
+    because gcc's coordinates do not say which one it is. When no expression
+    starts there, the calls on later lines of an expression that covers gcc's
+    line count.
     """
     f, line, col = (site.rsplit(":", 2) + ["", ""])[:3]
     if not line.isdigit():
@@ -313,9 +327,14 @@ def resolved_at(resolved, site, caller):
         exact = [h for h in here if int(col) in (h[3], h[4])]
         if exact:
             return [(h[0], h[1]) for h in exact]
-    later = [h for key, hs in sorted(resolved.items(), key=lambda kv: _line_key(kv[0]))
-             if key.rpartition(":")[0] == f and int(key.rpartition(":")[2]) > n
-             for h in hs if h[2] == caller and h[5] and h[5][0] <= n <= h[5][1]]
+    rest = [h for key, hs in sorted(resolved.items(), key=lambda kv: _line_key(kv[0]))
+            if key.rpartition(":")[0] == f and int(key.rpartition(":")[2]) >= n
+            for h in hs if h[2] == caller and h[5] and h[5][0] <= n <= h[5][1]]
+    if col.isdigit():
+        starts = [h for h in rest if h[5][0] == n and len(h[5]) > 2 and h[5][2] == int(col)]
+        if starts:
+            return [(h[0], h[1]) for h in starts]
+    later = [h for h in rest if h not in here]
     return [(h[0], h[1]) for h in (later or here)]
 
 
@@ -390,11 +409,7 @@ def c_callgraph(src, out, variants, keep_build):
                         edges.setdefault((caller, cloc, callee, tl, site, ""), set()).add(variant)
     rows = []
     for (caller, cloc, callee, tl, site, via), vs in edges.items():
-        # fnptr names a stored static function `name@file`: that file's definition.
-        callee, _, sfile = callee.partition("@")
-        tdefs = [d for d in sorted(defs.get(callee, ())) if d.rpartition(":")[0] == sfile] \
-            if sfile else []
-        tdefs = tdefs or callee_defs(callee, tl, defs, statics)
+        callee, tdefs = target_defs(callee, tl, defs, statics)
         tloc = ";".join(tdefs)
         if not (cloc.startswith(C_SCOPE) or site.startswith(C_SCOPE)
                 or any(d.startswith(C_SCOPE) for d in tdefs)):

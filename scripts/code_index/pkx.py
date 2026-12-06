@@ -229,14 +229,50 @@ def ids_for(name, defs):
     return sorted((name, d) for d in defs.get(name, {""}))
 
 
-def other_refs(name, edges, files=None):
+def checkout_paths(files):
+    """The paths in `files` that git can search: relative, inside the checkout.
+
+    fnptr_errors.tsv can name `(all)` (a whole variant failed: the default
+    search covers it) and absolute paths outside the checkout (SDK headers),
+    which make `git grep` refuse the whole command.
+    """
+    return sorted(f for f in files
+                  if f and f != "(all)" and not os.path.isabs(f)
+                  and not os.path.normpath(f).startswith(".."))
+
+
+def stored_here(query, ids, defs, static, stored):
+    """True when the function `stored` (fnptr.tsv: `name`, or `name@file` for a
+    static one) is a function `query` (`name` or `name@file[:line]`) means.
+
+    `ids` are the graph nodes of the query, `defs` the graph definitions and
+    `static` the (name, file:line) rows of static.tsv. A static function needs no
+    graph edge to be found: static.tsv names its definition.
+    """
+    bare, _, want = query.partition("@")
+    name, _, f = stored.partition("@")
+    if name != bare:
+        return False
+    sdefs = [loc for n, loc in static if n == bare and
+             (not want or loc == want or loc.startswith(want + ":"))]
+    gdefs = [d for n, d in ids if d in defs.get(n, ()) and (n, d) not in static]
+    if not sdefs and not gdefs:
+        return True   # nothing known about the query: show every store of the name
+    if f:
+        return f in {loc.rpartition(":")[0] for loc in sdefs}
+    return bool(gdefs)
+
+
+def other_refs(name, edges, files=None, extra=()):
     """Count source references that are not calls in the graph (pointers, tables).
 
-    Searches `files` when given, else the firmware and QMK core sources.
+    Searches `files` when given, else the firmware and QMK core sources, and
+    the paths in `extra`.
     """
     paths = sorted(files) if files is not None else [
         f":(glob){d}/**/*.{x}" for d in ("keyboards/polykybd", "modules/polykybd",
                                          "quantum", "tmk_core") for x in ("c", "h")]
+    paths += [p for p in extra if p not in paths]
     if not paths:
         return []
     out = git("fw", "grep", "-n", "-w", "-e", name, "--", *paths, check=False)
@@ -265,28 +301,23 @@ def cmd_callers(a):
         bare = a.name.split("@", 1)[0]
         static = {tuple(r[:2]) for r in rows("fw", "static.tsv")} \
             if (idx_dir("fw") / "static.tsv").exists() else set()
-        known = [n for n in ids if n[1]]
-        sfiles = {loc.rpartition(":")[0] for n, loc in known if (n, loc) in static}
-        has_global = not known or any(n not in static for n in known)
-
-        def ours(fn):   # a static function is stored as name@file, a global one as name
-            name, _, f = fn.partition("@")
-            if name != bare:
-                return False
-            return (f in sfiles or not known) if f else has_global
-        stores = [r for r in rows("fw", "fnptr.tsv") if ours(r[1])]
+        stores = [r for r in rows("fw", "fnptr.tsv") if stored_here(a.name, ids, defs, static, r[1])]
         for slot, _fn, where, var in stores:
             print(f"fw\tstored in {slot} at {where}\t{var}")
         what = "non-call reference(s), e.g. function pointers or tables"
         if (idx_dir("fw") / "fnptr.tsv").exists():
-            # The stores above cover every file clang parsed. Search the others.
+            # The stores above cover every file clang parsed. Search the sources
+            # again for other references (a function returned as a callback) and
+            # the files clang could not parse, minus the stores already shown.
             bad = set()
             for r in rows("fw", "fnptr_errors.tsv") \
                     if (idx_dir("fw") / "fnptr_errors.tsv").exists() else []:
                 bad.add(r[1])   # the translation unit and every file with a clang error
                 bad.update(r[3].split() if len(r) > 3 else [])
-            refs = other_refs(bare, edges, bad)
-            what = "non-call reference(s) in files clang could not parse (fnptr_errors.tsv)"
+            shown = {r[2] for r in stores}
+            refs = [r for r in other_refs(bare, edges, extra=checkout_paths(bad))
+                    if ":".join(r.split(":", 2)[:2]) not in shown]
+            what = "non-call reference(s) not in the stores above"
         else:
             refs = other_refs(bare, edges)
         if refs:

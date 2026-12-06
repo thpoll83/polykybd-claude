@@ -69,14 +69,22 @@ ALIASES = {}   # "anon@file:line" -> typedef name, filled while parsing
 
 
 def _rel(path):
-    root = os.environ.get("PK_SRC_ROOT", "").rstrip("/") + "/"
+    """`path` relative to PK_SRC_ROOT, normalized (`./r.c` and `r.c` are one file)."""
+    root = os.environ.get("PK_SRC_ROOT", "")
+    path = os.path.normpath(path)
+    if not root:
+        return path
+    root = os.path.normpath(root).rstrip("/") + "/"
     return path[len(root):] if root != "/" and path.startswith(root) else path
 
 
 def _name(d):
     """d's name, with `@<file>` when it has internal linkage (static)."""
-    if d.linkage == ci.LinkageKind.INTERNAL and d.location.file is not None:
-        return f"{d.spelling}@{_rel(d.location.file.name)}"
+    if d.linkage == ci.LinkageKind.INTERNAL:
+        # A static declaration in a header names the file of the definition.
+        d = d.get_definition() or d
+        if d.location.file is not None:
+            return f"{d.spelling}@{_rel(d.location.file.name)}"
     return d.spelling
 
 
@@ -168,8 +176,8 @@ class Collector:
     def __init__(self, root):
         self.root = root.rstrip("/") + "/"
         self.sources = set()   # (slot, kind, value, where)
-        # (file:line:column, function, slot, callee column, (first, last) line of
-        # the outermost expression around the call)
+        # (file:line:column, function, slot, callee column, (first line, last line,
+        # first column) of the outermost expression around the call)
         self.sites = set()
         self.fn = ""
         self.stmt = None
@@ -232,8 +240,26 @@ class Collector:
                 self.init_value(k, f"field:{frec}.{f.spelling}", f.type)
                 pos += 1
         elif t.kind in (ci.TypeKind.CONSTANTARRAY, ci.TypeKind.INCOMPLETEARRAY):
+            et = t.element_type
             for k in kids:
-                self.init_value(k, var_slot, t.element_type)
+                path = _designator(k)
+                if path and et.get_canonical().kind == ci.TypeKind.RECORD:
+                    # `[1].fn = f` stores f in field fn of the element.
+                    f, frec = None, _record_name(et)
+                    fields = list(et.get_canonical().get_fields())
+                    for name in path:
+                        sub = [g.spelling for g in fields]
+                        if name not in sub:
+                            f = None
+                            break
+                        if f is not None:
+                            frec = _record_name(f.type)
+                        f = fields[sub.index(name)]
+                        fields = list(f.type.get_canonical().get_fields())
+                    if f is not None:
+                        self.init_value(k, f"field:{frec}.{f.spelling}", f.type)
+                    continue
+                self.init_value(k, var_slot, et)
 
     def init_value(self, k, slot, ftype):
         ks = _strip(k)
@@ -249,8 +275,8 @@ class Collector:
     def node(self, c):
         if self.stmt is None and c.kind.is_expression():
             # gcc can report a call inside a multiline expression at the line
-            # where the outermost expression starts. Record that expression's lines.
-            self.stmt = (c.extent.start.line, c.extent.end.line)
+            # where the outermost expression starts. Record where it starts and ends.
+            self.stmt = (c.extent.start.line, c.extent.end.line, c.extent.start.column)
             try:
                 self._node(c)
             finally:
@@ -292,7 +318,13 @@ class Collector:
                         self.add(f"param:{_name(ref)}#{i}", _value(a), a)
             elif kids:
                 # Every indirect call, also in QMK core: its target can be our code.
-                slot = slot_of(kids[0]) or "?"
+                slot = slot_of(kids[0])
+                if slot is None and _value(kids[0]) is not None:
+                    # `(flag ? a : b)(x)`: a slot of its own for this call, which
+                    # gets the functions and slots of both arms.
+                    slot = f"expr:{self.where(c, col=True)}"
+                    self.add(slot, _value(kids[0]), c)
+                slot = slot or "?"
                 # gcc reports `(s->fn)(x)` at `s`, the start of the callee inside
                 # the parentheses; clang's call starts at `(`. Keep both columns.
                 callee = _strip(kids[0])
@@ -309,6 +341,13 @@ def _designator(k):
     """['inner', 'fn'] for a `.inner.fn = x` initializer, [] for a positional one."""
     toks = [x.spelling for x in k.get_tokens()]
     path, i = [], 0
+    if toks and toks[0] == "[":   # `[1].fn = f`: skip the array index
+        depth = 0
+        for i, x in enumerate(toks):
+            depth += (x == "[") - (x == "]")
+            if depth == 0:
+                break
+        i += 1
     while i + 1 < len(toks) and toks[i] == ".":
         path.append(toks[i + 1])
         i += 2
@@ -337,10 +376,14 @@ def clang_args(entry):
     else:
         import shlex
         args = shlex.split(entry["command"])
-    if entry["file"] in args:
-        # Only the source file goes; options after it (qmk appends gcc's
-        # -isystem dirs and predefined macros there) are kept.
-        args.remove(entry["file"])
+    # Only the source file goes (`./r.c` and `r.c` are the same file); options
+    # after it (qmk appends gcc's -isystem dirs and predefined macros there) are kept.
+    d = entry.get("directory", "")
+    src = os.path.normpath(os.path.join(d, entry["file"]))
+    for i, a in enumerate(args[1:], 1):
+        if not a.startswith("-") and os.path.normpath(os.path.join(d, a)) == src:
+            del args[i]
+            break
     out, skip = ["--target=thumbv6m-none-eabi", "-w", "-Wno-error"], False
     drop_next = {"-o", "-MF", "-MT", "-MQ"}
     for a in args[1:]:
@@ -389,8 +432,9 @@ def resolve(db, root, scope, jobs=None):
     """Parse every TU of a compile database. Returns (targets, sites, sources, errors).
 
     targets: slot -> {function}, closed over slot-to-slot copies.
-    sites:   {(file:line:column, function, slot, callee column, (first, last) line of the
-              outermost expression around the call)} of every indirect call.
+    sites:   {(file:line:column, function, slot, callee column, (first line, last line,
+              first column) of the outermost expression around the call)} of every
+              indirect call.
     sources: {(slot, kind, value, where)} as recorded.
     errors:  [(translation unit, message, files with clang errors)].
     """

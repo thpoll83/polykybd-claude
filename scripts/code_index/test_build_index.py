@@ -67,18 +67,39 @@ class ParseNmTest(unittest.TestCase):
         self.assertEqual(bi.parse_nm(nm), {"helper", "only_clone"})
 
 
+class TargetDefsTest(unittest.TestCase):
+    DEFS = {"helper": {"a.c:3", "b.c:7"}}
+    STATICS = {("helper", "a.c:3")}
+
+    def test_static_target_takes_its_own_file(self):
+        self.assertEqual(bi.target_defs("helper@a.c", "", self.DEFS, self.STATICS),
+                         ("helper", ["a.c:3"]))
+
+    def test_static_target_without_a_definition_has_none(self):
+        # gcc failed on c.c: the global helper in b.c is another function.
+        self.assertEqual(bi.target_defs("helper@c.c", "", self.DEFS, self.STATICS),
+                         ("helper", []))
+
+    def test_plain_target_takes_the_global_definitions(self):
+        self.assertEqual(bi.target_defs("helper", "", self.DEFS, self.STATICS),
+                         ("helper", ["b.c:7"]))
+
+
 class ResolvedAtTest(unittest.TestCase):
     # file:line -> [(slot, targets, function, clang call column, callee column,
-    #                (first, last) line of the outermost expression)]
-    R = {"x.c:5": [("field:ops.a", ["fa"], "run", 33, 33, (5, 5)),
-                   ("field:ops.b", ["fb"], "run", 43, 43, (5, 5))],
-         "x.c:6": [("field:ops.a", ["fa"], "run2", 34, 36, (6, 6))],
-         "x.c:7": [("field:ops.a", ["fa"], "mixed", 5, 5, (7, 7))],
-         "x.c:8": [("field:ops.b", ["fb"], "mixed", 9, 9, (7, 8))],
-         "x.c:10": [("var:a", ["fa"], "outer", 9, 9, (9, 11))],
-         "x.c:11": [("var:b", ["fb"], "outer", 9, 9, (9, 11))],
-         "x.c:25": [("var:c", ["fc"], "long", 9, 9, (20, 26))],
-         "x.c:30": [("var:d", ["fd"], "long", 9, 9, (30, 30))]}
+    #                (first line, last line, first column) of the outermost expression)]
+    R = {"x.c:5": [("field:ops.a", ["fa"], "run", 33, 33, (5, 5, 12)),
+                   ("field:ops.b", ["fb"], "run", 43, 43, (5, 5, 12))],
+         "x.c:6": [("field:ops.a", ["fa"], "run2", 34, 36, (6, 6, 12))],
+         "x.c:7": [("field:ops.a", ["fa"], "mixed", 5, 5, (7, 7, 5))],
+         "x.c:8": [("field:ops.b", ["fb"], "mixed", 9, 9, (7, 8, 13))],
+         "x.c:10": [("var:a", ["fa"], "outer", 9, 9, (9, 11, 12))],
+         "x.c:11": [("var:b", ["fb"], "outer", 9, 9, (9, 11, 12))],
+         "x.c:25": [("var:c", ["fc"], "long", 9, 9, (20, 26, 12))],
+         "x.c:30": [("var:d", ["fd"], "long", 9, 9, (30, 30, 12))],
+         # return outer(a(),\n b());  outer is a direct call at column 12.
+         "x.c:40": [("var:a", ["fa"], "same", 18, 18, (40, 41, 12))],
+         "x.c:41": [("var:b", ["fb"], "same", 9, 9, (40, 41, 12))]}
 
     def test_two_calls_on_one_line_get_their_own_slot(self):
         self.assertEqual(bi.resolved_at(self.R, "x.c:5:33", "run"), [("field:ops.a", ["fa"])])
@@ -103,6 +124,11 @@ class ResolvedAtTest(unittest.TestCase):
         # 25. d() on line 30 is another statement and does not count.
         self.assertEqual(bi.resolved_at(self.R, "x.c:20:12", "long"), [("var:c", ["fc"])])
 
+    def test_same_line_and_later_calls_of_one_expression(self):
+        # gcc reports a() and b() at outer (40:12): both slots count.
+        both = [("var:a", ["fa"]), ("var:b", ["fb"])]
+        self.assertEqual(bi.resolved_at(self.R, "x.c:40:12", "same"), both)
+
     def test_other_function(self):
         self.assertEqual(bi.resolved_at(self.R, "x.c:5:33", "other"), [])
 
@@ -117,6 +143,12 @@ STATIC_FIXTURE = {
     "b.c": "static int cb(int x) { return -x; }\n"
            "static int apply(int (*f)(int)) { return f(2); }\n"
            "int go_b(void) { return apply(cb); }\n",
+    # hcb is declared static in a header and defined after its address is taken.
+    "c.h": "static int hcb(int x);\n",
+    "c.c": "#include \"c.h\"\n"
+           "int run(int (*f)(int));\n"
+           "int go_c(void) { return run(hcb); }\n"
+           "static int hcb(int x) { return x; }\n",
 }
 
 
@@ -127,8 +159,10 @@ class StaticSlotTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             for name, text in STATIC_FIXTURE.items():
                 (Path(tmp) / name).write_text(text)
-            db = [{"directory": tmp, "file": n, "arguments": ["gcc", "-c", n]}
-                  for n in STATIC_FIXTURE]
+            # c.c is listed as ./c.c: its static functions are still named @c.c.
+            db = [{"directory": tmp, "file": f"./{n}" if n == "c.c" else n,
+                   "arguments": ["gcc", "-c", n]}
+                  for n in STATIC_FIXTURE if n.endswith(".c")]
             cls.targets, cls.sites, cls.sources, _ = fnptr.resolve(db, tmp, "", jobs=1)
 
     def test_static_parameters_of_two_files_are_separate(self):
@@ -136,7 +170,10 @@ class StaticSlotTest(unittest.TestCase):
         self.assertEqual(self.targets["param:apply@b.c#0"], {"cb@b.c"})
 
     def test_a_global_function_keeps_its_plain_slot(self):
-        self.assertEqual(self.targets["param:run#0"], {"cb@a.c"})
+        self.assertEqual(self.targets["param:run#0"], {"cb@a.c", "hcb@c.c"})
+
+    def test_static_declared_in_a_header_is_named_by_its_definition(self):
+        self.assertIn("hcb@c.c", self.targets["param:run#0"])
 
 
 SLOT_FIXTURE = {
@@ -165,7 +202,12 @@ SLOT_FIXTURE = {
            "int sum(int a, int b);\n"
            "int multi(void) { return sum(1,\n"
            "  2 +\n"
-           "  walk(f3)); }\n",
+           "  walk(f3)); }\n"
+           "int (*cond_a)(int) = f1;\n"
+           "int (*cond_b)(int) = f2;\n"
+           "int pick(int k) { return (k ? cond_a : cond_b)(0); }\n"
+           "struct cell { int (*h)(int); };\n"
+           "struct cell arr[2] = { [1].h = f3 };\n",
 }
 
 
@@ -199,10 +241,18 @@ class SlotSourcesTest(unittest.TestCase):
         self.assertEqual(self.targets.get("var:walk"), {"each"})
         self.assertEqual(self.targets.get("param:each#0"), {"f3"})
 
+    def test_conditional_callee_gets_both_arms(self):
+        slots = {s[2] for s in self.sites if s[1] == "pick"}
+        self.assertEqual(len(slots), 1)
+        self.assertEqual(self.targets.get(slots.pop()), {"f1", "f2"})
+
+    def test_designated_array_element_field(self):
+        self.assertEqual(self.targets.get("field:cell.h"), {"f3"})
+
     def test_site_has_the_lines_of_the_outermost_expression(self):
         # return sum(1,\n 2 +\n walk(f3));  walk is on line 26, sum starts on 24.
         lines = {s[4] for s in self.sites if s[1] == "multi"}
-        self.assertEqual(lines, {(24, 26)})
+        self.assertEqual(lines, {(24, 26, 26)})
 
 
 class OtherRefsTest(unittest.TestCase):
@@ -235,6 +285,43 @@ class OtherRefsTest(unittest.TestCase):
 
     def test_default_paths(self):
         self.assertEqual(pkx.other_refs("cb", []), ["quantum/q.c:1: fn_t q = cb;"])
+
+    def test_default_paths_and_extra_files(self):
+        refs = pkx.other_refs("cb", [], extra=["lib/lib8tion/trig8.h"])
+        self.assertEqual(sorted(refs), ["lib/lib8tion/trig8.h:1: static fn_t t = cb;",
+                                        "quantum/q.c:1: fn_t q = cb;"])
+
+
+class CheckoutPathsTest(unittest.TestCase):
+    def test_drops_all_marker_and_paths_outside_the_checkout(self):
+        self.assertEqual(pkx.checkout_paths({"(all)", "/usr/include/x.h", "../y.h",
+                                             "a.c", ""}), ["a.c"])
+
+
+class StoredHereTest(unittest.TestCase):
+    # The graph knows only the global helper in b.c; a.c has a static helper
+    # with no graph edge.
+    DEFS = {"helper": {"b.c:7"}}
+    STATIC = {("helper", "a.c:3")}
+
+    def here(self, query, stored):
+        ids = pkx.ids_for(query, self.DEFS)
+        return pkx.stored_here(query, ids, self.DEFS, self.STATIC, stored)
+
+    def test_bare_query_finds_a_static_store_without_edges(self):
+        self.assertTrue(self.here("helper", "helper@a.c"))
+        self.assertTrue(self.here("helper", "helper"))
+
+    def test_file_query_without_a_graph_node(self):
+        self.assertTrue(self.here("helper@a.c", "helper@a.c"))
+        self.assertFalse(self.here("helper@a.c", "helper"))
+
+    def test_global_query_skips_the_static_store(self):
+        self.assertTrue(self.here("helper@b.c:7", "helper"))
+        self.assertFalse(self.here("helper@b.c:7", "helper@a.c"))
+
+    def test_other_name(self):
+        self.assertFalse(self.here("helper", "other"))
 
 
 if __name__ == "__main__":

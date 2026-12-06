@@ -57,13 +57,17 @@ The first query downloads the index from the repo's `code-index` branch into
   function stored in that slot anywhere: in a table initializer, an assignment,
   or an argument. A function passed as an argument to a call through a pointer
   is stored in `args:<slot>#<index>` and reaches parameter `<index>` of each
-  function in that slot. The edge's last column names the slot (`via
-  field:hid_cmd_t.fn`). `callers` also prints where the function is stored
+  function in that slot. A call through `(flag ? a : b)` gets a slot of its own,
+  `expr:<file>:<line>:<column>`, with the targets of both arms. The edge's last
+  column names the slot (`via field:hid_cmd_t.fn`). `callers` also prints where the function is stored
   (`stored in field:hid_cmd_t.fn at hid_com.c:2166`). The edges are a superset:
   a call through `io->press` lists every function ever stored in that field.
   When gcc reports several pointer calls of one expression at the same place
   (calls in the arguments of a call that spans lines), each of them gets the
-  targets of all of them.
+  targets of all of them. The match uses the call site and the caller's name,
+  not the translation unit: a pointer call in a file that several translation
+  units include gets the targets of all of them (none in the firmware on
+  2026-12-06).
 - **An indirect call with no target** keeps the callee `(indirect)`. On
   2026-12-05 three remain: `USBConfig.sof_cb` (QMK never sets it), the core1
   entry point (passed to the hardware) and the DOOM pack's `init` (read from the
@@ -75,8 +79,10 @@ The first query downloads the index from the repo's `code-index` branch into
   translation unit with clang errors and the files that hold them (AVR `asm` in
   `lib8tion/trig8.h`, `_Alignas` in QMK's USB endpoint table). Function
   addresses stored in the rejected code are missing, so a pointer call can have
-  more targets than the graph lists; `impact` says so below its result. For
-  those files `callers` lists the references that `git grep` finds.
+  more targets than the graph lists; `impact` says so below its result.
+  `callers` also lists the references that `git grep` finds in the firmware
+  and QMK core sources and in those files, except calls and the stores it
+  already printed (for example a function returned as a callback).
 - **The call graph has only the calls that gcc compiled.** Code behind a
   build option the two variants do not set has no edges. A translation unit
   that failed to compile is listed in `callgraph_failed.tsv`. `build_index.py`
