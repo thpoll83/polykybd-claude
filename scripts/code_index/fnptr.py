@@ -424,7 +424,7 @@ def resolve(db, root, scope, jobs=None):
 
 if __name__ == "__main__":
     import json
-    db = json.load(open(sys.argv[1]))
+    db = json.load(open(sys.argv[1], encoding="utf-8"))
     root = sys.argv[2]
     only = sys.argv[3] if len(sys.argv) > 3 else None
     if only:
@@ -432,4 +432,4 @@ if __name__ == "__main__":
     t, s, src, err = resolve(db, root, ("keyboards/polykybd/", "modules/polykybd/"))
     for where, fn, slot in sorted(s):
         print(f"{where}\t{fn}\t{slot}\t{','.join(sorted(t.get(slot, ()))) or '-'}")
-    print(len(err), "errors", err[:3], file=sys.stderr)
+    print(len(err), "errors", err, file=sys.stderr)
