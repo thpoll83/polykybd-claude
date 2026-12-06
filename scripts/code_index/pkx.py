@@ -366,18 +366,21 @@ def cmd_pre(a):
         if x in ("-MD", "-MMD", "-MP", "-c") or x.startswith("-Wa,"):
             continue
         clean.append(x)
-    gen = re.search(r"\.build/obj_[^/]+/src", " ".join(clean))
-    if gen and not (src / gen.group(0)).is_dir():
-        # The generated headers (info_config.h ...) exist only after a build.
+    if re.search(r"\.build/obj_[^/]+/src", " ".join(clean)):
+        # The generated headers (info_config.h ...) are written by the build. An
+        # up-to-date build takes about 3 s; make rewrites stale or missing headers.
         sys.path.insert(0, str(HERE))
         from build_index import C_VARIANTS
         cmd = ["qmk", "compile", "-kb", f"polykybd/{a.variant}", "-km", "default"]
         for e in C_VARIANTS[a.variant]:
             cmd += ["-e", e]
-        print(f"[pkx] {gen.group(0)} is missing, running {' '.join(cmd)}", file=sys.stderr)
+        print(f"[pkx] {' '.join(cmd)}", file=sys.stderr)
         env = dict(os.environ, QMK_HOME=str(src))
         env["PATH"] = "/root/.qmk_venv/bin:" + env.get("PATH", "")
-        _exec(cmd, cwd=src, env=env, check=True, stdout=subprocess.DEVNULL)
+        b = _exec(cmd, cwd=src, env=env, capture_output=True, text=True)
+        if b.returncode:
+            print(f"[pkx] warning: the build failed, the generated headers may be "
+                  f"missing or old:\n{b.stdout[-1500:]}{b.stderr[-500:]}", file=sys.stderr)
     r = _exec(clean + ["-E", "-Wno-error"], cwd=entry["directory"], capture_output=True, text=True)
     if r.returncode:
         die(r.stderr[-2000:])

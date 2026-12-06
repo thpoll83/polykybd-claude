@@ -152,11 +152,18 @@ def compile_db(src, variant, extra, keep_build):
     for e in extra:
         cmd += ["-e", e]
     print(f"[index] {' '.join(cmd)}", file=sys.stderr)
-    _exec(cmd, cwd=src, env=env, check=True, stdout=subprocess.DEVNULL)
-    db = json.loads(Path(src, "compile_commands.json").read_text())
-    if not keep_build:
-        Path(src, "compile_commands.json").unlink()
-    return db
+    path = Path(src, "compile_commands.json")
+    # qmk overwrites the developer's own database (clangd). Put it back afterwards.
+    before = path.read_bytes() if path.is_file() else None
+    try:
+        _exec(cmd, cwd=src, env=env, check=True, stdout=subprocess.DEVNULL)
+        return json.loads(path.read_text())
+    finally:
+        if not keep_build:
+            if before is not None:
+                path.write_bytes(before)
+            else:
+                path.unlink(missing_ok=True)
 
 
 def entry_args(e):

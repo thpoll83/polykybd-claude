@@ -112,7 +112,11 @@ holds no history and triggers no other workflow.
   and needs universal-ctags (installed in the job). A local `pkx.py build` needs
   `apt-get install -y universal-ctags` once per container.
 - ⚠️ `qmk compile --compiledb` cleans `.build/` first. After a firmware
-  `pkx.py build`, `.build/` holds only split42. `pre` rebuilds the variant it
-  needs (40 s).
+  `pkx.py build`, `.build/` holds only split42. `pre` runs an
+  incremental build of its variant first: about 3 s when it is up to date,
+  40 s for a variant that is not built.
+- `qmk compile --compiledb` also writes `compile_commands.json` in the
+  checkout. The build puts back the file that was there before, or removes the
+  new one if there was none.
 - The tests run with `python3 -m unittest scripts/code_index/test_build_index.py`
   (needs gcc).
