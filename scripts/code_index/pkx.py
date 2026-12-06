@@ -253,11 +253,15 @@ def stored_here(query, ids, defs, static, stored):
     name, _, f = stored.partition("@")
     if name != bare:
         return False
+    if not want and not f:
+        return True   # a global function's store for a bare name
     sdefs = [loc for n, loc in static if n == bare and
              (not want or loc == want or loc.startswith(want + ":"))]
     gdefs = [d for n, d in ids if d in defs.get(n, ()) and (n, d) not in static]
     if not sdefs and not gdefs:
-        return True   # nothing known about the query: show every store of the name
+        # Nothing known about the query: show the stores of the name, but only
+        # the file's own when both name a file.
+        return not (want and f) or f == want.partition(":")[0]
     if f:
         return f in {loc.rpartition(":")[0] for loc in sdefs}
     return bool(gdefs)
@@ -305,21 +309,19 @@ def cmd_callers(a):
         for slot, _fn, where, var in stores:
             print(f"fw\tstored in {slot} at {where}\t{var}")
         what = "non-call reference(s), e.g. function pointers or tables"
+        # Search the sources again for other references (a function returned as
+        # a callback) and the files clang could not parse, minus the stores
+        # already shown. The builder writes fnptr_errors.tsv also without stores.
+        bad = set()
+        for r in rows("fw", "fnptr_errors.tsv") \
+                if (idx_dir("fw") / "fnptr_errors.tsv").exists() else []:
+            bad.add(r[1])   # the translation unit and every file with a clang error
+            bad.update(r[3].split() if len(r) > 3 else [])
+        refs = other_refs(bare, edges, extra=checkout_paths(bad))
         if (idx_dir("fw") / "fnptr.tsv").exists():
-            # The stores above cover every file clang parsed. Search the sources
-            # again for other references (a function returned as a callback) and
-            # the files clang could not parse, minus the stores already shown.
-            bad = set()
-            for r in rows("fw", "fnptr_errors.tsv") \
-                    if (idx_dir("fw") / "fnptr_errors.tsv").exists() else []:
-                bad.add(r[1])   # the translation unit and every file with a clang error
-                bad.update(r[3].split() if len(r) > 3 else [])
             shown = {r[2] for r in stores}
-            refs = [r for r in other_refs(bare, edges, extra=checkout_paths(bad))
-                    if ":".join(r.split(":", 2)[:2]) not in shown]
+            refs = [r for r in refs if ":".join(r.split(":", 2)[:2]) not in shown]
             what = "non-call reference(s) not in the stores above"
-        else:
-            refs = other_refs(bare, edges)
         if refs:
             print(f"fw\t{len(refs)} {what}:")
             for r in refs:

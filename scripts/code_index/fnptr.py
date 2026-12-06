@@ -20,6 +20,7 @@ variable) takes the other slot's functions too. The result is a superset: a
 call through io->press lists every function ever stored in that field.
 """
 
+import ctypes
 import os
 import sys
 from collections import defaultdict
@@ -177,10 +178,12 @@ class Collector:
         self.root = root.rstrip("/") + "/"
         self.sources = set()   # (slot, kind, value, where)
         # (file:line:column, function, slot, callee column, (first line, last line,
-        # first column) of the outermost expression around the call)
+        # first column) of the outermost expression around the call, and the line
+        # and column where gcc reports the outermost call around it)
         self.sites = set()
         self.fn = ""
         self.stmt = None
+        self.anchor = None
 
     def where(self, c, col=False):
         loc = c.location
@@ -309,6 +312,15 @@ class Collector:
                 rhs = _strip(kids[1])
                 if rhs is not None and rhs.kind == K.INIT_LIST_EXPR:
                     self.init_list(rhs, var_slot=slot_of(kids[0]))
+        elif k == K.CALL_EXPR and self.anchor is None:
+            # gcc reports every call in the callee or the arguments of a call at
+            # that call: `a(b(c()))` three times at `a`, `get()(x)` twice at `get`.
+            self.anchor = _gcc_pos(c)
+            try:
+                self._node(c)
+            finally:
+                self.anchor = None
+            return
         elif k == K.CALL_EXPR:
             kids = list(c.get_children())
             ref = c.referenced
@@ -329,12 +341,36 @@ class Collector:
                 # the parentheses; clang's call starts at `(`. Keep both columns.
                 callee = _strip(kids[0])
                 ccol = callee.extent.start.column if callee is not None else 0
-                self.sites.add((self.where(c, col=True), self.fn, slot, ccol, self.stmt))
+                lines = (self.stmt or ()) + (self.anchor or ())
+                self.sites.add((self.where(c, col=True), self.fn, slot, ccol, lines))
                 for i, a in enumerate(c.get_arguments()):
                     if _is_fnptr(a.type):
                         # resolve() passes it on to parameter i of each target.
                         self.add(f"args:{slot}#{i}", _value(a), a)
         self.visit(c)
+
+
+def _gcc_pos(call):
+    """(line, column) where gcc's call graph reports `call`.
+
+    gcc reports a call at the start of its callee: `s->fn(x)` at `s`, `d(x)` at
+    `d`. A callee in parentheses it reports at the operator inside them:
+    `(s->fn)(x)` at `->`, `(*fp)(x)` at `*`.
+    """
+    kids = list(call.get_children())
+    e, paren = (kids[0] if kids else call), False
+    while e.kind in (K.UNEXPOSED_EXPR, K.PAREN_EXPR, K.CSTYLE_CAST_EXPR):
+        paren = paren or e.kind == K.PAREN_EXPR
+        ch = list(e.get_children())
+        if not ch:
+            break
+        e = ch[-1]
+    loc = e.extent.start
+    if paren and e.kind == K.MEMBER_REF_EXPR:
+        toks = list(e.get_tokens())
+        if len(toks) >= 2 and toks[-2].spelling in ("->", "."):
+            loc = toks[-2].location
+    return (loc.line, loc.column)
 
 
 def _designator(k):
@@ -354,10 +390,34 @@ def _designator(k):
     return path if i < len(toks) and toks[i] == "=" else []
 
 
+_BINOP = []
+
+
+def _binop(c):
+    """The operator of a binary operator cursor (`=`, `+`), or None when the
+    libclang library has no clang_getCursorBinaryOperatorKind (before 17)."""
+    if not _BINOP:
+        lib = ci.conf.lib
+        try:
+            kind, spell = lib.clang_getCursorBinaryOperatorKind, \
+                lib.clang_getBinaryOperatorKindSpelling
+        except AttributeError:
+            _BINOP.append(None)
+        else:
+            kind.argtypes, kind.restype = [ci.Cursor], ctypes.c_int
+            spell.argtypes, spell.restype = [ctypes.c_int], ci._CXString
+            spell.errcheck = ci._CXString.from_result
+            _BINOP.append(lambda x: spell(kind(x)))
+    return _BINOP[0](c) if _BINOP[0] else None
+
+
 def _assign_op(c):
     kids = list(c.get_children())
     if len(kids) != 2:
         return False
+    op = _binop(c)
+    if op is not None:
+        return op == "="   # also inside a macro, where the tokens below are wrong
     toks = [t.spelling for t in c.get_tokens()]
     lhs = list(kids[0].get_tokens())
     return len(toks) > len(lhs) and toks[len(lhs)] == "="
@@ -506,6 +566,6 @@ if __name__ == "__main__":
     if only:
         db = [e for e in db if e["file"].endswith(only)]
     t, s, src, err = resolve(db, root, ("keyboards/polykybd/", "modules/polykybd/"))
-    for where, fn, slot, _ in sorted(s):
+    for where, fn, slot, _, _ in sorted(s):
         print(f"{where}\t{fn}\t{slot}\t{','.join(sorted(t.get(slot, ()))) or '-'}")
     print(len(err), "errors", err, file=sys.stderr)

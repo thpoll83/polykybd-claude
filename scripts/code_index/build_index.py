@@ -303,18 +303,46 @@ def target_defs(callee, tl, defs, statics):
     return name, callee_defs(name, tl, defs, statics)
 
 
+def edge_rows(edges, defs, vdefs, statics, variants):
+    """callgraph.tsv rows of `edges` ((caller, caller def, callee, TU-local
+    def, site, via) -> variants), each with the callee's definitions."""
+    rows = []
+    for (caller, cloc, callee, tl, site, via), vs in edges.items():
+        if "@" in callee:
+            # A stored static `name@file` is the definition in that file in the
+            # edge's own variant: two variants can compile it at other lines.
+            by_defs = defaultdict(set)
+            for v in vs:
+                by_defs[tuple(target_defs(callee, tl, vdefs.get(v, {}), statics)[1])].add(v)
+            groups = sorted(by_defs.items())
+        else:
+            groups = [(tuple(target_defs(callee, tl, defs, statics)[1]), vs)]
+        name = callee.partition("@")[0]
+        for tdefs, gvs in groups:
+            if not (cloc.startswith(C_SCOPE) or site.startswith(C_SCOPE)
+                    or any(d.startswith(C_SCOPE) for d in tdefs)):
+                continue
+            var = "all" if len(gvs) == len(variants) else ",".join(sorted(gvs))
+            rows.append((caller, cloc, name, ";".join(tdefs), site, var, via))
+    rows.sort()
+    return rows
+
+
 def resolved_at(resolved, site, caller):
     """clang's slots for the indirect call gcc reports at `site` (file:line:column).
 
     `resolved` maps file:line to (slot, targets, function, call column, callee
     column, (first line, last line, first column) of the outermost expression
-    around the call). gcc reports `s->fn(x)` at the call's column and `(s->fn)(x)`
-    at the callee inside the parentheses; clang gives both columns, so one
-    matches. A pointer call inside a multiline expression gcc reports where the
-    outermost expression starts: every pointer call of that expression counts,
-    because gcc's coordinates do not say which one it is. When no expression
-    starts there, the calls on later lines of an expression that covers gcc's
-    line count.
+    around the call, then gcc's line and column of the outermost call around it).
+    The calls whose outermost call gcc reports at `site` match first: gcc reports
+    `outer(inner())` twice at `outer` and does not say which call is which, so
+    both count. For a site that predicts nothing (a macro expansion), the
+    fallback: gcc reports `s->fn(x)` at the call's column and `(s->fn)(x)` at the
+    callee inside the parentheses; clang gives both columns, so one matches. A
+    pointer call inside a multiline expression gcc reports where the outermost
+    expression starts: every pointer call of that expression counts. When no
+    expression starts there, the calls on later lines of an expression that
+    covers gcc's line count.
     """
     f, line, col = (site.rsplit(":", 2) + ["", ""])[:3]
     if not line.isdigit():
@@ -322,6 +350,13 @@ def resolved_at(resolved, site, caller):
     if not line.isdigit():
         return []
     n = int(line)
+    if col.isdigit():
+        anchored = [h for key, hs in sorted(resolved.items(), key=lambda kv: _line_key(kv[0]))
+                    if key.rpartition(":")[0] == f
+                    for h in hs if h[2] == caller and len(h[5] or ()) == 5
+                    and h[5][3:] == (n, int(col))]
+        if anchored:
+            return [(h[0], h[1]) for h in anchored]
     here = [h for h in resolved.get(f"{f}:{n}", []) if h[2] == caller]
     rest = [h for key, hs in sorted(resolved.items(), key=lambda kv: _line_key(kv[0]))
             if key.rpartition(":")[0] == f and int(key.rpartition(":")[2]) >= n
@@ -348,6 +383,7 @@ def _line_key(key):
 
 def c_callgraph(src, out, variants, keep_build):
     defs = {}        # name -> set of def locations
+    vdefs = {}       # variant -> name -> set of def locations
     statics = set()  # (name, def location) of static functions
     edges = {}       # (caller, caller_loc, callee, callee_loc or "", site, via) -> set(variants)
     stored = {}      # (slot, function, stored_at) -> set(variants)
@@ -390,6 +426,7 @@ def c_callgraph(src, out, variants, keep_build):
                 for name, loc, is_def, st in nodes.values():
                     if is_def:
                         defs.setdefault(name, set()).add(loc)
+                        vdefs.setdefault(variant, {}).setdefault(name, set()).add(loc)
                         if name in local:
                             statics.add((name, loc))
                         if st and loc.startswith(C_SCOPE):
@@ -410,16 +447,7 @@ def c_callgraph(src, out, variants, keep_build):
                             edges.setdefault((caller, cloc, tgt, "", site, slot), set()).add(variant)
                     if not found:
                         edges.setdefault((caller, cloc, callee, tl, site, ""), set()).add(variant)
-    rows = []
-    for (caller, cloc, callee, tl, site, via), vs in edges.items():
-        callee, tdefs = target_defs(callee, tl, defs, statics)
-        tloc = ";".join(tdefs)
-        if not (cloc.startswith(C_SCOPE) or site.startswith(C_SCOPE)
-                or any(d.startswith(C_SCOPE) for d in tdefs)):
-            continue
-        var = "all" if len(vs) == len(variants) else ",".join(sorted(vs))
-        rows.append((caller, cloc, callee, tloc, site, var, via))
-    rows.sort()
+    rows = edge_rows(edges, defs, vdefs, statics, variants)
     write_tsv(out / "callgraph.tsv",
               ["caller", "caller_def", "callee", "callee_def", "callsite", "variants", "via"], rows)
     if stored:

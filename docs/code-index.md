@@ -62,9 +62,9 @@ The first query downloads the index from the repo's `code-index` branch into
   column names the slot (`via field:hid_cmd_t.fn`). `callers` also prints where the function is stored
   (`stored in field:hid_cmd_t.fn at hid_com.c:2166`). The edges are a superset:
   a call through `io->press` lists every function ever stored in that field.
-  When gcc reports several pointer calls of one expression at the same place
-  (calls in the arguments of a call that spans lines), each of them gets the
-  targets of all of them. The match uses the call site and the caller's name,
+  gcc reports a call in the callee or the arguments of another call at that
+  outer call: in `c->wr(dst, c->rd(src))` both pointer calls are at `c->wr`,
+  so each gets the targets of both. The match uses the call site and the caller's name,
   not the translation unit: a pointer call in a file that several translation
   units include gets the targets of all of them (none in the firmware on
   2026-12-06).
