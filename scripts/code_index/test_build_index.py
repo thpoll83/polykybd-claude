@@ -56,5 +56,13 @@ class CalleeDefsTest(unittest.TestCase):
         self.assertEqual(self.got["user"], ["a.c:3", "b.c:2"])
 
 
+
+class ParseNmTest(unittest.TestCase):
+    def test_a_local_clone_does_not_make_its_global_function_static(self):
+        nm = ("hook T 0 10\nhook.part.0 t 10 4\nhelper t 20 4\n"
+              "only_clone.constprop.0 t 30 4\nweak_hook W 40 4\n")
+        self.assertEqual(bi.parse_nm(nm), {"helper", "only_clone"})
+
+
 if __name__ == "__main__":
     unittest.main()

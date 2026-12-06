@@ -36,6 +36,7 @@ WORK = Path(os.environ.get("PK_WORKSPACE", "/home/user"))
 CACHE = Path(os.environ.get("PK_INDEX_CACHE", Path.home() / ".cache" / "pk-code-index"))
 REPOS = {"fw": "qmk_firmware", "host": "PolyKybdHost"}
 BRANCH = "code-index"
+LOCAL_REF = f"refs/pk-code-index/{BRANCH}"
 ROOT_MARK = "@ROOT@"
 # Functions QMK or ChibiOS call by name: an `impact` chain that ends here reaches the device.
 ENTRY_HINT = re.compile(r"(_kb|_user|_task|_init|_irq|_handler|_cb|_callback|"
@@ -73,7 +74,10 @@ def git(key, *args, check=True):
 def fetch(key, quiet=False):
     if not src_dir(key).is_dir():
         return False
-    r = _exec(["git", "-C", str(src_dir(key)), "fetch", "-q", "--depth=1", "origin", BRANCH],
+    # A private ref, not FETCH_HEAD: another fetch in the same checkout can
+    # replace FETCH_HEAD before the archive below reads it.
+    r = _exec(["git", "-C", str(src_dir(key)), "fetch", "-q", "--depth=1",
+               "--no-write-fetch-head", "origin", f"+{BRANCH}:{LOCAL_REF}"],
               capture_output=True, text=True)
     if r.returncode:
         if not quiet:
@@ -82,7 +86,7 @@ def fetch(key, quiet=False):
         return False
     out = idx_dir(key)
     tmp = Path(tempfile.mkdtemp(dir=CACHE.parent if CACHE.parent.exists() else None))
-    arch = _exec(["git", "-C", str(src_dir(key)), "archive", "FETCH_HEAD"],
+    arch = _exec(["git", "-C", str(src_dir(key)), "archive", LOCAL_REF],
                  capture_output=True, check=True)
     with tarfile.open(fileobj=io.BytesIO(arch.stdout)) as tf:
         tf.extractall(tmp, filter="data")

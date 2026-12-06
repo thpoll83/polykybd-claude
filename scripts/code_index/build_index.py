@@ -207,8 +207,23 @@ def local_functions(compiler, obj, e):
     nm = re.sub(r"(gcc|cc|g\+\+|c\+\+)(-[\d.]+)?$", "nm", compiler)
     r = _exec([nm, "--defined-only", "-P", obj], cwd=e["directory"],
               capture_output=True, text=True, check=True)
-    return {base_name(f[0]) for f in (ln.split() for ln in r.stdout.splitlines())
-            if len(f) > 1 and f[1] == "t"}
+    return parse_nm(r.stdout)
+
+
+def parse_nm(text):
+    """Static function names from `nm -P` output.
+
+    gcc can split a global function into local clones (`hook.part.0` type `t`
+    next to `hook` type `T`); a clone does not make its global function static.
+    """
+    local, glob = set(), set()
+    for f in (ln.split() for ln in text.splitlines()):
+        if len(f) > 1:
+            if f[1] == "t":
+                local.add(base_name(f[0]))
+            elif f[1] in "TW":
+                glob.add(base_name(f[0]))
+    return local - glob
 
 
 NODE_RE = re.compile(r'^node: \{ title: "([^"]*)" label: "([^"]*)"(.*)\}$')
