@@ -66,13 +66,17 @@ class ParseNmTest(unittest.TestCase):
 
 
 class ResolvedAtTest(unittest.TestCase):
-    # file:line -> [(slot, targets, function, clang call column, callee column)]
-    R = {"x.c:5": [("field:ops.a", ["fa"], "run", 33, 33), ("field:ops.b", ["fb"], "run", 43, 43)],
-         "x.c:6": [("field:ops.a", ["fa"], "run2", 34, 36)],
-         "x.c:7": [("field:ops.a", ["fa"], "mixed", 5, 5)],
-         "x.c:8": [("field:ops.b", ["fb"], "mixed", 9, 9)],
-         "x.c:10": [("var:a", ["fa"], "outer", 9, 9)],
-         "x.c:11": [("var:b", ["fb"], "outer", 9, 9)]}
+    # file:line -> [(slot, targets, function, clang call column, callee column,
+    #                (first, last) line of the outermost expression)]
+    R = {"x.c:5": [("field:ops.a", ["fa"], "run", 33, 33, (5, 5)),
+                   ("field:ops.b", ["fb"], "run", 43, 43, (5, 5))],
+         "x.c:6": [("field:ops.a", ["fa"], "run2", 34, 36, (6, 6))],
+         "x.c:7": [("field:ops.a", ["fa"], "mixed", 5, 5, (7, 7))],
+         "x.c:8": [("field:ops.b", ["fb"], "mixed", 9, 9, (7, 8))],
+         "x.c:10": [("var:a", ["fa"], "outer", 9, 9, (9, 11))],
+         "x.c:11": [("var:b", ["fb"], "outer", 9, 9, (9, 11))],
+         "x.c:25": [("var:c", ["fc"], "long", 9, 9, (20, 26))],
+         "x.c:30": [("var:d", ["fd"], "long", 9, 9, (30, 30))]}
 
     def test_two_calls_on_one_line_get_their_own_slot(self):
         self.assertEqual(bi.resolved_at(self.R, "x.c:5:33", "run"), [("field:ops.a", ["fa"])])
@@ -91,6 +95,11 @@ class ResolvedAtTest(unittest.TestCase):
         # return outer(\n a(1),\n b(2));  gcc reports both at line 9.
         both = [("var:a", ["fa"]), ("var:b", ["fb"])]
         self.assertEqual(bi.resolved_at(self.R, "x.c:9:12", "outer"), both)
+
+    def test_a_call_many_lines_into_the_expression(self):
+        # gcc reports c() at line 20, where the expression starts; c() is on line
+        # 25. d() on line 30 is another statement and does not count.
+        self.assertEqual(bi.resolved_at(self.R, "x.c:20:12", "long"), [("var:c", ["fc"])])
 
     def test_other_function(self):
         self.assertEqual(bi.resolved_at(self.R, "x.c:5:33", "other"), [])
@@ -150,7 +159,11 @@ SLOT_FIXTURE = {
            "int (*opt)(int) = f1;\n"
            "#else\n"
            "int (*opt)(int) = f2;\n"
-           "#endif\n",
+           "#endif\n"
+           "int sum(int a, int b);\n"
+           "int multi(void) { return sum(1,\n"
+           "  2 +\n"
+           "  walk(f3)); }\n",
 }
 
 
@@ -162,7 +175,7 @@ class SlotSourcesTest(unittest.TestCase):
             for name, text in SLOT_FIXTURE.items():
                 (Path(tmp) / name).write_text(text)
             db = [{"directory": tmp, "file": n, "command": f"gcc -c {n} -DAFTER"} for n in SLOT_FIXTURE]
-            cls.targets, _, _, cls.errors = fnptr.resolve(db, tmp, "", jobs=1)
+            cls.targets, cls.sites, _, cls.errors = fnptr.resolve(db, tmp, "", jobs=1)
 
     def test_command_only_entry_parses(self):
         self.assertEqual(self.errors, [])
@@ -183,6 +196,11 @@ class SlotSourcesTest(unittest.TestCase):
     def test_argument_of_an_indirect_call_reaches_the_target_parameter(self):
         self.assertEqual(self.targets.get("var:walk"), {"each"})
         self.assertEqual(self.targets.get("param:each#0"), {"f3"})
+
+    def test_site_has_the_lines_of_the_outermost_expression(self):
+        # return sum(1,\n 2 +\n walk(f3));  walk is on line 26, sum starts on 24.
+        lines = {s[4] for s in self.sites if s[1] == "multi"}
+        self.assertEqual(lines, {(24, 26)})
 
 
 if __name__ == "__main__":

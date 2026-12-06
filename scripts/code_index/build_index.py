@@ -294,26 +294,34 @@ def resolved_at(resolved, site, caller):
     """clang's slots for the indirect call gcc reports at `site` (file:line:column).
 
     `resolved` maps file:line to (slot, targets, function, call column, callee
-    column). gcc reports `s->fn(x)` at the call's column and `(s->fn)(x)` at the
-    callee inside the parentheses; clang gives both columns, so one matches.
-    When none on gcc's line matches, gcc gave the line where an expression
-    starts (a pointer call inside the arguments of a call that spans lines). Then
-    every pointer call of the same function on the next lines counts: gcc's
-    coordinates do not say which one it is.
+    column, (first, last) line of the outermost expression around the call). gcc
+    reports `s->fn(x)` at the call's column and `(s->fn)(x)` at the callee inside
+    the parentheses; clang gives both columns, so one matches. When none on gcc's
+    line matches, gcc gave the line where an expression starts (a pointer call
+    inside the arguments of a call that spans lines). Then every pointer call of
+    the same function on a later line of an expression that covers gcc's line
+    counts: gcc's coordinates do not say which one it is.
     """
     f, line, col = (site.rsplit(":", 2) + ["", ""])[:3]
     if not line.isdigit():
         f, line, col = site.rpartition(":")[0], site.rpartition(":")[2], ""
     if not line.isdigit():
         return []
-    here = [h for h in resolved.get(f"{f}:{line}", []) if h[2] == caller]
+    n = int(line)
+    here = [h for h in resolved.get(f"{f}:{n}", []) if h[2] == caller]
     if col.isdigit():
         exact = [h for h in here if int(col) in (h[3], h[4])]
         if exact:
             return [(h[0], h[1]) for h in exact]
-    later = [h for d in (1, 2, 3) for h in resolved.get(f"{f}:{int(line) + d}", [])
-             if h[2] == caller]
+    later = [h for key, hs in sorted(resolved.items(), key=lambda kv: _line_key(kv[0]))
+             if key.rpartition(":")[0] == f and int(key.rpartition(":")[2]) > n
+             for h in hs if h[2] == caller and h[5] and h[5][0] <= n <= h[5][1]]
     return [(h[0], h[1]) for h in (later or here)]
+
+
+def _line_key(key):
+    f, _, n = key.rpartition(":")
+    return (f, int(n) if n.isdigit() else 0)
 
 
 def c_callgraph(src, out, variants, keep_build):
@@ -330,7 +338,8 @@ def c_callgraph(src, out, variants, keep_build):
         text = json.dumps(db, indent=1).replace(src.rstrip("/") + "/", ROOT_MARK + "/")
         text = text.replace(json.dumps(src.rstrip("/"))[1:-1], ROOT_MARK)
         (out / "compile_commands" / f"{variant}.json").write_text(text, encoding="utf-8")
-        resolved = defaultdict(list)   # file:line -> [(slot, targets, function, col, callee col)]
+        resolved = defaultdict(list)   # file:line -> [(slot, targets, function, col,
+                                       #   callee col, expression lines)]
         if fnptr.available():
             try:
                 targets, sites, sources, errs = fnptr.resolve(db, src, C_SCOPE)
@@ -339,9 +348,10 @@ def c_callgraph(src, out, variants, keep_build):
                       "stay unresolved", file=sys.stderr)
                 targets, sites, sources = {}, set(), set()
                 errs = [("(all)", f"pointer resolution failed: {ex!r}", "")]
-            for where, fn, slot, ccol in sites:
+            for where, fn, slot, ccol, lines in sites:
                 at, _, col = where.rpartition(":")
-                resolved[at].append((slot, sorted(targets.get(slot, ())), fn, int(col), ccol))
+                resolved[at].append((slot, sorted(targets.get(slot, ())), fn, int(col), ccol,
+                                     lines))
             for slot, kind, value, where in sources:
                 if kind == "fn":
                     stored.setdefault((slot, value, where), set()).add(variant)

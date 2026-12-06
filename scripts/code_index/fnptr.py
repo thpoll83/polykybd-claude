@@ -168,8 +168,11 @@ class Collector:
     def __init__(self, root):
         self.root = root.rstrip("/") + "/"
         self.sources = set()   # (slot, kind, value, where)
-        self.sites = set()     # (file:line:column, function, slot, callee column)
+        # (file:line:column, function, slot, callee column, (first, last) line of
+        # the outermost expression around the call)
+        self.sites = set()
         self.fn = ""
+        self.stmt = None
 
     def where(self, c, col=False):
         loc = c.location
@@ -244,6 +247,18 @@ class Collector:
             self.node(ch)
 
     def node(self, c):
+        if self.stmt is None and c.kind.is_expression():
+            # gcc can report a call inside a multiline expression at the line
+            # where the outermost expression starts. Record that expression's lines.
+            self.stmt = (c.extent.start.line, c.extent.end.line)
+            try:
+                self._node(c)
+            finally:
+                self.stmt = None
+            return
+        self._node(c)
+
+    def _node(self, c):
         k = c.kind
         if k == K.FUNCTION_DECL and c.is_definition():
             outer, self.fn = self.fn, c.spelling
@@ -282,7 +297,7 @@ class Collector:
                 # the parentheses; clang's call starts at `(`. Keep both columns.
                 callee = _strip(kids[0])
                 ccol = callee.extent.start.column if callee is not None else 0
-                self.sites.add((self.where(c, col=True), self.fn, slot, ccol))
+                self.sites.add((self.where(c, col=True), self.fn, slot, ccol, self.stmt))
                 for i, a in enumerate(c.get_arguments()):
                     if _is_fnptr(a.type):
                         # resolve() passes it on to parameter i of each target.
@@ -374,7 +389,8 @@ def resolve(db, root, scope, jobs=None):
     """Parse every TU of a compile database. Returns (targets, sites, sources, errors).
 
     targets: slot -> {function}, closed over slot-to-slot copies.
-    sites:   {(file:line:column, function, slot, callee column)} of every indirect call.
+    sites:   {(file:line:column, function, slot, callee column, (first, last) line of the
+              outermost expression around the call)} of every indirect call.
     sources: {(slot, kind, value, where)} as recorded.
     errors:  [(translation unit, message, files with clang errors)].
     """
@@ -395,7 +411,7 @@ def resolve(db, root, scope, jobs=None):
             slot = slot.replace(key + ".", name + ".")
         return slot
     sources = {(named(a), b, named(c) if b == "slot" else c, d) for a, b, c, d in sources}
-    sites = {(a, b, named(c), d) for a, b, c, d in sites}
+    sites = {(a, b, named(c), d, e) for a, b, c, d, e in sites}
     direct = defaultdict(set)
     copies = defaultdict(set)
     passed = defaultdict(set)   # (call slot, index) -> {(kind, value)} of indirect-call arguments
@@ -422,7 +438,7 @@ def resolve(db, root, scope, jobs=None):
 
     def close_all():
         return {slot: close(slot) for slot in set(direct) | set(copies) |
-                {s for _, _, s, _ in sites} | {c for c, _ in passed}}
+                {s for _, _, s, _, _ in sites} | {c for c, _ in passed}}
     # An argument of an indirect call goes to that parameter of every target.
     # A new parameter value can add targets to another call, so repeat.
     while True:
