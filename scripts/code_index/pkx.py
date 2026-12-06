@@ -208,7 +208,9 @@ def fw_graph():
     is an edge to each."""
     by_callee, by_caller, defs = defaultdict(list), defaultdict(list), defaultdict(set)
     for r in rows("fw", "callgraph.tsv"):
-        caller, cdef, callee, tdef, site, var = (r + [""] * 6)[:6]
+        caller, cdef, callee, tdef, site, var, via = (r + [""] * 7)[:7]
+        if via:
+            var = f"{var} via {via}"
         defs[caller].add(cdef)
         by_caller[(caller, cdef)].append((callee, tdef, site, var))
         for d in (tdef.split(";") if tdef else [""]):
@@ -227,12 +229,63 @@ def ids_for(name, defs):
     return sorted((name, d) for d in defs.get(name, {""}))
 
 
-def other_refs(name, edges):
-    """Count source references that are not calls in the graph (pointers, tables)."""
-    out = git("fw", "grep", "-n", "-w", "-e", name, "--",
-              *(f":(glob){d}/**/*.{x}" for d in ("keyboards/polykybd", "modules/polykybd",
-                                                  "quantum", "tmk_core") for x in ("c", "h")),
-              check=False)
+def checkout_paths(files):
+    """The paths in `files` that git can search: relative, inside the checkout.
+
+    fnptr_errors.tsv can name `(all)` (a whole variant failed: the default
+    search covers it) and absolute paths outside the checkout (SDK headers),
+    which make `git grep` refuse the whole command.
+    """
+    return sorted(f for f in files
+                  if f and f != "(all)" and not os.path.isabs(f)
+                  and not os.path.normpath(f).startswith(".."))
+
+
+def stored_here(query, ids, defs, static, stored):
+    """True when the function `stored` (fnptr.tsv: `name`, or `name@file` for a
+    static one) is a function `query` (`name` or `name@file[:line]`) means.
+
+    `ids` are the graph nodes of the query, `defs` the graph definitions and
+    `static` the (name, file:line) rows of static.tsv. A static function needs no
+    graph edge to be found: static.tsv names its definition.
+    """
+    bare, _, want = query.partition("@")
+    name, _, f = stored.partition("@")
+    if name != bare:
+        return False
+    if not want and not f:
+        return True   # a global function's store for a bare name
+    sdefs = [loc for n, loc in static if n == bare and
+             (not want or loc == want or loc.startswith(want + ":"))]
+    gdefs = [d for n, d in ids if d in defs.get(n, ()) and (n, d) not in static]
+    if not sdefs and not gdefs:
+        # Nothing known about the query: show the stores of the name, but only
+        # the file's own when both name a file. A store has no definition line,
+        # so it cannot confirm `name@file:line` without static.tsv or the graph.
+        if not (want and f):
+            return True
+        wfile, _, wline = want.partition(":")
+        return f == wfile and not wline
+    if f:
+        return f in {loc.rpartition(":")[0] for loc in sdefs}
+    return bool(gdefs)
+
+
+def other_refs(name, edges, files=None, extra=()):
+    """Count source references that are not calls in the graph (pointers, tables).
+
+    Searches `files` when given, else the firmware and QMK core sources, and
+    the paths in `extra`.
+    """
+    paths = sorted(files) if files is not None else [
+        f":(glob){d}/**/*.{x}" for d in ("keyboards/polykybd", "modules/polykybd",
+                                         "quantum", "tmk_core") for x in ("c", "h")]
+    # Literal: a path from fnptr_errors.tsv must not act as pathspec magic
+    # (an exclusion) on the default search.
+    paths += [f":(literal){p}" for p in extra if p not in paths]
+    if not paths:
+        return []
+    out = git("fw", "grep", "-n", "-w", "-e", name, "--", *paths, check=False)
     sites = {s for *_, s, _ in edges}
     refs = []
     for line in out.splitlines():
@@ -255,11 +308,32 @@ def cmd_callers(a):
             for caller, cdef, site, var in sorted(by_callee.get(node, [])):
                 edges.append((caller, cdef, site, var))
                 print(f"fw\t{caller}\t{site}\t{var}{label}")
-        refs = other_refs(a.name.split("@", 1)[0], edges)
+        bare = a.name.split("@", 1)[0]
+        static = {tuple(r[:2]) for r in rows("fw", "static.tsv")} \
+            if (idx_dir("fw") / "static.tsv").exists() else set()
+        stores = [r for r in rows("fw", "fnptr.tsv") if stored_here(a.name, ids, defs, static, r[1])]
+        for slot, _fn, where, var in stores:
+            print(f"fw\tstored in {slot} at {where}\t{var}")
+        what = "non-call reference(s), e.g. function pointers or tables"
+        # Search the sources again for other references (a function returned as
+        # a callback) and the files clang could not parse, minus the stores
+        # already shown. The builder writes fnptr_errors.tsv also without stores.
+        bad = set()
+        for r in rows("fw", "fnptr_errors.tsv") \
+                if (idx_dir("fw") / "fnptr_errors.tsv").exists() else []:
+            bad.add(r[1])   # the translation unit and every file with a clang error
+            bad.update(r[3].split() if len(r) > 3 else [])
+        refs = other_refs(bare, edges, extra=checkout_paths(bad))
+        if (idx_dir("fw") / "fnptr.tsv").exists():
+            shown = {r[2] for r in stores}
+            refs = [r for r in refs if ":".join(r.split(":", 2)[:2]) not in shown]
+            what = "non-call reference(s) not in the stores above"
         if refs:
-            print(f"fw\t{len(refs)} non-call reference(s), e.g. function pointers or tables:")
+            print(f"fw\t{len(refs)} {what}:")
             for r in refs:
                 print(f"fw\t  {r}")
+        for note in fnptr_notes():
+            print(note)
     if a.repo != "fw" and ensure("host"):
         tail = a.name.split(".")[-1]
         for callee, caller, site in rows("host", "calls.tsv"):
@@ -273,6 +347,24 @@ def cmd_callees(a):
     for node in ids_for(a.name, defs):
         for callee, tdef, site, var in sorted(by_caller.get(node, []), key=lambda e: e[2]):
             print(f"{site}\t{callee}\t{tdef}\t{var}")
+
+
+def fnptr_notes():
+    """Lines that say where the firmware index misses pointer targets."""
+    notes = []
+    meta = idx_dir("fw") / "meta.json"
+    stats = json.loads(meta.read_text(encoding="utf-8")).get("stats", {}) if meta.exists() else {}
+    if stats.get("fnptr_resolved") is False:
+        notes.append("# this index was built without libclang: calls through function "
+                     "pointers have no targets and no stores are listed")
+    elif "edges" in stats and "fnptr_resolved" not in stats:
+        notes.append("# this index was built by an older build_index.py: calls through "
+                     "function pointers can have no targets; run `pkx.py build`")
+    if (idx_dir("fw") / "fnptr_errors.tsv").exists():
+        n = len(rows("fw", "fnptr_errors.tsv"))
+        notes.append(f"# clang could not parse {n} translation unit(s) fully (fnptr_errors.tsv): "
+                     f"a call through a pointer can have more targets than listed")
+    return notes
 
 
 def cmd_impact(a):
@@ -307,6 +399,8 @@ def cmd_impact(a):
     if cut:
         print(f"# stopped at depth {a.depth} with {len(cut)} functions that have callers; "
               f"raise --depth to go further")
+    for note in fnptr_notes():
+        print(note)
 
 
 def cmd_stack(a):

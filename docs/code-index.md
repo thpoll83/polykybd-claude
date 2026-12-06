@@ -35,7 +35,7 @@ The first query downloads the index from the repo's `code-index` branch into
 3. Run `status` first in a branch with changes. It lists the files that differ
    from the indexed snapshot: the default branch for a fetched index, the
    working tree of that moment for a local build. Entries for those files are
-   out of date. `pkx.py build --repo fw` (about 100 s) or `--repo host` (5 s)
+   out of date. `pkx.py build --repo fw` (about 3 minutes) or `--repo host` (5 s)
    rebuilds the index from the working tree.
 4. ⚠️ `pkx.py build --repo fw --variants ""` (5 s) builds symbols only. It
    replaces the cached index with one that has no firmware call graph, stack
@@ -48,18 +48,48 @@ The first query downloads the index from the repo's `code-index` branch into
 
 ## What each command can miss
 
-- **Firmware calls through a function pointer** have no edge: the caller shows a
-  call to `(indirect)`, and the target shows no caller. `callers` lists the
-  non-call references (tables, assignments) it finds with `git grep` below the
-  edges. A function in `impact`'s "no direct caller" line that is not a QMK hook
-  is usually called this way.
+- **Firmware calls through a function pointer** are resolved by
+  `scripts/code_index/fnptr.py` with libclang. Each pointer gets a slot:
+  `field:<struct>.<field>`, `var:<name>`, `local:<function>.<name>` or
+  `param:<function>#<index>`. A static function or file-scope variable has
+  `@<file>` after its name (`param:apply@lib/a.c#0`), and so does a stored
+  static function in `fnptr.tsv`. A call through a slot gets an edge to every
+  function stored in that slot anywhere: in a table initializer, an assignment,
+  or an argument. A function passed as an argument to a call through a pointer
+  is stored in `args:<slot>#<index>` and reaches parameter `<index>` of each
+  function in that slot. A call through `(flag ? a : b)` gets a slot of its own,
+  `expr:<file>:<line>:<column>`, with the targets of both arms. The edge's last
+  column names the slot (`via field:hid_cmd_t.fn`). `callers` also prints where the function is stored
+  (`stored in field:hid_cmd_t.fn at hid_com.c:2166`). The edges are a superset:
+  a call through `io->press` lists every function ever stored in that field.
+  gcc reports a call in the callee or the arguments of another call at that
+  outer call: in `c->wr(dst, c->rd(src))` both pointer calls are at `c->wr`,
+  so each gets the targets of both. The match uses the call site and the caller's name,
+  not the translation unit: a pointer call in a file that several translation
+  units include gets the targets of all of them (none in the firmware on
+  2026-12-06).
+- **An indirect call with no target** keeps the callee `(indirect)`. On
+  2026-12-05 three remain: `USBConfig.sof_cb` (QMK never sets it), the core1
+  entry point (passed to the hardware) and the DOOM pack's `init` (read from the
+  loaded pack image).
+- **`doom_pack_api_t` fields resolve to the firmware's own stubs** (`stub_false`,
+  `stub_void`). The functions that run when a pack is loaded are in the pack
+  image, which is built separately and not indexed.
+- **clang rejects some GCC-only code.** `fnptr_errors.tsv` lists each
+  translation unit with clang errors and the files that hold them (AVR `asm` in
+  `lib8tion/trig8.h`, `_Alignas` in QMK's USB endpoint table). Function
+  addresses stored in the rejected code are missing, so a pointer call can have
+  more targets than the graph lists; `impact` and `callers` say so below their result.
+  `callers` also lists the references that `git grep` finds in the firmware
+  and QMK core sources and in those files, except calls and the stores it
+  already printed (for example a function returned as a callback).
 - **The call graph has only the calls that gcc compiled.** Code behind a
   build option the two variants do not set has no edges. A translation unit
   that failed to compile is listed in `callgraph_failed.tsv`. `build_index.py`
   then exits with status 3, so the workflow does not publish that index.
   `pkx.py build` keeps the index, prints a warning and exits 0. A missing
   edge is not proof that a call does not exist.
-- **The firmware call graph is per variant.** The last column is `all`,
+- **The firmware call graph is per variant.** The `variants` column is `all`,
   `split72` or `split42`. split72 is built in the shipping shape
   (`POLYKYBD_DOOM_PACK=yes`), like the CI. Code behind other build options
   (`POLYKYBD_HIL`, the DOOM monolith) is not in the graph.
@@ -76,8 +106,11 @@ Firmware (`qmk_firmware`):
 |---|---|
 | `files.tsv` | file: path, git blob, lines, first comment line that is not license text |
 | `symbols.tsv` | ctags definition: name, kind, file:line, scope, signature or type |
-| `callgraph.tsv` | call site: caller, caller def, callee, callee def(s), call site, variants |
+| `callgraph.tsv` | call site: caller, caller def, callee, callee def(s), call site, variants, pointer slot (empty for a direct call) |
 | `stack.tsv` | function: def, frame bytes per variant (`static` = fixed size) |
+| `fnptr.tsv` | function address stored in a pointer slot: slot, function, where, variants |
+| `fnptr_errors.tsv` | translation unit with clang errors: variant, file, first error, files with errors |
+| `static.tsv` | static function: name, def (for `callers name@file:line`) |
 | `compile_commands/<variant>.json` | the compile database, for clangd and `pre` |
 
 The call graph comes from gcc's `-fcallgraph-info=su,da`. Each translation unit
@@ -85,7 +118,8 @@ is compiled a second time with inlining off, so a call that gcc compiles keeps
 its edge even when the optimized build inlines it. Edges are kept when the caller, the call site or the callee is in our
 code, so QMK core calling a `_kb` hook is in the graph. A callee with two
 definitions (a weak QMK default and our override) lists both. A static function
-is reached only from its own translation unit.
+is reached by a direct call only from its own translation unit. A call through
+a pointer reaches it from any file.
 
 Host (`PolyKybdHost`):
 
@@ -109,8 +143,13 @@ holds no history and triggers no other workflow.
 - ⚠️ A change to `build_index.py` does not re-run either workflow. After it
   merges, the maintainer runs both from the Actions tab (`workflow_dispatch`).
 - ⚠️ The firmware workflow builds both variants with `qmk compile --compiledb`
-  and needs universal-ctags (installed in the job). A local `pkx.py build` needs
-  `apt-get install -y universal-ctags` once per container.
+  and needs universal-ctags (installed in the job) and the libclang Python
+  package. ⚠️ The job does not install libclang yet (a follow-up change to
+  qmk_firmware's `code-index.yml`), so the published index has no pointer
+  edges until then. A local `pkx.py build` needs `apt-get install -y universal-ctags` and
+  `pip install libclang==18.1.1` once per container. Without libclang the build
+  prints a warning and leaves every pointer call as `(indirect)`; `impact` and
+  `callers` say so on such an index (`fnptr_resolved` in `meta.json`).
 - ⚠️ `qmk compile --compiledb` cleans `.build/` first. After a firmware
   `pkx.py build`, `.build/` holds only split42. `pre` runs an
   incremental build of its variant first: about 3 s when it is up to date,
@@ -119,4 +158,4 @@ holds no history and triggers no other workflow.
   checkout. The build puts back the file that was there before, or removes the
   new one if there was none.
 - The tests run with `python3 -m unittest scripts/code_index/test_build_index.py`
-  (needs gcc).
+  (needs gcc and nm).

@@ -24,7 +24,11 @@ import shutil
 import subprocess
 import sys
 import tempfile
+from collections import defaultdict
 from pathlib import Path
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import fnptr  # noqa: E402
 
 FORMAT = 1
 ROOT_MARK = "@ROOT@"
@@ -268,7 +272,7 @@ def parse_ci(text, src):
         m = EDGE_RE.match(line)
         if m:
             site = rel(m.group(3) or "", src)
-            edges.append((m.group(1), m.group(2), ":".join(site.split(":")[:2])))
+            edges.append((m.group(1), m.group(2), ":".join(site.split(":")[:3])))
     return nodes, edges
 
 
@@ -278,25 +282,138 @@ def callee_defs(callee, tl, defs, statics):
     `tl` is the definition of a static callee in the caller's own translation
     unit. Any other call reaches only the global definitions of that name, so a
     weak default and the override that replaces it at link time are both kept,
-    and a static function in another file is a different function.
+    and a static function in another file is a different function. (A static
+    function stored in a pointer is named `name@file` and resolved before this.)
     """
     if tl:
         return [tl]
     return sorted(d for d in defs.get(callee, ()) if (callee, d) not in statics)
 
 
+def target_defs(callee, tl, defs, statics):
+    """(name, definitions) of a call graph target.
+
+    fnptr names a stored static function `name@file`. Only that file's definition
+    is the target. With no definition known there (gcc failed on that file), the
+    target has none: a global function of the same name is a different function.
+    """
+    name, _, sfile = callee.partition("@")
+    if sfile:
+        return name, [d for d in sorted(defs.get(name, ())) if d.rpartition(":")[0] == sfile]
+    return name, callee_defs(name, tl, defs, statics)
+
+
+def edge_rows(edges, defs, vdefs, statics, variants):
+    """callgraph.tsv rows of `edges` ((caller, caller def, callee, TU-local
+    def, site, via) -> variants), each with the callee's definitions."""
+    rows = []
+    for (caller, cloc, callee, tl, site, via), vs in edges.items():
+        if "@" in callee:
+            # A stored static `name@file` is the definition in that file in the
+            # edge's own variant: two variants can compile it at other lines.
+            by_defs = defaultdict(set)
+            for v in vs:
+                by_defs[tuple(target_defs(callee, tl, vdefs.get(v, {}), statics)[1])].add(v)
+            groups = sorted(by_defs.items())
+        else:
+            groups = [(tuple(target_defs(callee, tl, defs, statics)[1]), vs)]
+        name = callee.partition("@")[0]
+        for tdefs, gvs in groups:
+            if not (cloc.startswith(C_SCOPE) or site.startswith(C_SCOPE)
+                    or any(d.startswith(C_SCOPE) for d in tdefs)):
+                continue
+            var = "all" if len(gvs) == len(variants) else ",".join(sorted(gvs))
+            rows.append((caller, cloc, name, ";".join(tdefs), site, var, via))
+    rows.sort()
+    return rows
+
+
+def resolved_at(resolved, site, caller):
+    """clang's slots for the indirect call gcc reports at `site` (file:line:column).
+
+    `resolved` maps file:line to (slot, targets, function, call column, callee
+    column, (first line, last line, first column) of the outermost expression
+    around the call, then gcc's line and column of the outermost call around it).
+    The calls whose outermost call gcc reports at `site` match first: gcc reports
+    `outer(inner())` twice at `outer` and does not say which call is which, so
+    both count. For a site that predicts nothing (a macro expansion), the
+    fallback: gcc reports `s->fn(x)` at the call's column and `(s->fn)(x)` at the
+    callee inside the parentheses; clang gives both columns, so one matches. A
+    pointer call inside a multiline expression gcc reports where the outermost
+    expression starts: every pointer call of that expression counts. When no
+    expression starts there, the calls on later lines of an expression that
+    covers gcc's line count.
+    """
+    f, line, col = (site.rsplit(":", 2) + ["", ""])[:3]
+    if not line.isdigit():
+        f, line, col = site.rpartition(":")[0], site.rpartition(":")[2], ""
+    if not line.isdigit():
+        return []
+    n = int(line)
+    if col.isdigit():
+        anchored = [h for key, hs in sorted(resolved.items(), key=lambda kv: _line_key(kv[0]))
+                    if key.rpartition(":")[0] == f
+                    for h in hs if h[2] == caller and len(h[5] or ()) == 5
+                    and h[5][3:] == (n, int(col))]
+        if anchored:
+            return [(h[0], h[1]) for h in anchored]
+    here = [h for h in resolved.get(f"{f}:{n}", []) if h[2] == caller]
+    rest = [h for key, hs in sorted(resolved.items(), key=lambda kv: _line_key(kv[0]))
+            if key.rpartition(":")[0] == f and int(key.rpartition(":")[2]) >= n
+            for h in hs if h[2] == caller and h[5] and h[5][0] <= n <= h[5][1]]
+    starts = [h for h in rest if col.isdigit() and h[5][0] == n and len(h[5]) > 2
+              and h[5][2] == int(col)]
+    if col.isdigit():
+        exact = [h for h in here if int(col) in (h[3], h[4])]
+        if exact:
+            # `return outer(\n inner());` with both through pointers: gcc reports
+            # inner at outer too. The calls on later lines of an expression that
+            # starts here count as well; calls on this line have their own column.
+            return [(h[0], h[1]) for h in exact + [h for h in starts if h not in here]]
+    if starts:
+        return [(h[0], h[1]) for h in starts]
+    later = [h for h in rest if h not in here]
+    return [(h[0], h[1]) for h in (later or here)]
+
+
+def _line_key(key):
+    f, _, n = key.rpartition(":")
+    return (f, int(n) if n.isdigit() else 0)
+
+
 def c_callgraph(src, out, variants, keep_build):
     defs = {}        # name -> set of def locations
+    vdefs = {}       # variant -> name -> set of def locations
     statics = set()  # (name, def location) of static functions
-    edges = {}       # (caller, caller_loc, callee, callee_loc or "", site) -> set(variants)
+    edges = {}       # (caller, caller_loc, callee, callee_loc or "", site, via) -> set(variants)
+    stored = {}      # (slot, function, stored_at) -> set(variants)
+    fp_errors = set()
     stack = {}       # (name, loc) -> {variant: "N kind"}
     failed = []
     (out / "compile_commands").mkdir(exist_ok=True)
     for variant in variants:
         db = compile_db(src, variant, C_VARIANTS[variant], keep_build)
-        stored = json.dumps(db, indent=1).replace(src.rstrip("/") + "/", ROOT_MARK + "/")
-        stored = stored.replace(json.dumps(src.rstrip("/"))[1:-1], ROOT_MARK)
-        (out / "compile_commands" / f"{variant}.json").write_text(stored, encoding="utf-8")
+        text = json.dumps(db, indent=1).replace(src.rstrip("/") + "/", ROOT_MARK + "/")
+        text = text.replace(json.dumps(src.rstrip("/"))[1:-1], ROOT_MARK)
+        (out / "compile_commands" / f"{variant}.json").write_text(text, encoding="utf-8")
+        resolved = defaultdict(list)   # file:line -> [(slot, targets, function, col,
+                                       #   callee col, expression lines)]
+        if fnptr.available():
+            try:
+                targets, sites, sources, errs = fnptr.resolve(db, src, C_SCOPE)
+            except Exception as ex:  # noqa: BLE001 - keep the gcc call graph
+                print(f"[index] {variant}: pointer resolution failed ({ex!r}); pointer calls "
+                      "stay unresolved", file=sys.stderr)
+                targets, sites, sources = {}, set(), set()
+                errs = [("(all)", f"pointer resolution failed: {ex!r}", "")]
+            for where, fn, slot, ccol, lines in sites:
+                at, _, col = where.rpartition(":")
+                resolved[at].append((slot, sorted(targets.get(slot, ())), fn, int(col), ccol,
+                                     lines))
+            for slot, kind, value, where in sources:
+                if kind == "fn":
+                    stored.setdefault((slot, value, where), set()).add(variant)
+            fp_errors |= {(variant, rel(f, src), m, files) for f, m, files in errs}
         with tempfile.TemporaryDirectory() as tmp, \
                 concurrent.futures.ThreadPoolExecutor(os.cpu_count() or 2) as pool:
             jobs = [pool.submit(callgraph_tu, e, tmp, i) for i, e in enumerate(db)]
@@ -309,11 +426,13 @@ def c_callgraph(src, out, variants, keep_build):
                 for name, loc, is_def, st in nodes.values():
                     if is_def:
                         defs.setdefault(name, set()).add(loc)
+                        vdefs.setdefault(variant, {}).setdefault(name, set()).add(loc)
                         if name in local:
                             statics.add((name, loc))
                         if st and loc.startswith(C_SCOPE):
                             stack.setdefault((name, loc), {})[variant] = st
-                for s, t, site in es:
+                for s, t, at in es:
+                    site = ":".join(at.split(":")[:2])
                     sn, tn = nodes.get(s), nodes.get(t)
                     caller = sn[0] if sn else base_name(s)
                     callee = tn[0] if tn else base_name(t)
@@ -322,20 +441,24 @@ def c_callgraph(src, out, variants, keep_build):
                     # every function of the same name. A global one (a weak
                     # default too) can be replaced at link time.
                     tl = tn[1] if tn and tn[2] and callee in local else ""
-                    key = (caller, cloc, callee, tl, site)
-                    edges.setdefault(key, set()).add(variant)
-    rows = []
-    for (caller, cloc, callee, tl, site), vs in edges.items():
-        tdefs = callee_defs(callee, tl, defs, statics)
-        tloc = ";".join(tdefs)
-        if not (cloc.startswith(C_SCOPE) or site.startswith(C_SCOPE)
-                or any(d.startswith(C_SCOPE) for d in tdefs)):
-            continue
-        var = "all" if len(vs) == len(variants) else ",".join(sorted(vs))
-        rows.append((caller, cloc, callee, tloc, site, var))
-    rows.sort()
+                    found = resolved_at(resolved, at, caller) if callee == "(indirect)" else []
+                    for slot, tgts in found:
+                        for tgt in tgts or ["(indirect)"]:
+                            edges.setdefault((caller, cloc, tgt, "", site, slot), set()).add(variant)
+                    if not found:
+                        edges.setdefault((caller, cloc, callee, tl, site, ""), set()).add(variant)
+    rows = edge_rows(edges, defs, vdefs, statics, variants)
     write_tsv(out / "callgraph.tsv",
-              ["caller", "caller_def", "callee", "callee_def", "callsite", "variants"], rows)
+              ["caller", "caller_def", "callee", "callee_def", "callsite", "variants", "via"], rows)
+    if stored:
+        write_tsv(out / "fnptr.tsv", ["slot", "function", "stored_at", "variants"],
+                  sorted((sl, fn, w, "all" if len(vs) == len(variants) else ",".join(sorted(vs)))
+                         for (sl, fn, w), vs in stored.items()))
+    if fp_errors:
+        write_tsv(out / "fnptr_errors.tsv", ["variant", "file", "error", "files_with_errors"],
+                  sorted(fp_errors))
+    # pkx callers needs linkage to tell a static function's stores from a global one's.
+    write_tsv(out / "static.tsv", ["function", "def"], sorted(statics))
     srows = []
     for (name, loc), per in sorted(stack.items(), key=lambda kv: kv[0][1]):
         srows.append((name, loc, " ".join(f"{v}={per[v]}" for v in variants if v in per)))
@@ -343,7 +466,7 @@ def c_callgraph(src, out, variants, keep_build):
     if failed:
         write_tsv(out / "callgraph_failed.tsv", ["variant", "file", "error"],
                   [(v, f, e[0] if e else "") for v, f, e in failed])
-    return len(rows), len(failed)
+    return len(rows), len(failed), len(stored)
 
 
 def index_c(src, out, variants, keep_build):
@@ -357,7 +480,12 @@ def index_c(src, out, variants, keep_build):
     write_tsv(out / "symbols.tsv", ["name", "kind", "def", "scope", "signature"], srows)
     stats = {"files": len(frows), "symbols": len(srows)}
     if variants:
-        stats["edges"], stats["failed_tus"] = c_callgraph(src, out, variants, keep_build)
+        if not fnptr.available():
+            print("[index] libclang is missing (pip install libclang): calls through "
+                  "function pointers stay unresolved", file=sys.stderr)
+        stats["edges"], stats["failed_tus"], stats["fnptr_stores"] = \
+            c_callgraph(src, out, variants, keep_build)
+        stats["fnptr_resolved"] = fnptr.available()   # pkx warns when False
     return stats
 
 
