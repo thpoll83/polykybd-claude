@@ -531,6 +531,10 @@ def cmd_pre(a):
         if not compiler_usable(clean[0], entry["directory"]):
             die(f"[pkx] pre needs {clean[0]}: "
                 f"{missing.get('arm-gcc', 'arm-none-eabi-gcc is installed, but not this compiler')}")
+        if "arm-gcc" in missing:
+            # The compiler runs, but the install reported an error: show it.
+            print(f"[pkx] warning: installing the ARM toolchain failed "
+                  f"({missing['arm-gcc']}); using {clean[0]}", file=sys.stderr)
     # The generated headers (info_config.h ...) are written by the build: only a
     # command that reads them needs qmk.
     generated = re.search(r"\.build/obj_[^/]+/src", " ".join(clean))

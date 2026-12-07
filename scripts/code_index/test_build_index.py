@@ -1,4 +1,6 @@
 """Tests for build_index.py. Run: python3 -m unittest scripts/code_index/test_build_index.py"""
+import contextlib
+import io
 import json
 import os
 import re
@@ -758,6 +760,29 @@ class PreCompilerTest(unittest.TestCase):
         finally:
             os.environ["PATH"] = saved
         self.assertEqual(self.ensured, [])
+
+    def test_install_error_shown_when_compiler_appears(self):
+        # apt reports an error, but the compiler is there afterwards: pre runs it
+        # and prints the error.
+        cc = self.root / "late" / "arm-none-eabi-fake-cc"
+        cc.parent.mkdir()
+        cc.write_bytes(self.cc.read_bytes())
+        saved = os.environ["PATH"]
+
+        def ensure(names, install_missing=None):
+            self.ensured.append(list(names))
+            os.environ["PATH"] = f"{cc.parent}{os.pathsep}{saved}"
+            cc.chmod(0o755)
+            return {n: "E: dpkg was interrupted" for n in names}
+        tools.ensure = ensure
+        err = io.StringIO()
+        try:
+            with contextlib.redirect_stderr(err):
+                self.run_pre("/no/such/arm-none-eabi-fake-cc")
+        finally:
+            os.environ["PATH"] = saved
+        self.assertEqual(self.ensured, [["arm-gcc"]])
+        self.assertIn("E: dpkg was interrupted", err.getvalue())
 
     def test_recorded_compiler_not_executable(self):
         # The recorded path exists but cannot run: use the compiler of the same
