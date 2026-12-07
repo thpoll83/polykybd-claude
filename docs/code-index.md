@@ -20,10 +20,25 @@ python3 $P impact poly_state_touch   # transitive callers up to the QMK hooks
 python3 $P stack --top 20            # largest stack frames (RAM)
 python3 $P importers polyhost.device.cmd_composer
 python3 $P pre keyboards/polykybd/lib/hid/hid_com.c --lines 2200-2240
+python3 $P setup --check             # the programs pre, build and the tests need
 ```
 
 The first query downloads the index from the repo's `code-index` branch into
-`~/.cache/pk-code-index/<repo>/`. `pkx.py fetch` downloads it again.
+`~/.cache/pk-code-index/<repo>/`. `pkx.py fetch` downloads it again. The
+queries need only git and Python.
+
+`pre` and `build` check the programs they need and install the missing ones
+(`scripts/code_index/tools.py`): git, universal-ctags, the ARM toolchain
+(`gcc-arm-none-eabi`, `libnewlib-arm-none-eabi`) with apt, and `qmk` and
+`libclang==18.1.1` with pip, into the Python that runs `pkx.py`. apt runs as root
+or with `sudo -n`. When pip refuses an externally managed Python (PEP 668), the
+install runs again with `--break-system-packages`; set `PK_NO_INSTALL=1` to stop
+that. `pre` installs the ARM toolchain only when the compiler in the
+compile command, and one of the same name on `PATH`, are both missing.
+`pkx.py setup [TASK ...]` installs every program a task can use, for the tasks
+`query`, `pre`, `build-fw`, `build-fw-symbols` (`build --variants ""`), `build-host`
+and `test`. For `pre` that is the ARM toolchain and qmk, also when `pre` itself
+would not need them. `--check` or `PK_NO_INSTALL=1` only reports.
 
 1. Before you read source to find a symbol, its callers or a file's purpose, ask
    `pkx.py`. Then read only the lines it points to.
@@ -149,15 +164,17 @@ holds no history and triggers no other workflow.
   host commit 162a28c.
 - ⚠️ The firmware workflow builds both variants with `qmk compile --compiledb`
   and needs universal-ctags and the libclang Python package. The job installs
-  both and fails if libclang does not load. A local `pkx.py build` needs
-  `apt-get install -y universal-ctags` and
-  `/usr/local/bin/python3 -m pip install libclang==18.1.1` once per container
-  (a bare `pip` with the venv first on `PATH` installs into the venv). ⚠️ Run `pkx.py build` with `/usr/local/bin/python3`. It runs the
-  build with its own interpreter and adds the qmk venv to `PATH` itself. The venv's
-  `python3` has no libclang, so with the venv first on `PATH` the build resolves no
-  pointer calls (2026-12-06). Without libclang the build
-  prints a warning and leaves every pointer call as `(indirect)`; `impact` and
-  `callers` say so on such an index (`fnptr_resolved` in `meta.json`).
+  both and fails if libclang does not load. A local `pkx.py build` installs what
+  is missing (above). libclang goes into the Python that runs `pkx.py`, because
+  the build runs with that interpreter: with the qmk venv first on `PATH` that is
+  the venv's `python3`, which has no libclang in the session image. When libclang
+  cannot be installed, the build warns and leaves every pointer call as
+  `(indirect)`; `impact` and `callers` say so on such an index (`fnptr_resolved`
+  in `meta.json`).
+- `pre` on a fetched index: the CI container records its compiler as
+  `/opt/qmk/bin/arm-none-eabi-gcc` (gcc 15) with include folders under `/opt/qmk`.
+  `pre` then uses the `arm-none-eabi-gcc` on `PATH` (gcc 13 in the session image)
+  and drops the include folders that do not exist; the local compiler adds its own.
 - ⚠️ `qmk compile --compiledb` cleans `.build/` first. After a firmware
   `pkx.py build`, `.build/` holds only split42. `pre` runs an
   incremental build of its variant first: about 3 s when it is up to date,
@@ -166,4 +183,5 @@ holds no history and triggers no other workflow.
   checkout. The build puts back the file that was there before, or removes the
   new one if there was none.
 - The tests run with `python3 -m unittest scripts/code_index/test_build_index.py`
-  (needs gcc and nm).
+  (needs git, gcc and nm: `pkx.py setup test`; the libclang tests skip without
+  libclang).
