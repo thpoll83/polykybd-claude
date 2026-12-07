@@ -748,6 +748,17 @@ class PreCompilerTest(unittest.TestCase):
             os.chdir(saved_cwd)
         self.assertEqual(self.ensured, [])
 
+    def test_missing_relative_compiler_uses_path(self):
+        # "tools/fake-cc" does not exist in the entry's directory: pre uses the
+        # compiler of the same name on PATH, and installs nothing.
+        saved = os.environ["PATH"]
+        os.environ["PATH"] = f"{self.cc.parent}{os.pathsep}{saved}"
+        try:
+            self.run_pre("tools/fake-cc")
+        finally:
+            os.environ["PATH"] = saved
+        self.assertEqual(self.ensured, [])
+
     def test_recorded_compiler_not_executable(self):
         # The recorded path exists but cannot run: use the compiler of the same
         # name on PATH, and install nothing.

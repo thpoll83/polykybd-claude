@@ -453,11 +453,11 @@ def compiler_usable(cc, cwd=None):
     return shutil.which(cc) is not None
 
 
-def local_args(args):
+def local_args(args, cwd=None):
     """A compile command recorded on another machine (the CI container has the
     toolchain in /opt/qmk) for this machine: the compiler of the same name on PATH,
     and no absolute include folder that does not exist here. The local compiler
-    adds its own system include folders."""
+    adds its own system include folders. cwd is the folder the command runs in."""
     out, i = [], 0
     while i < len(args):
         x = args[i]
@@ -471,7 +471,7 @@ def local_args(args):
             continue
         out.append(x)
         i += 1
-    if out and os.path.isabs(out[0]) and not compiler_usable(out[0]):
+    if out and os.path.dirname(out[0]) and not compiler_usable(out[0], cwd):
         local = shutil.which(os.path.basename(out[0]))
         if local:
             # Absolute: the compiler runs in the entry's directory, and a relative
@@ -521,13 +521,13 @@ def cmd_pre(a):
     if not os.path.isdir(entry["directory"]):
         die(f"[pkx] the compile command's directory {entry['directory']} does not exist. "
             f"Fetch the index again: `pkx.py fetch --repo fw`.")
-    clean = local_args(clean)
+    clean = local_args(clean, entry["directory"])
     if not compiler_usable(clean[0], entry["directory"]):
         if not os.path.basename(clean[0]).startswith("arm-none-eabi-"):
             die(f"[pkx] pre needs {clean[0]}, and the ARM toolchain does not provide it")
         # Neither the recorded compiler nor one of the same name on PATH: install it.
         missing = tools.ensure(["arm-gcc"])
-        clean = local_args(clean)
+        clean = local_args(clean, entry["directory"])
         if not compiler_usable(clean[0], entry["directory"]):
             die(f"[pkx] pre needs {clean[0]}: "
                 f"{missing.get('arm-gcc', 'arm-none-eabi-gcc is installed, but not this compiler')}")
