@@ -24,6 +24,7 @@ only rig rules. `.claude/rules/*.md` add warnings when you Read a matching file.
 | `station/perf.py`, `perf_runner.py` | firmware profiler client (cmd 32) and runner |
 | `station/set_handedness.py` | handedness over HID cmd 25 |
 | `station/iso_lang_country.py` | mirrored index table (see polykybd-claude) |
+| `station/rig_hat.py`, `rig_lock.py` | rig HAT driver and CLI (`python3 -m station.rig_hat`): key matrix over the 74HC595 chain, debug-line switch, supply ADC, light. `claim()` checks `hat.enabled` in `config.yaml` and takes the rig lock (`var/rig.lock`) that the UI and the CI runners use. Every CLI command except `check` runs in `claim()`; Python code that drives the HAT must use `with claim():`, because `KeyMatrix`, `DebugSwitch` and `Light` check neither. `KeyMatrix` refuses a key set with ghost keys and more than `hat.max_keys` keys. Wiring and bench test: `hardware/rig-hat/README.md` |
 | `station/ui/` | Flask + Flask-SocketIO (threading mode) touch UI |
 | `config/config.yaml.example` | GPIO pins, uhubctl ports, VID/PID `0x2021:0x2007`, raw usage `0xFF61`/`0x62` (from qmk `split72/config.h`); copy to the gitignored `config/config.yaml` |
 | `systemd/`, `scripts/` | units, `setup.sh`, `self-update.sh`, `register-runner.sh`, `runner-ctl.sh`, kiosk and backlight scripts |
@@ -193,7 +194,9 @@ that need no change too.
   `setup.sh --units-only`. A compensating sync (like CI's force-sync) hides the
   difference between slow and absent.
 - [ ] GPIO-driven key matrix simulation, so tests can press keys on a normal image (the
-  tutorial configuration presses keys only through cmd 14 on a debug image).
+  tutorial configuration presses keys only through cmd 14 on a debug image). Partly
+  done: `station/rig_hat.py` drives the HAT (ctnd #199). Still open: the bench test
+  when the rev A board arrives, and HIL tests that press keys through it.
 - [ ] Test `scripts/setup.sh` on a fresh RPi4.
 - [ ] **One keycap display per half**, on the two keys where the FW-2 prompt draws A and
   R. Then the rig can check a legend and the prompt on both halves. The bootloader
