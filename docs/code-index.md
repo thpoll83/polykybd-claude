@@ -31,7 +31,9 @@ queries need only git and Python.
 (`scripts/code_index/tools.py`): git, universal-ctags, the ARM toolchain
 (`gcc-arm-none-eabi`, `libnewlib-arm-none-eabi`) with apt, and `qmk` and
 `libclang==18.1.1` with pip, into the Python that runs `pkx.py`. apt runs as root
-or with `sudo -n`. `pre` installs the ARM toolchain only when the compiler in the
+or with `sudo -n`. When pip refuses an externally managed Python (PEP 668), the
+install runs again with `--break-system-packages`; set `PK_NO_INSTALL=1` to stop
+that. `pre` installs the ARM toolchain only when the compiler in the
 compile command, and one of the same name on `PATH`, are both missing.
 `pkx.py setup [TASK ...]` does the same for the tasks `query`, `pre`, `build-fw`,
 `build-fw-symbols` (`build --variants ""`), `build-host` and `test`; `--check` or
