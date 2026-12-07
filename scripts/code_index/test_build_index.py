@@ -477,10 +477,6 @@ class StoredHereTest(unittest.TestCase):
         self.assertTrue(pkx.stored_here("cb", ids, {}, {("cb", "a.c:3")}, "cb"))
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
 @unittest.skipUnless(shutil.which("gcc"), "gcc not installed")
 class LocalArgsTest(unittest.TestCase):
     """A compile command recorded in the CI container (/opt/qmk) runs here."""
@@ -592,34 +588,53 @@ class AptTest(unittest.TestCase):
 
 
 class EnsureIndexTest(unittest.TestCase):
-    """A query with no cached index checks git before the download runs it."""
+    """Every download (a query with no cached index, `pkx.py fetch`) checks git
+    before it runs git."""
 
     def setUp(self):
         self.order = []
-        self.saved = (pkx.idx_dir, pkx.fetch, tools.ensure, pkx.CACHE)
+        self.saved = (pkx.idx_dir, pkx.src_dir, pkx._exec, tools.ensure, pkx.CACHE)
         self.tmp = tempfile.TemporaryDirectory()
-        pkx.CACHE = Path(self.tmp.name)
-        pkx.idx_dir = lambda key: Path(self.tmp.name) / key
-        pkx.fetch = lambda key: self.order.append("fetch") or True
+        root = Path(self.tmp.name)
+        (root / "src").mkdir()
+        pkx.CACHE = root / "cache"
+        pkx.idx_dir = lambda key: root / "cache" / key
+        pkx.src_dir = lambda key: root / "src"
+        # git fetch fails: fetch() then returns False without touching the cache.
+        pkx._exec = lambda argv, **kw: self.order.append("git") or \
+            subprocess.CompletedProcess(argv, 1, "", "no branch")
 
     def tearDown(self):
-        pkx.idx_dir, pkx.fetch, tools.ensure, pkx.CACHE = self.saved
+        pkx.idx_dir, pkx.src_dir, pkx._exec, tools.ensure, pkx.CACHE = self.saved
         self.tmp.cleanup()
 
-    def test_git_checked_before_fetch(self):
+    def git_present(self):
         tools.ensure = lambda names, install_missing=None: self.order.append(list(names)) or {}
-        self.assertTrue(pkx.ensure("fw"))
-        self.assertEqual(self.order, [["git"], "fetch"])
 
-    def test_missing_git_stops_before_fetch(self):
+    def git_missing(self):
         tools.ensure = lambda names, install_missing=None: {"git": "no apt-get"}
+
+    def test_query_checks_git_before_download(self):
+        self.git_present()
+        pkx.ensure("fw")
+        self.assertEqual(self.order, [["git"], "git"])
+
+    def test_query_missing_git_stops_before_download(self):
+        self.git_missing()
         with self.assertRaises(SystemExit):
             pkx.ensure("fw")
         self.assertEqual(self.order, [])
 
+    def test_fetch_command_checks_git(self):
+        import argparse
+        self.git_missing()
+        with self.assertRaises(SystemExit):
+            pkx.cmd_fetch(argparse.Namespace(repo="fw"))
+        self.assertEqual(self.order, [])
+
     def test_cached_index_needs_no_check(self):
-        (Path(self.tmp.name) / "fw").mkdir()
-        (Path(self.tmp.name) / "fw" / "meta.json").write_text("{}")
+        (Path(self.tmp.name) / "cache" / "fw").mkdir(parents=True)
+        (Path(self.tmp.name) / "cache" / "fw" / "meta.json").write_text("{}")
         tools.ensure = lambda names, install_missing=None: self.fail("checked tools")
         self.assertTrue(pkx.ensure("fw"))
 
@@ -651,6 +666,18 @@ class QmkPathTest(unittest.TestCase):
     def test_not_found(self):
         self.assertIsNone(tools.qmk_path())
 
+    def test_venv_before_path(self):
+        # As before tools.py: a qmk earlier on PATH does not replace the venv's one.
+        venv = tools.QMK_VENV / "qmk"
+        venv.parent.mkdir()
+        venv.write_text("#!/bin/sh\n")
+        venv.chmod(0o755)
+        other = self.user / "qmk"
+        other.write_text("#!/bin/sh\n")
+        other.chmod(0o755)
+        tools.shutil.which = lambda name: str(other)
+        self.assertEqual(tools.qmk_path(), str(venv))
+
 
 class PreCompilerTest(unittest.TestCase):
     """pre runs the compiler the compile command names when it exists, and installs
@@ -678,16 +705,36 @@ class PreCompilerTest(unittest.TestCase):
         pkx.ensure, pkx.src_dir, pkx.idx_dir, tools.ensure = self.saved
         self.tmp.cleanup()
 
-    def run_pre(self, compiler):
+    def run_pre(self, compiler, extra=()):
         db = [{"directory": str(self.root / "src"), "file": "a.c",
-               "arguments": [compiler, "-c", "a.c"]}]
+               "arguments": [compiler, *extra, "-c", "a.c"]}]
         (self.root / "idx" / "compile_commands" / "split72.json").write_text(json.dumps(db))
         import argparse
         pkx.cmd_pre(argparse.Namespace(file="a.c", variant="split72", lines=None))
 
     def test_recorded_compiler_needs_no_install(self):
         self.run_pre(str(self.cc))
+        self.assertEqual(self.ensured, [])
+
+    def test_generated_headers_need_qmk(self):
+        # qmk is missing (the fake ensure installs nothing): pre warns and still runs.
+        self.run_pre(str(self.cc), ["-I.build/obj_polykybd_split72_default/src"])
         self.assertEqual(self.ensured, [["qmk"]])
+
+    def test_recorded_compiler_not_executable(self):
+        # The recorded path exists but cannot run: use the compiler of the same
+        # name on PATH, and install nothing.
+        rec = self.root / "rec" / "fake-cc"
+        rec.parent.mkdir()
+        rec.write_text("not a program")
+        rec.chmod(0o644)
+        saved = os.environ["PATH"]
+        os.environ["PATH"] = f"{self.cc.parent}{os.pathsep}{saved}"
+        try:
+            self.run_pre(str(rec))
+        finally:
+            os.environ["PATH"] = saved
+        self.assertEqual(self.ensured, [])
 
     def test_missing_compiler_installs_toolchain(self):
         with self.assertRaises(SystemExit):
@@ -716,9 +763,20 @@ class BuildNeedsTest(unittest.TestCase):
         pkx.cmd_build(argparse.Namespace(repo="fw", variants=variants))
         return self.ensured[-1]
 
+    def test_missing_checkout_installs_nothing(self):
+        import argparse
+        pkx.src_dir = lambda key: Path(self.tmp.name) / "gone"
+        with self.assertRaises(SystemExit):
+            pkx.cmd_build(argparse.Namespace(repo="fw", variants=None))
+        self.assertEqual(self.ensured, [])
+
     def test_symbols_only(self):
         self.assertEqual(self.build(""), ["git", "ctags"])
 
     def test_with_call_graph(self):
         self.assertEqual(self.build("split72"), tools.needs("build-fw"))
         self.assertEqual(self.build(None), tools.needs("build-fw"))
+
+
+if __name__ == "__main__":
+    unittest.main()

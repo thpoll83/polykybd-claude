@@ -182,4 +182,5 @@ holds no history and triggers no other workflow.
   checkout. The build puts back the file that was there before, or removes the
   new one if there was none.
 - The tests run with `python3 -m unittest scripts/code_index/test_build_index.py`
-  (needs gcc and nm: `pkx.py setup test`).
+  (needs git, gcc and nm: `pkx.py setup test`; the libclang tests skip without
+  libclang).

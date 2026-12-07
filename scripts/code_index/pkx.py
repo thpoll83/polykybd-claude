@@ -78,6 +78,10 @@ def git(key, *args, check=True):
 def fetch(key, quiet=False):
     if not src_dir(key).is_dir():
         return False
+    # The download runs git: install it first, or say why it is missing.
+    missing = tools.ensure(tools.needs("query"))
+    if missing:
+        die(f"[pkx] downloading the index needs git: {missing['git']}")
     # A private ref, not FETCH_HEAD: another fetch in the same checkout can
     # replace FETCH_HEAD before the archive below reads it.
     r = _exec(["git", "-C", str(src_dir(key)), "fetch", "-q", "--depth=1",
@@ -111,10 +115,6 @@ def fetch(key, quiet=False):
 def ensure(key):
     if (idx_dir(key) / "meta.json").exists():
         return True
-    # The download runs git: install it first, or say why it is missing.
-    missing = tools.ensure(tools.needs("query"))
-    if missing:
-        die(f"[pkx] downloading the index needs git: {missing['git']}")
     CACHE.mkdir(parents=True, exist_ok=True)
     return fetch(key)
 
@@ -469,7 +469,7 @@ def local_args(args):
             continue
         out.append(x)
         i += 1
-    if out and os.path.isabs(out[0]) and not os.path.exists(out[0]):
+    if out and os.path.isabs(out[0]) and not compiler_usable(out[0]):
         local = shutil.which(os.path.basename(out[0]))
         if local:
             print(f"[pkx] the index was built with {out[0]}; using {local}", file=sys.stderr)
@@ -521,13 +521,15 @@ def cmd_pre(a):
         if not compiler_usable(clean[0]):
             die(f"[pkx] pre needs {clean[0]}: "
                 f"{missing.get('arm-gcc', 'arm-none-eabi-gcc is installed, but not this compiler')}")
-    missing = tools.ensure(["qmk"])
+    # The generated headers (info_config.h ...) are written by the build: only a
+    # command that reads them needs qmk.
+    generated = re.search(r"\.build/obj_[^/]+/src", " ".join(clean))
+    missing = tools.ensure(["qmk"]) if generated else {}
     if "qmk" in missing:
         print(f"[pkx] warning: qmk is missing ({missing['qmk']}); the generated headers "
               f"are not rebuilt", file=sys.stderr)
-    elif re.search(r"\.build/obj_[^/]+/src", " ".join(clean)):
-        # The generated headers (info_config.h ...) are written by the build. An
-        # up-to-date build takes about 3 s; make rewrites stale or missing headers.
+    elif generated:
+        # An up-to-date build takes about 3 s; make rewrites stale or missing headers.
         sys.path.insert(0, str(HERE))
         from build_index import C_VARIANTS
         cmd = ["qmk", "compile", "-kb", f"polykybd/{a.variant}", "-km", "default"]
@@ -570,6 +572,8 @@ def cmd_build(a):
     from build_index import PARTIAL
     keys = [a.repo] if a.repo else list(REPOS)
     for key in keys:
+        if not src_dir(key).is_dir():
+            die(f"[pkx] no {REPOS[key]} checkout at {src_dir(key)}")
         if key != "fw":
             task = "build-host"
         elif a.variants == "":

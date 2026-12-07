@@ -30,7 +30,7 @@ NEEDS = {
     "build-fw": ["git", "ctags", "arm-gcc", "qmk", "libclang"],
     "build-fw-symbols": ["git", "ctags"],   # build --variants "": no call graph
     "build-host": ["git"],
-    "test": ["gcc", "nm", "ctags"],
+    "test": ["git", "gcc", "nm"],   # the libclang tests skip without libclang
 }
 
 
@@ -65,8 +65,10 @@ def _scripts_dirs():
 
 
 def qmk_path():
-    """The qmk program: on PATH, in the image's venv, or in this Python's scripts folders."""
-    for cand in (shutil.which("qmk"), QMK_VENV / "qmk",
+    """The qmk program: in the image's venv, on PATH, or in this Python's scripts
+    folders. The venv comes first, as before this module: a qmk earlier on PATH does
+    not replace the image's one."""
+    for cand in (QMK_VENV / "qmk", shutil.which("qmk"),
                  *(Path(d) / "qmk" for d in _scripts_dirs())):
         # os.path.isfile returns False where Path.is_file raises PermissionError
         # (a non-root user and /root/.qmk_venv).
