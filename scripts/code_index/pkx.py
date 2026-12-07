@@ -453,20 +453,27 @@ def compiler_usable(cc, cwd=None):
     return shutil.which(cc) is not None
 
 
+GENERATED = re.compile(r"\.build/obj_[^/]+/src")
+
+
 def local_args(args, cwd=None):
     """A compile command recorded on another machine (the CI container has the
     toolchain in /opt/qmk) for this machine: the compiler of the same name on PATH,
     and no absolute include folder that does not exist here. The local compiler
     adds its own system include folders. cwd is the folder the command runs in."""
     out, i = [], 0
+
+    def gone(d):
+        # A generated-header folder is written by `qmk compile`: keep it.
+        return not os.path.isdir(d) and not GENERATED.search(d)
     while i < len(args):
         x = args[i]
         if x in ("-isystem", "-I", "-idirafter") and i + 1 < len(args) \
-                and args[i + 1].startswith("/") and not os.path.isdir(args[i + 1]):
+                and args[i + 1].startswith("/") and gone(args[i + 1]):
             i += 2
             continue
         m = re.match(r"-(?:isystem|I|idirafter)(/.+)", x)
-        if m and not os.path.isdir(m.group(1)):
+        if m and gone(m.group(1)):
             i += 1
             continue
         out.append(x)
@@ -541,7 +548,7 @@ def cmd_pre(a):
                   f"({missing['arm-gcc']}); using {clean[0]}", file=sys.stderr)
     # The generated headers (info_config.h ...) are written by the build: only a
     # command that reads them needs qmk.
-    generated = re.search(r"\.build/obj_[^/]+/src", " ".join(clean))
+    generated = GENERATED.search(" ".join(clean))
     missing = tools.ensure(["qmk"]) if generated else {}
     if "qmk" in missing:
         print(f"[pkx] warning: qmk is missing ({missing['qmk']}); the generated headers "

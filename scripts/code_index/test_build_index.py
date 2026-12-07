@@ -491,6 +491,12 @@ class LocalArgsTest(unittest.TestCase):
                          [shutil.which("gcc"), "-mthumb", "-Ikeyboards/polykybd", "-I",
                           "lib/chibios", "-isystem", "/usr", "-I/tmp", "a.c"])
 
+    def test_missing_generated_folder_is_kept(self):
+        # qmk compile writes it: pre needs the argument to know it must build.
+        gen = "/no/such/qmk/.build/obj_polykybd_split72_default/src"
+        args = ["-I" + gen, "-I", gen, "a.c"]
+        self.assertEqual(pkx.local_args(args), args)
+
     def test_present_compiler_is_kept(self):
         gcc = shutil.which("gcc")
         self.assertEqual(pkx.local_args([gcc, "-c", "a.c"]), [gcc, "-c", "a.c"])
@@ -580,6 +586,17 @@ class AptTest(unittest.TestCase):
         tools._run = self.fake_run([0])
         tools._apt(["git"])
         self.assertEqual(self.calls[0][:3], ["sudo", "-n", "apt-get"])
+
+    def test_pip_runs_outside_working_directory(self):
+        # python -m pip imports from its working directory first.
+        cwds = []
+
+        def run(argv, **kw):
+            cwds.append(kw.get("cwd"))
+            return subprocess.CompletedProcess(argv, 0, "", "")
+        tools._run = run
+        self.assertIsNone(tools._pip("libclang"))
+        self.assertEqual(cwds, [os.path.dirname(os.path.abspath(tools.__file__))])
 
     def test_no_root_no_sudo(self):
         tools.os.geteuid = lambda: 1000
@@ -792,6 +809,11 @@ class PreCompilerTest(unittest.TestCase):
         with self.assertRaises(SystemExit), contextlib.redirect_stderr(io.StringIO()):
             pkx.cmd_pre(argparse.Namespace(file="a.c", variant="x", lines=None))
         self.assertEqual(self.ensured, [])
+
+    def test_absolute_generated_folder_needs_qmk(self):
+        gen = self.root / "src" / ".build" / "obj_polykybd_split72_default" / "src"
+        self.run_pre(str(self.cc), [f"-I{gen}"])
+        self.assertEqual(self.ensured, [["qmk"]])
 
     def test_recorded_compiler_not_executable(self):
         # The recorded path exists but cannot run: use the compiler of the same

@@ -128,9 +128,12 @@ def _apt(pkgs):
 
 def _pip(req):
     base = [sys.executable, "-m", "pip", "install", "-q", req]
-    r = _run(base, capture_output=True, text=True)
+    # `python -m` searches the working directory first: run from this script's
+    # folder, so a pip.py in the user's working directory is not imported.
+    here = os.path.dirname(os.path.abspath(__file__))
+    r = _run(base, cwd=here, capture_output=True, text=True)
     if r.returncode and "externally-managed" in (r.stderr + r.stdout):
-        r = _run(base + ["--break-system-packages"], capture_output=True, text=True)
+        r = _run(base + ["--break-system-packages"], cwd=here, capture_output=True, text=True)
     return None if r.returncode == 0 else (r.stderr.strip().splitlines() or ["pip failed"])[-1]
 
 
