@@ -770,9 +770,15 @@ class PreCompilerTest(unittest.TestCase):
             pkx.cmd_pre(argparse.Namespace(file="a.c", variant="split72", lines=None))
         self.assertEqual(self.ensured, [])
 
+    def test_other_compiler_installs_nothing(self):
+        # The ARM packages cannot provide a compiler of another name.
+        with self.assertRaises(SystemExit):
+            self.run_pre(str(self.root / "gone" / "clang-xyz"))
+        self.assertEqual(self.ensured, [])
+
     def test_missing_compiler_installs_toolchain(self):
         with self.assertRaises(SystemExit):
-            self.run_pre(str(self.root / "gone" / "no-such-cc-xyz"))
+            self.run_pre(str(self.root / "gone" / "arm-none-eabi-no-such-cc"))
         self.assertEqual(self.ensured, [["arm-gcc"]])
 
 
@@ -785,7 +791,9 @@ class BuildNeedsTest(unittest.TestCase):
         self.saved = (pkx.src_dir, pkx.idx_dir, pkx._exec, tools.ensure)
         pkx.src_dir = lambda key: Path(self.tmp.name)
         pkx.idx_dir = lambda key: Path(self.tmp.name)
-        pkx._exec = lambda argv, **kw: subprocess.CompletedProcess(argv, 0)
+        self.envs = []
+        pkx._exec = lambda argv, **kw: self.envs.append(kw.get("env")) or \
+            subprocess.CompletedProcess(argv, 0)
         tools.ensure = lambda names, install_missing=None: self.ensured.append(list(names)) or {}
 
     def tearDown(self):
@@ -806,6 +814,16 @@ class BuildNeedsTest(unittest.TestCase):
 
     def test_symbols_only(self):
         self.assertEqual(self.build(""), ["git", "ctags"])
+
+    def test_symbols_only_keeps_path(self):
+        # No qmk runs: PATH stays as it is.
+        saved = pkx.qmk_env
+        pkx.qmk_env = lambda src: self.fail("qmk_env for a symbols-only build")
+        try:
+            self.build("")
+        finally:
+            pkx.qmk_env = saved
+        self.assertEqual(self.envs[-1]["PATH"], os.environ["PATH"])
 
     def test_with_call_graph(self):
         self.assertEqual(self.build("split72"), tools.needs("build-fw"))

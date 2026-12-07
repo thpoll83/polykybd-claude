@@ -35,9 +35,10 @@ or with `sudo -n`. When pip refuses an externally managed Python (PEP 668), the
 install runs again with `--break-system-packages`; set `PK_NO_INSTALL=1` to stop
 that. `pre` installs the ARM toolchain only when the compiler in the
 compile command, and one of the same name on `PATH`, are both missing.
-`pkx.py setup [TASK ...]` does the same for the tasks `query`, `pre`, `build-fw`,
-`build-fw-symbols` (`build --variants ""`), `build-host` and `test`; `--check` or
-`PK_NO_INSTALL=1` only reports.
+`pkx.py setup [TASK ...]` installs every program a task can use, for the tasks
+`query`, `pre`, `build-fw`, `build-fw-symbols` (`build --variants ""`), `build-host`
+and `test`. For `pre` that is the ARM toolchain and qmk, also when `pre` itself
+would not need them. `--check` or `PK_NO_INSTALL=1` only reports.
 
 1. Before you read source to find a symbol, its callers or a file's purpose, ask
    `pkx.py`. Then read only the lines it points to.

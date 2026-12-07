@@ -521,6 +521,8 @@ def cmd_pre(a):
             f"Fetch the index again: `pkx.py fetch --repo fw`.")
     clean = local_args(clean)
     if not compiler_usable(clean[0]):
+        if not os.path.basename(clean[0]).startswith("arm-none-eabi-"):
+            die(f"[pkx] pre needs {clean[0]}, and the ARM toolchain does not provide it")
         # Neither the recorded compiler nor one of the same name on PATH: install it.
         missing = tools.ensure(["arm-gcc"])
         clean = local_args(clean)
@@ -597,7 +599,8 @@ def cmd_build(a):
                "--src", str(src_dir(key)), "--out", str(idx_dir(key))]
         if key == "fw" and a.variants is not None:
             cmd += ["--variants", a.variants]
-        env = qmk_env(src_dir(key)) if key == "fw" else dict(os.environ)
+        # Only a build with a call graph runs qmk: only then its folder goes first on PATH.
+        env = qmk_env(src_dir(key)) if task == "build-fw" else dict(os.environ)
         r = _exec(cmd, env=env, stdout=subprocess.DEVNULL)
         if r.returncode not in (0, PARTIAL):
             die(f"[pkx] building the {REPOS[key]} index failed (exit {r.returncode})")
