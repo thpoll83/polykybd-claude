@@ -492,6 +492,10 @@ def qmk_env(src):
 
 
 def cmd_pre(a):
+    sys.path.insert(0, str(HERE))
+    from build_index import C_VARIANTS
+    if a.variant not in C_VARIANTS:
+        die(f"[pkx] unknown variant {a.variant}; choose from {', '.join(C_VARIANTS)}")
     ensure("fw") or die("no firmware index")
     src = src_dir("fw")
     f = os.path.relpath(os.path.abspath(a.file), src) if os.path.isabs(a.file) or \
@@ -544,8 +548,6 @@ def cmd_pre(a):
               f"are not rebuilt", file=sys.stderr)
     elif generated:
         # An up-to-date build takes about 3 s; make rewrites stale or missing headers.
-        sys.path.insert(0, str(HERE))
-        from build_index import C_VARIANTS
         cmd = ["qmk", "compile", "-kb", f"polykybd/{a.variant}", "-km", "default"]
         for e in C_VARIANTS[a.variant]:
             cmd += ["-e", e]

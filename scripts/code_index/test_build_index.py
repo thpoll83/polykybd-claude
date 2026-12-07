@@ -784,6 +784,15 @@ class PreCompilerTest(unittest.TestCase):
         self.assertEqual(self.ensured, [["arm-gcc"]])
         self.assertIn("E: dpkg was interrupted", err.getvalue())
 
+    def test_unknown_variant_installs_nothing(self):
+        db = [{"directory": str(self.root / "src"), "file": "a.c",
+               "arguments": [str(self.cc), "-I.build/obj_polykybd_x_default/src", "-c", "a.c"]}]
+        (self.root / "idx" / "compile_commands" / "x.json").write_text(json.dumps(db))
+        import argparse
+        with self.assertRaises(SystemExit), contextlib.redirect_stderr(io.StringIO()):
+            pkx.cmd_pre(argparse.Namespace(file="a.c", variant="x", lines=None))
+        self.assertEqual(self.ensured, [])
+
     def test_recorded_compiler_not_executable(self):
         # The recorded path exists but cannot run: use the compiler of the same
         # name on PATH, and install nothing.
