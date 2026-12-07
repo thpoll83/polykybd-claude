@@ -815,6 +815,15 @@ class PreCompilerTest(unittest.TestCase):
         self.run_pre(str(self.cc), [f"-I{gen}"])
         self.assertEqual(self.ensured, [["qmk"]])
 
+    def test_bad_lines_installs_nothing(self):
+        db = [{"directory": str(self.root / "src"), "file": "a.c",
+               "arguments": ["/no/such/arm-none-eabi-fake-cc", "-c", "a.c"]}]
+        (self.root / "idx" / "compile_commands" / "split72.json").write_text(json.dumps(db))
+        import argparse
+        with self.assertRaises(SystemExit), contextlib.redirect_stderr(io.StringIO()):
+            pkx.cmd_pre(argparse.Namespace(file="a.c", variant="split72", lines="10"))
+        self.assertEqual(self.ensured, [])
+
     def test_recorded_compiler_not_executable(self):
         # The recorded path exists but cannot run: use the compiler of the same
         # name on PATH, and install nothing.

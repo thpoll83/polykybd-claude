@@ -503,6 +503,12 @@ def cmd_pre(a):
     from build_index import C_VARIANTS
     if a.variant not in C_VARIANTS:
         die(f"[pkx] unknown variant {a.variant}; choose from {', '.join(C_VARIANTS)}")
+    lo, hi = 0, 10 ** 9
+    if a.lines:
+        m = re.fullmatch(r"(\d+)-(\d+)", a.lines)
+        if not m:
+            die(f"[pkx] --lines takes FIRST-LAST, for example 10-40, not {a.lines}")
+        lo, hi = int(m.group(1)), int(m.group(2))
     ensure("fw") or die("no firmware index")
     src = src_dir("fw")
     f = os.path.relpath(os.path.abspath(a.file), src) if os.path.isabs(a.file) or \
@@ -566,9 +572,6 @@ def cmd_pre(a):
     r = _exec(clean + ["-E", "-Wno-error"], cwd=entry["directory"], capture_output=True, text=True)
     if r.returncode:
         die(r.stderr)
-    lo, hi = 0, 10 ** 9
-    if a.lines:
-        lo, hi = (int(x) for x in a.lines.split("-"))
     cur, ln, last = None, 0, None
     target = entry["file"]
     for line in r.stdout.splitlines():
