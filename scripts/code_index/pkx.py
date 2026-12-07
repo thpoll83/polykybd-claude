@@ -111,6 +111,10 @@ def fetch(key, quiet=False):
 def ensure(key):
     if (idx_dir(key) / "meta.json").exists():
         return True
+    # The download runs git: install it first, or say why it is missing.
+    missing = tools.ensure(tools.needs("query"))
+    if missing:
+        die(f"[pkx] downloading the index needs git: {missing['git']}")
     CACHE.mkdir(parents=True, exist_ok=True)
     return fetch(key)
 
@@ -440,6 +444,13 @@ def cmd_importers(a):
             print(f"{mod}\t{at}\t{target}{(' : ' + names) if names else ''}")
 
 
+def compiler_usable(cc):
+    """True when the compile command's compiler can run here."""
+    if os.path.isabs(cc):
+        return os.path.isfile(cc) and os.access(cc, os.X_OK)
+    return shutil.which(cc) is not None
+
+
 def local_args(args):
     """A compile command recorded on another machine (the CI container has the
     toolchain in /opt/qmk) for this machine: the compiler of the same name on PATH,
@@ -477,9 +488,6 @@ def qmk_env(src):
 
 def cmd_pre(a):
     ensure("fw") or die("no firmware index")
-    missing = tools.ensure(tools.needs("pre"))
-    if "arm-gcc" in missing:
-        die(f"[pkx] pre needs arm-none-eabi-gcc: {missing['arm-gcc']}")
     src = src_dir("fw")
     f = os.path.relpath(os.path.abspath(a.file), src) if os.path.isabs(a.file) or \
         Path(a.file).exists() and not a.file.startswith("keyboards") else a.file
@@ -506,6 +514,14 @@ def cmd_pre(a):
             continue
         clean.append(x)
     clean = local_args(clean)
+    if not compiler_usable(clean[0]):
+        # Neither the recorded compiler nor one of the same name on PATH: install it.
+        missing = tools.ensure(["arm-gcc"])
+        clean = local_args(clean)
+        if not compiler_usable(clean[0]):
+            die(f"[pkx] pre needs {clean[0]}: "
+                f"{missing.get('arm-gcc', 'arm-none-eabi-gcc is installed, but not this compiler')}")
+    missing = tools.ensure(["qmk"])
     if "qmk" in missing:
         print(f"[pkx] warning: qmk is missing ({missing['qmk']}); the generated headers "
               f"are not rebuilt", file=sys.stderr)
@@ -554,7 +570,13 @@ def cmd_build(a):
     from build_index import PARTIAL
     keys = [a.repo] if a.repo else list(REPOS)
     for key in keys:
-        missing = tools.ensure(tools.needs("build-fw" if key == "fw" else "build-host"))
+        if key != "fw":
+            task = "build-host"
+        elif a.variants == "":
+            task = "build-fw-symbols"   # no call graph: no qmk, ARM compiler or libclang
+        else:
+            task = "build-fw"
+        missing = tools.ensure(tools.needs(task))
         if "libclang" in missing:
             print(f"[pkx] warning: libclang is missing ({missing.pop('libclang')}); calls "
                   f"through function pointers stay unresolved", file=sys.stderr)

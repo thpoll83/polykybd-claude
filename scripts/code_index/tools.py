@@ -28,6 +28,7 @@ NEEDS = {
     "query": ["git"],
     "pre": ["git", "arm-gcc", "qmk"],
     "build-fw": ["git", "ctags", "arm-gcc", "qmk", "libclang"],
+    "build-fw-symbols": ["git", "ctags"],   # build --variants "": no call graph
     "build-host": ["git"],
     "test": ["gcc", "nm", "ctags"],
 }
@@ -48,11 +49,28 @@ def _is_universal_ctags():
     return "Universal Ctags" in r.stdout
 
 
+def _scripts_dirs():
+    """This Python's scripts folders: the default one, and the user one that pip
+    uses with --user or PIP_USER=1."""
+    dirs = [sysconfig.get_path("scripts")]
+    try:
+        user = sysconfig.get_preferred_scheme("user")
+    except AttributeError:                      # Python < 3.10
+        user = f"{os.name}_user"
+    try:
+        dirs.append(sysconfig.get_path("scripts", user))
+    except KeyError:
+        pass
+    return dirs
+
+
 def qmk_path():
-    """The qmk program: on PATH, in the image's venv, or in this Python's scripts folder."""
+    """The qmk program: on PATH, in the image's venv, or in this Python's scripts folders."""
     for cand in (shutil.which("qmk"), QMK_VENV / "qmk",
-                 Path(sysconfig.get_path("scripts")) / "qmk"):
-        if cand and Path(cand).is_file() and os.access(cand, os.X_OK):
+                 *(Path(d) / "qmk" for d in _scripts_dirs())):
+        # os.path.isfile returns False where Path.is_file raises PermissionError
+        # (a non-root user and /root/.qmk_venv).
+        if cand and os.path.isfile(cand) and os.access(cand, os.X_OK):
             return str(cand)
     return None
 

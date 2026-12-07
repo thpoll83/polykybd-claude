@@ -31,9 +31,11 @@ queries need only git and Python.
 (`scripts/code_index/tools.py`): git, universal-ctags, the ARM toolchain
 (`gcc-arm-none-eabi`, `libnewlib-arm-none-eabi`) with apt, and `qmk` and
 `libclang==18.1.1` with pip, into the Python that runs `pkx.py`. apt runs as root
-or with `sudo -n`. `pkx.py setup [TASK ...]` does the same for the tasks `query`,
-`pre`, `build-fw`, `build-host` and `test`; `--check` or `PK_NO_INSTALL=1` only
-reports.
+or with `sudo -n`. `pre` installs the ARM toolchain only when the compiler in the
+compile command, and one of the same name on `PATH`, are both missing.
+`pkx.py setup [TASK ...]` does the same for the tasks `query`, `pre`, `build-fw`,
+`build-fw-symbols` (`build --variants ""`), `build-host` and `test`; `--check` or
+`PK_NO_INSTALL=1` only reports.
 
 1. Before you read source to find a symbol, its callers or a file's purpose, ask
    `pkx.py`. Then read only the lines it points to.

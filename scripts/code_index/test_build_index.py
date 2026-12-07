@@ -589,3 +589,136 @@ class AptTest(unittest.TestCase):
         tools._run = self.fake_run([])
         self.assertIn("not root", tools._apt(["git"]))
         self.assertEqual(self.calls, [])
+
+
+class EnsureIndexTest(unittest.TestCase):
+    """A query with no cached index checks git before the download runs it."""
+
+    def setUp(self):
+        self.order = []
+        self.saved = (pkx.idx_dir, pkx.fetch, tools.ensure, pkx.CACHE)
+        self.tmp = tempfile.TemporaryDirectory()
+        pkx.CACHE = Path(self.tmp.name)
+        pkx.idx_dir = lambda key: Path(self.tmp.name) / key
+        pkx.fetch = lambda key: self.order.append("fetch") or True
+
+    def tearDown(self):
+        pkx.idx_dir, pkx.fetch, tools.ensure, pkx.CACHE = self.saved
+        self.tmp.cleanup()
+
+    def test_git_checked_before_fetch(self):
+        tools.ensure = lambda names, install_missing=None: self.order.append(list(names)) or {}
+        self.assertTrue(pkx.ensure("fw"))
+        self.assertEqual(self.order, [["git"], "fetch"])
+
+    def test_missing_git_stops_before_fetch(self):
+        tools.ensure = lambda names, install_missing=None: {"git": "no apt-get"}
+        with self.assertRaises(SystemExit):
+            pkx.ensure("fw")
+        self.assertEqual(self.order, [])
+
+    def test_cached_index_needs_no_check(self):
+        (Path(self.tmp.name) / "fw").mkdir()
+        (Path(self.tmp.name) / "fw" / "meta.json").write_text("{}")
+        tools.ensure = lambda names, install_missing=None: self.fail("checked tools")
+        self.assertTrue(pkx.ensure("fw"))
+
+
+class QmkPathTest(unittest.TestCase):
+    """qmk installed by pip --user (PIP_USER=1) is in the user scripts folder."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        root = Path(self.tmp.name)
+        self.saved = (tools.shutil.which, tools.QMK_VENV, tools.sysconfig.get_path)
+        tools.shutil.which = lambda name: None
+        tools.QMK_VENV = root / "venv"
+        tools.sysconfig.get_path = lambda name, scheme=None: \
+            str(root / ("user" if scheme else "default"))
+        self.user = root / "user"
+        self.user.mkdir()
+
+    def tearDown(self):
+        tools.shutil.which, tools.QMK_VENV, tools.sysconfig.get_path = self.saved
+        self.tmp.cleanup()
+
+    def test_user_scripts_folder(self):
+        qmk = self.user / "qmk"
+        qmk.write_text("#!/bin/sh\n")
+        qmk.chmod(0o755)
+        self.assertEqual(tools.qmk_path(), str(qmk))
+
+    def test_not_found(self):
+        self.assertIsNone(tools.qmk_path())
+
+
+class PreCompilerTest(unittest.TestCase):
+    """pre runs the compiler the compile command names when it exists, and installs
+    the ARM toolchain only when neither it nor one of the same name on PATH exists."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        root = Path(self.tmp.name)
+        (root / "idx" / "compile_commands").mkdir(parents=True)
+        (root / "src").mkdir()
+        self.cc = root / "bin" / "fake-cc"
+        self.cc.parent.mkdir()
+        self.cc.write_text('#!/bin/sh\nprintf \'# 1 "a.c"\\nint a;\\n\'\n')
+        self.cc.chmod(0o755)
+        self.root = root
+        self.ensured = []
+        self.saved = (pkx.ensure, pkx.src_dir, pkx.idx_dir, tools.ensure)
+        pkx.ensure = lambda key: True
+        pkx.src_dir = lambda key: root / "src"
+        pkx.idx_dir = lambda key: root / "idx"
+        tools.ensure = lambda names, install_missing=None: \
+            self.ensured.append(list(names)) or {n: "not installed" for n in names}
+
+    def tearDown(self):
+        pkx.ensure, pkx.src_dir, pkx.idx_dir, tools.ensure = self.saved
+        self.tmp.cleanup()
+
+    def run_pre(self, compiler):
+        db = [{"directory": str(self.root / "src"), "file": "a.c",
+               "arguments": [compiler, "-c", "a.c"]}]
+        (self.root / "idx" / "compile_commands" / "split72.json").write_text(json.dumps(db))
+        import argparse
+        pkx.cmd_pre(argparse.Namespace(file="a.c", variant="split72", lines=None))
+
+    def test_recorded_compiler_needs_no_install(self):
+        self.run_pre(str(self.cc))
+        self.assertEqual(self.ensured, [["qmk"]])
+
+    def test_missing_compiler_installs_toolchain(self):
+        with self.assertRaises(SystemExit):
+            self.run_pre(str(self.root / "gone" / "no-such-cc-xyz"))
+        self.assertEqual(self.ensured, [["arm-gcc"]])
+
+
+class BuildNeedsTest(unittest.TestCase):
+    """build --variants "" (symbols only) needs no qmk, ARM compiler or libclang."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.ensured = []
+        self.saved = (pkx.src_dir, pkx.idx_dir, pkx._exec, tools.ensure)
+        pkx.src_dir = lambda key: Path(self.tmp.name)
+        pkx.idx_dir = lambda key: Path(self.tmp.name)
+        pkx._exec = lambda argv, **kw: subprocess.CompletedProcess(argv, 0)
+        tools.ensure = lambda names, install_missing=None: self.ensured.append(list(names)) or {}
+
+    def tearDown(self):
+        pkx.src_dir, pkx.idx_dir, pkx._exec, tools.ensure = self.saved
+        self.tmp.cleanup()
+
+    def build(self, variants):
+        import argparse
+        pkx.cmd_build(argparse.Namespace(repo="fw", variants=variants))
+        return self.ensured[-1]
+
+    def test_symbols_only(self):
+        self.assertEqual(self.build(""), ["git", "ctags"])
+
+    def test_with_call_graph(self):
+        self.assertEqual(self.build("split72"), tools.needs("build-fw"))
+        self.assertEqual(self.build(None), tools.needs("build-fw"))
