@@ -516,6 +516,9 @@ def cmd_pre(a):
         if x in ("-MD", "-MMD", "-MP", "-c") or x.startswith("-Wa,"):
             continue
         clean.append(x)
+    if not os.path.isdir(entry["directory"]):
+        die(f"[pkx] the compile command's directory {entry['directory']} does not exist. "
+            f"Fetch the index again: `pkx.py fetch --repo fw`.")
     clean = local_args(clean)
     if not compiler_usable(clean[0]):
         # Neither the recorded compiler nor one of the same name on PATH: install it.

@@ -666,6 +666,18 @@ class QmkPathTest(unittest.TestCase):
     def test_not_found(self):
         self.assertIsNone(tools.qmk_path())
 
+    def test_relative_path_entry_made_absolute(self):
+        qmk = self.user / "qmk"
+        qmk.write_text("#!/bin/sh\n")
+        qmk.chmod(0o755)
+        tools.shutil.which = lambda name: "user/qmk"
+        saved = os.getcwd()
+        os.chdir(self.tmp.name)
+        try:
+            self.assertEqual(tools.qmk_path(), str(qmk))
+        finally:
+            os.chdir(saved)
+
     def test_venv_before_path(self):
         # As before tools.py: a qmk earlier on PATH does not replace the venv's one.
         venv = tools.QMK_VENV / "qmk"
@@ -748,6 +760,15 @@ class PreCompilerTest(unittest.TestCase):
             os.environ["PATH"] = saved_path
             os.chdir(saved_cwd)
         self.assertEqual(args[0], str(self.cc))
+
+    def test_missing_directory_installs_nothing(self):
+        db = [{"directory": str(self.root / "gone"), "file": "a.c",
+               "arguments": [str(self.root / "gone" / "no-such-cc"), "-c", "a.c"]}]
+        (self.root / "idx" / "compile_commands" / "split72.json").write_text(json.dumps(db))
+        import argparse
+        with self.assertRaises(SystemExit):
+            pkx.cmd_pre(argparse.Namespace(file="a.c", variant="split72", lines=None))
+        self.assertEqual(self.ensured, [])
 
     def test_missing_compiler_installs_toolchain(self):
         with self.assertRaises(SystemExit):

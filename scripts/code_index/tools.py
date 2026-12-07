@@ -73,7 +73,9 @@ def qmk_path():
         # os.path.isfile returns False where Path.is_file raises PermissionError
         # (a non-root user and /root/.qmk_venv).
         if cand and os.path.isfile(cand) and os.access(cand, os.X_OK):
-            return str(cand)
+            # Absolute: qmk runs in the checkout, where a relative PATH entry
+            # names another folder.
+            return os.path.abspath(cand)
     return None
 
 
