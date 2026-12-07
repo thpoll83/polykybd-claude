@@ -736,6 +736,19 @@ class PreCompilerTest(unittest.TestCase):
             os.environ["PATH"] = saved
         self.assertEqual(self.ensured, [])
 
+    def test_relative_path_entry_made_absolute(self):
+        # A relative PATH entry is resolved from pkx's working directory, not the
+        # entry's: the compiler that was checked is the one that runs.
+        saved_path, saved_cwd = os.environ["PATH"], os.getcwd()
+        os.chdir(self.root)
+        os.environ["PATH"] = f"bin{os.pathsep}{saved_path}"
+        try:
+            args = pkx.local_args([str(self.root / "gone" / "fake-cc"), "-c", "a.c"])
+        finally:
+            os.environ["PATH"] = saved_path
+            os.chdir(saved_cwd)
+        self.assertEqual(args[0], str(self.cc))
+
     def test_missing_compiler_installs_toolchain(self):
         with self.assertRaises(SystemExit):
             self.run_pre(str(self.root / "gone" / "no-such-cc-xyz"))

@@ -472,6 +472,9 @@ def local_args(args):
     if out and os.path.isabs(out[0]) and not compiler_usable(out[0]):
         local = shutil.which(os.path.basename(out[0]))
         if local:
+            # Absolute: the compiler runs in the entry's directory, and a relative
+            # PATH entry would name another file there.
+            local = os.path.abspath(local)
             print(f"[pkx] the index was built with {out[0]}; using {local}", file=sys.stderr)
             out[0] = local
     return out
