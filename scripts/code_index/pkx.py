@@ -584,8 +584,10 @@ def cmd_build(a):
             die(f"[pkx] no {REPOS[key]} checkout at {src_dir(key)}")
         if key != "fw":
             task = "build-host"
-        elif a.variants == "":
-            task = "build-fw-symbols"   # no call graph: no qmk, ARM compiler or libclang
+        elif a.variants is not None and not [v for v in a.variants.split(",") if v]:
+            # The variant list as build_index.py reads it is empty: no call graph,
+            # so no qmk, ARM compiler or libclang.
+            task = "build-fw-symbols"
         else:
             task = "build-fw"
         missing = tools.ensure(tools.needs(task))

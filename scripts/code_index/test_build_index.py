@@ -814,6 +814,7 @@ class BuildNeedsTest(unittest.TestCase):
 
     def test_symbols_only(self):
         self.assertEqual(self.build(""), ["git", "ctags"])
+        self.assertEqual(self.build(","), ["git", "ctags"])
 
     def test_symbols_only_keeps_path(self):
         # No qmk runs: PATH stays as it is.
