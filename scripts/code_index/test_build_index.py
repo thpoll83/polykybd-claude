@@ -1,5 +1,6 @@
 """Tests for build_index.py. Run: python3 -m unittest scripts/code_index/test_build_index.py"""
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -478,3 +479,113 @@ class StoredHereTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+@unittest.skipUnless(shutil.which("gcc"), "gcc not installed")
+class LocalArgsTest(unittest.TestCase):
+    """A compile command recorded in the CI container (/opt/qmk) runs here."""
+
+    def test_missing_compiler_and_include_folders(self):
+        args = ["/opt/qmk/bin/gcc", "-mthumb", "-isystem", "/opt/qmk/include",
+                "-isystem/opt/qmk/include-fixed", "-I/opt/qmk/x", "-Ikeyboards/polykybd",
+                "-I", "lib/chibios", "-isystem", "/usr", "-I/tmp", "a.c"]
+        self.assertEqual(pkx.local_args(args),
+                         [shutil.which("gcc"), "-mthumb", "-Ikeyboards/polykybd", "-I",
+                          "lib/chibios", "-isystem", "/usr", "-I/tmp", "a.c"])
+
+    def test_present_compiler_is_kept(self):
+        gcc = shutil.which("gcc")
+        self.assertEqual(pkx.local_args([gcc, "-c", "a.c"]), [gcc, "-c", "a.c"])
+
+    def test_unknown_compiler_is_kept(self):
+        args = ["/opt/none/bin/no-such-cc-xyz", "a.c"]
+        self.assertEqual(pkx.local_args(args), args)
+
+
+import tools  # noqa: E402
+
+
+class ToolsEnsureTest(unittest.TestCase):
+    def setUp(self):
+        self.present = {"a"}
+        self.installed = []
+        self.saved = (tools.TOOLS, tools.install)
+        tools.TOOLS = {n: (lambda n=n: n in self.present, [n], None) for n in ("a", "b")}
+
+        def fake_install(name):
+            self.installed.append(name)
+            self.present.add(name)
+            return None
+        tools.install = fake_install
+
+    def tearDown(self):
+        tools.TOOLS, tools.install = self.saved
+
+    def test_installs_only_the_missing_tool(self):
+        self.assertEqual(tools.ensure(["a", "b", "b"], install_missing=True), {})
+        self.assertEqual(self.installed, ["b"])
+
+    def test_report_only(self):
+        missing = tools.ensure(["a", "b"], install_missing=False)
+        self.assertEqual(list(missing), ["b"])
+        self.assertEqual(self.installed, [])
+
+    def test_env_switch(self):
+        saved = os.environ.get("PK_NO_INSTALL")
+        os.environ["PK_NO_INSTALL"] = "1"
+        try:
+            self.assertEqual(list(tools.ensure(["b"])), ["b"])
+        finally:
+            if saved is None:
+                del os.environ["PK_NO_INSTALL"]
+            else:
+                os.environ["PK_NO_INSTALL"] = saved
+        self.assertEqual(self.installed, [])
+
+    def test_failed_install_is_reported(self):
+        tools.install = lambda name: "E: Unable to locate package b"
+        self.assertEqual(tools.ensure(["b"], install_missing=True),
+                         {"b": "E: Unable to locate package b"})
+
+
+class AptTest(unittest.TestCase):
+    """_apt runs `apt-get update` only after a failed install, and never runs as a
+    user that can neither be root nor use sudo."""
+
+    def setUp(self):
+        self.calls = []
+        self.saved = (tools._run, tools.os.geteuid, tools.shutil.which)
+        tools.os.geteuid = lambda: 0
+        tools.shutil.which = lambda n: "/usr/bin/" + n
+
+    def tearDown(self):
+        tools._run, tools.os.geteuid, tools.shutil.which = self.saved
+
+    def fake_run(self, results):
+        def run(argv, **kw):
+            self.calls.append(argv)
+            return subprocess.CompletedProcess(argv, results.pop(0), "", "E: failed")
+        return run
+
+    def test_update_after_failed_install(self):
+        tools._run = self.fake_run([100, 0, 0])
+        self.assertIsNone(tools._apt(["universal-ctags"]))
+        self.assertEqual([c[1] for c in self.calls], ["install", "update", "install"])
+
+    def test_no_update_when_install_works(self):
+        tools._run = self.fake_run([0])
+        self.assertIsNone(tools._apt(["git"]))
+        self.assertEqual(len(self.calls), 1)
+
+    def test_sudo_when_not_root(self):
+        tools.os.geteuid = lambda: 1000
+        tools._run = self.fake_run([0])
+        tools._apt(["git"])
+        self.assertEqual(self.calls[0][:3], ["sudo", "-n", "apt-get"])
+
+    def test_no_root_no_sudo(self):
+        tools.os.geteuid = lambda: 1000
+        tools.shutil.which = lambda n: None if n == "sudo" else "/usr/bin/" + n
+        tools._run = self.fake_run([])
+        self.assertIn("not root", tools._apt(["git"]))
+        self.assertEqual(self.calls, [])

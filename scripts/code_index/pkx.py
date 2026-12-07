@@ -13,6 +13,7 @@
     pkx.py pre FILE.c [--lines A-B]   the file with its macros expanded (fw)
     pkx.py fetch                      download the index the CI built (code-index branch)
     pkx.py build [--repo R]           build the index from the working tree
+    pkx.py setup [--check] [TASK ...] check the programs pre/build/test need; install missing ones
 
 The first query fetches the index when there is none. docs/code-index.md
 explains the files and when the index is stale.
@@ -30,6 +31,9 @@ import tarfile
 import tempfile
 from collections import defaultdict
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import tools  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
 WORK = Path(os.environ.get("PK_WORKSPACE", "/home/user"))
@@ -332,6 +336,10 @@ def cmd_callers(a):
             print(f"fw\t{len(refs)} {what}:")
             for r in refs:
                 print(f"fw\t  {r}")
+        if not (edges or stores or refs):
+            print(f"# fw: no caller, store or reference of {a.name}"
+                  + ("" if bare in defs else " (the name is not in the call graph; "
+                                             "check the spelling with `pkx.py sym`)"))
         for note in fnptr_notes():
             print(note)
     if a.repo != "fw" and ensure("host"):
@@ -432,8 +440,46 @@ def cmd_importers(a):
             print(f"{mod}\t{at}\t{target}{(' : ' + names) if names else ''}")
 
 
+def local_args(args):
+    """A compile command recorded on another machine (the CI container has the
+    toolchain in /opt/qmk) for this machine: the compiler of the same name on PATH,
+    and no absolute include folder that does not exist here. The local compiler
+    adds its own system include folders."""
+    out, i = [], 0
+    while i < len(args):
+        x = args[i]
+        if x in ("-isystem", "-I", "-idirafter") and i + 1 < len(args) \
+                and args[i + 1].startswith("/") and not os.path.isdir(args[i + 1]):
+            i += 2
+            continue
+        m = re.match(r"-(?:isystem|I|idirafter)(/.+)", x)
+        if m and not os.path.isdir(m.group(1)):
+            i += 1
+            continue
+        out.append(x)
+        i += 1
+    if out and os.path.isabs(out[0]) and not os.path.exists(out[0]):
+        local = shutil.which(os.path.basename(out[0]))
+        if local:
+            print(f"[pkx] the index was built with {out[0]}; using {local}", file=sys.stderr)
+            out[0] = local
+    return out
+
+
+def qmk_env(src):
+    """The environment for a qmk call: QMK_HOME and the folder of the qmk program."""
+    env = dict(os.environ, QMK_HOME=str(src))
+    q = tools.qmk_path()
+    if q:
+        env["PATH"] = os.path.dirname(q) + os.pathsep + env.get("PATH", "")
+    return env
+
+
 def cmd_pre(a):
     ensure("fw") or die("no firmware index")
+    missing = tools.ensure(tools.needs("pre"))
+    if "arm-gcc" in missing:
+        die(f"[pkx] pre needs arm-none-eabi-gcc: {missing['arm-gcc']}")
     src = src_dir("fw")
     f = os.path.relpath(os.path.abspath(a.file), src) if os.path.isabs(a.file) or \
         Path(a.file).exists() and not a.file.startswith("keyboards") else a.file
@@ -459,7 +505,11 @@ def cmd_pre(a):
         if x in ("-MD", "-MMD", "-MP", "-c") or x.startswith("-Wa,"):
             continue
         clean.append(x)
-    if re.search(r"\.build/obj_[^/]+/src", " ".join(clean)):
+    clean = local_args(clean)
+    if "qmk" in missing:
+        print(f"[pkx] warning: qmk is missing ({missing['qmk']}); the generated headers "
+              f"are not rebuilt", file=sys.stderr)
+    elif re.search(r"\.build/obj_[^/]+/src", " ".join(clean)):
         # The generated headers (info_config.h ...) are written by the build. An
         # up-to-date build takes about 3 s; make rewrites stale or missing headers.
         sys.path.insert(0, str(HERE))
@@ -468,9 +518,7 @@ def cmd_pre(a):
         for e in C_VARIANTS[a.variant]:
             cmd += ["-e", e]
         print(f"[pkx] {' '.join(cmd)}", file=sys.stderr)
-        env = dict(os.environ, QMK_HOME=str(src))
-        env["PATH"] = "/root/.qmk_venv/bin:" + env.get("PATH", "")
-        b = _exec(cmd, cwd=src, env=env, capture_output=True, text=True)
+        b = _exec(cmd, cwd=src, env=qmk_env(src), capture_output=True, text=True)
         if b.returncode:
             print(f"[pkx] warning: the build failed, the generated headers may be "
                   f"missing or old:\n{b.stdout}{b.stderr}", file=sys.stderr)
@@ -506,14 +554,18 @@ def cmd_build(a):
     from build_index import PARTIAL
     keys = [a.repo] if a.repo else list(REPOS)
     for key in keys:
+        missing = tools.ensure(tools.needs("build-fw" if key == "fw" else "build-host"))
+        if "libclang" in missing:
+            print(f"[pkx] warning: libclang is missing ({missing.pop('libclang')}); calls "
+                  f"through function pointers stay unresolved", file=sys.stderr)
+        if missing:
+            die("[pkx] cannot build the " + REPOS[key] + " index:\n" +
+                "\n".join(f"  {n}: {why}" for n, why in missing.items()))
         cmd = [sys.executable, str(HERE / "build_index.py"), "--repo", REPOS[key],
                "--src", str(src_dir(key)), "--out", str(idx_dir(key))]
         if key == "fw" and a.variants is not None:
             cmd += ["--variants", a.variants]
-        env = dict(os.environ)
-        if key == "fw":
-            env.setdefault("QMK_HOME", str(src_dir(key)))
-            env["PATH"] = "/root/.qmk_venv/bin:" + env.get("PATH", "")
+        env = qmk_env(src_dir(key)) if key == "fw" else dict(os.environ)
         r = _exec(cmd, env=env, stdout=subprocess.DEVNULL)
         if r.returncode not in (0, PARTIAL):
             die(f"[pkx] building the {REPOS[key]} index failed (exit {r.returncode})")
@@ -525,6 +577,14 @@ def cmd_build(a):
                 cc.write_text(cc.read_text(encoding="utf-8").replace(ROOT_MARK, str(src_dir(key))),
                               encoding="utf-8")
         print(f"[pkx] built {idx_dir(key)}", file=sys.stderr)
+
+
+def cmd_setup(a):
+    bad = [t for t in a.tasks if t not in tools.NEEDS]
+    if bad:
+        die(f"unknown task {', '.join(bad)}; choose from {', '.join(tools.NEEDS)}")
+    sys.exit(tools.report(a.tasks or list(tools.NEEDS),
+                          install_missing=False if a.check else None))
 
 
 def main():
@@ -554,6 +614,10 @@ def main():
     add("pre", cmd_pre, (["file"], {}), (["--variant"], {"default": "split72"}),
         (["--lines"], {"help": "A-B, source line range"}), repo=False)
     add("fetch", cmd_fetch)
+    add("setup", cmd_setup, (["tasks"], {"nargs": "*", "metavar": "TASK",
+                                          "help": ", ".join(tools.NEEDS)}),
+        (["--check"], {"action": "store_true", "help": "report only, install nothing"}),
+        repo=False)
     add("build", cmd_build, (["--variants"], {"help": "fw: comma list, empty = no call graph"}))
     a = ap.parse_args()
     a.fn(a)
