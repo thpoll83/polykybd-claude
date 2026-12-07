@@ -444,9 +444,11 @@ def cmd_importers(a):
             print(f"{mod}\t{at}\t{target}{(' : ' + names) if names else ''}")
 
 
-def compiler_usable(cc):
-    """True when the compile command's compiler can run here."""
-    if os.path.isabs(cc):
+def compiler_usable(cc, cwd=None):
+    """True when the compile command's compiler can run here. A relative path with
+    a folder in it is resolved from cwd, the folder the command runs in."""
+    if os.path.dirname(cc):
+        cc = os.path.join(cwd or os.getcwd(), cc)
         return os.path.isfile(cc) and os.access(cc, os.X_OK)
     return shutil.which(cc) is not None
 
@@ -520,13 +522,13 @@ def cmd_pre(a):
         die(f"[pkx] the compile command's directory {entry['directory']} does not exist. "
             f"Fetch the index again: `pkx.py fetch --repo fw`.")
     clean = local_args(clean)
-    if not compiler_usable(clean[0]):
+    if not compiler_usable(clean[0], entry["directory"]):
         if not os.path.basename(clean[0]).startswith("arm-none-eabi-"):
             die(f"[pkx] pre needs {clean[0]}, and the ARM toolchain does not provide it")
         # Neither the recorded compiler nor one of the same name on PATH: install it.
         missing = tools.ensure(["arm-gcc"])
         clean = local_args(clean)
-        if not compiler_usable(clean[0]):
+        if not compiler_usable(clean[0], entry["directory"]):
             die(f"[pkx] pre needs {clean[0]}: "
                 f"{missing.get('arm-gcc', 'arm-none-eabi-gcc is installed, but not this compiler')}")
     # The generated headers (info_config.h ...) are written by the build: only a

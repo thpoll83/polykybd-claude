@@ -733,6 +733,21 @@ class PreCompilerTest(unittest.TestCase):
         self.run_pre(str(self.cc), ["-I.build/obj_polykybd_split72_default/src"])
         self.assertEqual(self.ensured, [["qmk"]])
 
+    def test_relative_compiler_resolved_from_entry_directory(self):
+        # "tools/fake-cc" exists in the entry's directory, not in pkx's working
+        # directory: pre checks the file it runs, and installs nothing.
+        rel = self.root / "src" / "tools" / "fake-cc"
+        rel.parent.mkdir()
+        rel.write_bytes(self.cc.read_bytes())
+        rel.chmod(0o755)
+        saved_cwd = os.getcwd()
+        os.chdir(self.root)
+        try:
+            self.run_pre("tools/fake-cc")
+        finally:
+            os.chdir(saved_cwd)
+        self.assertEqual(self.ensured, [])
+
     def test_recorded_compiler_not_executable(self):
         # The recorded path exists but cannot run: use the compiler of the same
         # name on PATH, and install nothing.
