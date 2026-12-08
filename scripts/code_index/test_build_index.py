@@ -903,6 +903,23 @@ class BuildNeedsTest(unittest.TestCase):
             pkx.cmd_build(argparse.Namespace(repo="fw", variants=None))
         self.assertEqual(self.ensured, [])
 
+    def test_unscoped_skips_missing_checkout(self):
+        # No ctnd checkout: fw and host are built, ctnd is skipped before any build.
+        import argparse
+        pkx.src_dir = lambda key: Path(self.tmp.name) / ("gone" if key == "ctnd" else "")
+        built = []
+        pkx._exec = lambda argv, **kw: built.append(argv[argv.index("--repo") + 1]) or \
+            subprocess.CompletedProcess(argv, 0)
+        pkx.cmd_build(argparse.Namespace(repo=None, variants=""))
+        self.assertEqual(built, ["qmk_firmware", "PolyKybdHost"])
+
+    def test_unscoped_no_checkout(self):
+        import argparse
+        pkx.src_dir = lambda key: Path(self.tmp.name) / "gone"
+        with self.assertRaises(SystemExit):
+            pkx.cmd_build(argparse.Namespace(repo=None, variants=None))
+        self.assertEqual(self.ensured, [])
+
     def test_symbols_only(self):
         self.assertEqual(self.build(""), ["git", "ctags"])
         self.assertEqual(self.build(","), ["git", "ctags"])

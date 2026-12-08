@@ -54,7 +54,8 @@ would not need them. `--check` or `PK_NO_INSTALL=1` only reports.
    working tree of that moment for a local build. Entries for those files are
    out of date. `pkx.py build --repo fw` (about 3 minutes), `--repo host` or
    `--repo ctnd` (5 s each)
-   rebuilds the index from the working tree.
+   rebuilds the index from the working tree. Without `--repo`, `build` builds
+   every repo that is checked out and skips the others.
 4. ⚠️ `pkx.py build --repo fw --variants ""` (5 s) builds symbols only. It
    replaces the cached index with one that has no firmware call graph, stack
    data or compile database. `callers` and `callees` then list no firmware

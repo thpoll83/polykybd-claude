@@ -602,10 +602,19 @@ def cmd_fetch(a):
 
 def cmd_build(a):
     from build_index import PARTIAL
-    keys = [a.repo] if a.repo else list(REPOS)
+    if a.repo:
+        if not src_dir(a.repo).is_dir():
+            die(f"[pkx] no {REPOS[a.repo]} checkout at {src_dir(a.repo)}")
+        keys = [a.repo]
+    else:
+        # Without --repo, build every repo that is checked out. Decide before the
+        # first build, so a missing checkout never stops the run half way.
+        keys = [k for k in REPOS if src_dir(k).is_dir()]
+        for k in REPOS:
+            if k not in keys:
+                print(f"[pkx] no {REPOS[k]} checkout at {src_dir(k)}: skipped", file=sys.stderr)
+        keys or die("[pkx] no checkout to build")
     for key in keys:
-        if not src_dir(key).is_dir():
-            die(f"[pkx] no {REPOS[key]} checkout at {src_dir(key)}")
         if key != "fw":
             task = "build-host"
         elif a.variants is not None and not [v for v in a.variants.split(",") if v]:
