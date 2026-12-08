@@ -3,15 +3,17 @@
 The code index lists definitions, callers, the functions that reach a given
 function and a one-line summary of each file, in small TSV files. A session
 reads those lines instead of whole source files. It covers qmk_firmware
-(`keyboards/polykybd/`, `modules/polykybd/`) and PolyKybdHost (`polyhost/`,
-`scripts/`, `tools/`, `tests/`).
+(`keyboards/polykybd/`, `modules/polykybd/`), PolyKybdHost (`polyhost/`,
+`scripts/`, `tools/`, `tests/`) and polykybd-ctnd (`station/`, `tests/`,
+`scripts/`, `perf/`, `hardware/`). The two Python repos have the same files and
+queries; `--repo host` or `--repo ctnd` picks one.
 
 ## How to use it
 
 ```bash
 P=/home/user/polykybd-claude/scripts/code_index/pkx.py
 python3 $P status                    # index commit, files changed since then
-python3 $P sym '^poly_state_'        # definitions with signatures (both repos)
+python3 $P sym '^poly_state_'        # definitions with signatures (every repo)
 python3 $P outline keyboards/polykybd/lib/system/state.c
 python3 $P files 'overlay'           # paths and one-line file summaries
 python3 $P callers poly_state_touch  # direct callers with call sites
@@ -50,7 +52,8 @@ would not need them. `--check` or `PK_NO_INSTALL=1` only reports.
 3. Run `status` first in a branch with changes. It lists the files that differ
    from the indexed snapshot: the default branch for a fetched index, the
    working tree of that moment for a local build. Entries for those files are
-   out of date. `pkx.py build --repo fw` (about 3 minutes) or `--repo host` (5 s)
+   out of date. `pkx.py build --repo fw` (about 3 minutes), `--repo host` or
+   `--repo ctnd` (5 s each)
    rebuilds the index from the working tree.
 4. ⚠️ `pkx.py build --repo fw --variants ""` (5 s) builds symbols only. It
    replaces the cached index with one that has no firmware call graph, stack
@@ -108,7 +111,7 @@ would not need them. `--check` or `PK_NO_INSTALL=1` only reports.
   `split72` or `split42`. split72 is built in the shipping shape
   (`POLYKYBD_DOOM_PACK=yes`), like the CI. Code behind other build options
   (`POLYKYBD_HIL`, the DOOM monolith) is not in the graph.
-- **Host calls are matched by name**, not by type. `callers foo` lists every
+- **Python calls (host, ctnd) are matched by name**, not by type. `callers foo` lists every
   call whose last name part is `foo`, from any class.
 - **Generated data is not in the firmware symbols**: `fonts/generated/` and the
   DOOM engine port (`doom/engine/`). They are in the call graph.
@@ -136,7 +139,7 @@ definitions (a weak QMK default and our override) lists both. A static function
 is reached by a direct call only from its own translation unit. A call through
 a pointer reaches it from any file.
 
-Host (`PolyKybdHost`):
+Python (`PolyKybdHost`, `polykybd-ctnd`):
 
 | file | one row per |
 |---|---|
@@ -150,13 +153,13 @@ Host (`PolyKybdHost`):
 ## How it is built
 
 `scripts/code_index/build_index.py` builds the index. The workflow
-`.github/workflows/code-index.yml` in qmk_firmware and in PolyKybdHost runs it
+`.github/workflows/code-index.yml` in qmk_firmware, PolyKybdHost and polykybd-ctnd runs it
 on every push to the default branch that changes the indexed folders, and
 force-pushes the result as one commit to the `code-index` branch. The branch
 holds no history and triggers no other workflow.
 
-- ⚠️ A change to `build_index.py` does not re-run either workflow. After it
-  merges, run both: `gh api -X POST
+- ⚠️ A change to `build_index.py` does not re-run any of the workflows. After it
+  merges, run each one it changes: `gh api -X POST
   repos/thpoll83/<repo>/actions/workflows/code-index.yml/dispatches -f ref=<default>`
   works from a web session (PolyKybdHost run 47638318792). A change only to the
   firmware call graph (`fnptr.py`, `edge_rows`) leaves the host index byte-identical:

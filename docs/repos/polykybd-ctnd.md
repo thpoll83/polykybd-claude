@@ -12,6 +12,9 @@ for the HIL jobs in `qmk_firmware`.
 This file holds
 only rig rules. `.claude/rules/*.md` add warnings when you Read a matching file.
 
+Find definitions, callers by name and importers with the code index
+([`../code-index.md`](../code-index.md), `--repo ctnd`) before reading source.
+
 ## Layout
 
 | path | what |

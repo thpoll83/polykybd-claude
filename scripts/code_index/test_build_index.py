@@ -922,5 +922,72 @@ class BuildNeedsTest(unittest.TestCase):
         self.assertEqual(self.build(None), tools.needs("build-fw"))
 
 
+
+class PyIndexTest(unittest.TestCase):
+    """A Python repo is indexed in its own folders: polykybd-ctnd's are station/,
+    tests/, scripts/, perf/ and hardware/."""
+
+    def test_ctnd_scope(self):
+        with tempfile.TemporaryDirectory() as d:
+            src, out = Path(d, "src"), Path(d, "out")
+            for p in ("station/hid.py", "tests/hid_test.py", "hardware/rig-hat/tools/a.py",
+                      "docs/notes.py"):
+                (src / p).parent.mkdir(parents=True, exist_ok=True)
+                (src / p).write_text('"""One line."""\n\ndef f():\n    g()\n')
+            subprocess.run(["git", "init", "-q", str(src)], check=True)
+            subprocess.run(["git", "-C", str(src), "add", "-A"], check=True)
+            subprocess.run(["git", "-C", str(src), "-c", "user.name=t", "-c", "user.email=t@t",
+                            "commit", "-q", "-m", "x"], check=True)
+            subprocess.run([sys.executable, str(Path(bi.__file__)), "--repo", "polykybd-ctnd",
+                            "--src", str(src), "--out", str(out)],
+                           check=True, stdout=subprocess.DEVNULL)
+            files = [r.split("\t")[0] for r in (out / "files.tsv").read_text().splitlines()[1:]]
+            self.assertEqual(files, ["hardware/rig-hat/tools/a.py", "station/hid.py",
+                                     "tests/hid_test.py"])
+            meta = json.loads((out / "meta.json").read_text())
+            self.assertEqual(meta["scope"], list(bi.PY_SCOPES["polykybd-ctnd"]))
+            self.assertIn("g\tf\tstation/hid.py:4", (out / "calls.tsv").read_text())
+
+
+class PyQueryTest(unittest.TestCase):
+    """callers and importers read every Python repo, or the one --repo names."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        root = Path(self.tmp.name)
+        for key, mod in (("host", "polyhost.hid"), ("ctnd", "station.hid")):
+            (root / key).mkdir()
+            (root / key / "calls.tsv").write_text(
+                f"#callee_expr\tcaller\tcallsite\nself.send\t{key}_caller\t{key}/a.py:3\n")
+            (root / key / "imports.tsv").write_text(
+                f"#module\timports\tnames\tat\n{key}.user\t{mod}\tRawHID\t{key}/b.py:1\n")
+        self.saved = (pkx.ensure, pkx.idx_dir)
+        pkx.ensure = lambda key: key != "fw"
+        pkx.idx_dir = lambda key: root / key
+
+    def tearDown(self):
+        pkx.ensure, pkx.idx_dir = self.saved
+        self.tmp.cleanup()
+
+    def run_cmd(self, fn, **kw):
+        import argparse
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            fn(argparse.Namespace(**kw))
+        return [line.split("\t")[0] for line in out.getvalue().splitlines()]
+
+    def test_callers_every_python_repo(self):
+        self.assertEqual(self.run_cmd(pkx.cmd_callers, name="send", repo=None), ["host", "ctnd"])
+
+    def test_callers_one_repo(self):
+        self.assertEqual(self.run_cmd(pkx.cmd_callers, name="send", repo="ctnd"), ["ctnd"])
+        self.assertEqual(self.run_cmd(pkx.cmd_callers, name="send", repo="fw"), [])
+
+    def test_importers(self):
+        self.assertEqual(self.run_cmd(pkx.cmd_importers, module="station.hid", repo=None),
+                         ["ctnd"])
+        self.assertEqual(self.run_cmd(pkx.cmd_importers, module="station.hid", repo="host"), [])
+
+
 if __name__ == "__main__":
     unittest.main()
