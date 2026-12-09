@@ -1,15 +1,15 @@
 #!/usr/bin/env python3
-"""Query the code index of qmk_firmware (fw) and PolyKybdHost (host).
+"""Query the code index of qmk_firmware (fw), PolyKybdHost (host) and polykybd-ctnd (ctnd).
 
     pkx.py status                     index commit and the files changed since
     pkx.py sym REGEX [--repo R]       where a symbol is defined, with its signature
     pkx.py outline PATH               the symbols of one file
     pkx.py files REGEX                files whose path or summary matches
-    pkx.py callers NAME               direct callers (fw: exact; host: by name)
+    pkx.py callers NAME               direct callers (fw: exact; host, ctnd: by name)
     pkx.py callees NAME               what a function calls (fw only)
     pkx.py impact NAME [--depth N]    transitive callers up to the entry points (fw)
     pkx.py stack [NAME] [--top N]     stack frame bytes per function (fw)
-    pkx.py importers MODULE           modules that import MODULE (host)
+    pkx.py importers MODULE           modules that import MODULE (host, ctnd)
     pkx.py pre FILE.c [--lines A-B]   the file with its macros expanded (fw)
     pkx.py fetch                      download the index the CI built (code-index branch)
     pkx.py build [--repo R]           build the index from the working tree
@@ -38,7 +38,9 @@ import tools  # noqa: E402
 HERE = Path(__file__).resolve().parent
 WORK = Path(os.environ.get("PK_WORKSPACE", "/home/user"))
 CACHE = Path(os.environ.get("PK_INDEX_CACHE", Path.home() / ".cache" / "pk-code-index"))
-REPOS = {"fw": "qmk_firmware", "host": "PolyKybdHost"}
+REPOS = {"fw": "qmk_firmware", "host": "PolyKybdHost", "ctnd": "polykybd-ctnd"}
+# The Python repos: symbols, calls by name and imports (build_index.index_py).
+PY_KEYS = ("host", "ctnd")
 BRANCH = "code-index"
 LOCAL_REF = f"refs/pk-code-index/{BRANCH}"
 ROOT_MARK = "@ROOT@"
@@ -307,7 +309,7 @@ def other_refs(name, edges, files=None, extra=()):
 
 
 def cmd_callers(a):
-    if a.repo != "host" and ensure("fw"):
+    if a.repo in (None, "fw") and ensure("fw"):
         by_callee, _, defs = fw_graph()
         ids = ids_for(a.name, defs)
         edges = []
@@ -346,11 +348,13 @@ def cmd_callers(a):
                                              "check the spelling with `pkx.py sym`)"))
         for note in fnptr_notes():
             print(note)
-    if a.repo != "fw" and ensure("host"):
-        tail = a.name.split(".")[-1]
-        for callee, caller, site in rows("host", "calls.tsv"):
+    tail = a.name.split(".")[-1]
+    for key in PY_KEYS:
+        if a.repo not in (None, key) or not ensure(key):
+            continue
+        for callee, caller, site in rows(key, "calls.tsv"):
             if callee == a.name or callee.endswith("." + tail) or callee == tail:
-                print(f"host\t{caller}\t{site}\t{callee}")
+                print(f"{key}\t{caller}\t{site}\t{callee}")
 
 
 def cmd_callees(a):
@@ -432,16 +436,18 @@ def cmd_stack(a):
 
 
 def cmd_importers(a):
-    ensure("host") or die("no host index")
+    keys = [k for k in ([a.repo] if a.repo else PY_KEYS) if ensure(k)]
+    keys or die("no Python index (host, ctnd)")
     want = a.module
 
     def hit(path):
         return path == want or path.startswith(want + ".")
-    for mod, target, names, at in rows("host", "imports.tsv"):
-        # `from pkg import a, b` is stored as target pkg, names "a,b": each name
-        # is a module or an attribute of pkg.
-        if hit(target) or any(hit(f"{target}.{n}") for n in names.split(",") if n):
-            print(f"{mod}\t{at}\t{target}{(' : ' + names) if names else ''}")
+    for key in keys:
+        for mod, target, names, at in rows(key, "imports.tsv"):
+            # `from pkg import a, b` is stored as target pkg, names "a,b": each name
+            # is a module or an attribute of pkg.
+            if hit(target) or any(hit(f"{target}.{n}") for n in names.split(",") if n):
+                print(f"{key}\t{mod}\t{at}\t{target}{(' : ' + names) if names else ''}")
 
 
 def compiler_usable(cc, cwd=None):
@@ -596,10 +602,19 @@ def cmd_fetch(a):
 
 def cmd_build(a):
     from build_index import PARTIAL
-    keys = [a.repo] if a.repo else list(REPOS)
+    if a.repo:
+        if not src_dir(a.repo).is_dir():
+            die(f"[pkx] no {REPOS[a.repo]} checkout at {src_dir(a.repo)}")
+        keys = [a.repo]
+    else:
+        # Without --repo, build every repo that is checked out. Decide before the
+        # first build, so a missing checkout never stops the run half way.
+        keys = [k for k in REPOS if src_dir(k).is_dir()]
+        for k in REPOS:
+            if k not in keys:
+                print(f"[pkx] no {REPOS[k]} checkout at {src_dir(k)}: skipped", file=sys.stderr)
+        keys or die("[pkx] no checkout to build")
     for key in keys:
-        if not src_dir(key).is_dir():
-            die(f"[pkx] no {REPOS[key]} checkout at {src_dir(key)}")
         if key != "fw":
             task = "build-host"
         elif a.variants is not None and not [v for v in a.variants.split(",") if v]:
@@ -665,7 +680,8 @@ def main():
     add("impact", cmd_impact, (["name"], {}), (["--depth"], {"type": int, "default": 6}), repo=False)
     add("stack", cmd_stack, (["name"], {"nargs": "?"}), (["--top"], {"type": int, "default": 20}),
         repo=False)
-    add("importers", cmd_importers, (["module"], {}), repo=False)
+    add("importers", cmd_importers, (["module"], {}), (["--repo"], {"choices": list(PY_KEYS)}),
+        repo=False)
     add("pre", cmd_pre, (["file"], {}), (["--variant"], {"default": "split72"}),
         (["--lines"], {"help": "A-B, source line range"}), repo=False)
     add("fetch", cmd_fetch)

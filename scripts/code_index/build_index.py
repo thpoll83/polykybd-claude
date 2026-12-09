@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build the code index for qmk_firmware or PolyKybdHost.
+"""Build the code index for qmk_firmware, PolyKybdHost or polykybd-ctnd.
 
 The index is a set of TSV files that answer "where is X defined", "who calls X"
 and "what is in this file" without reading the source. docs/code-index.md
@@ -7,10 +7,11 @@ describes the files and the `pkx.py` query tool.
 
     build_index.py --repo qmk_firmware --src /home/user/qmk_firmware --out DIR
     build_index.py --repo PolyKybdHost --src /home/user/PolyKybdHost --out DIR
+    build_index.py --repo polykybd-ctnd --src /home/user/polykybd-ctnd --out DIR
 
 The firmware part runs `qmk compile --compiledb` once per variant and then
 compiles every translation unit again with gcc's -fcallgraph-info, so it needs
-the ARM toolchain, `qmk` and universal-ctags. The host part needs only Python.
+the ARM toolchain, `qmk` and universal-ctags. The Python repos need only Python.
 """
 
 import argparse
@@ -47,7 +48,11 @@ PARTIAL = 3  # exit status: index written, some translation units failed
 CG_FLAGS = ["-fcallgraph-info=su,da", "-fno-inline", "-fno-inline-small-functions",
             "-fno-inline-functions-called-once", "-Wno-error"]
 
-PY_SCOPE = ("polyhost/", "scripts/", "tools/", "tests/")
+# Python repo -> the folders indexed.
+PY_SCOPES = {
+    "PolyKybdHost": ("polyhost/", "scripts/", "tools/", "tests/"),
+    "polykybd-ctnd": ("station/", "tests/", "scripts/", "perf/", "hardware/"),
+}
 
 LICENSE_RE = re.compile(r"copyright|spdx|license|free software|warranty|gnu general|"
                         r"\(c\)|all rights reserved", re.I)
@@ -584,8 +589,8 @@ class PyIndexer(ast.NodeVisitor):
         self.imports.append((self.module, target, names, node.lineno))
 
 
-def index_py(src, out):
-    files = git_files(src, PY_SCOPE, (".py",))
+def index_py(src, out, scope):
+    files = git_files(src, scope, (".py",))
     frows, srows, crows, irows, errors = [], [], [], [], []
     for p in sorted(files):
         text = Path(src, p).read_text(encoding="utf-8", errors="replace")
@@ -617,7 +622,7 @@ def index_py(src, out):
 def main():
     ap = argparse.ArgumentParser(description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--repo", required=True, choices=["qmk_firmware", "PolyKybdHost"])
+    ap.add_argument("--repo", required=True, choices=["qmk_firmware", *PY_SCOPES])
     ap.add_argument("--src", required=True, help="checkout to index")
     ap.add_argument("--out", required=True, help="output directory (replaced)")
     ap.add_argument("--variants", default=",".join(C_VARIANTS),
@@ -641,9 +646,9 @@ def main():
         stats = index_c(src, out, variants, a.keep_build)
     else:
         variants = []
-        stats = index_py(src, out)
+        stats = index_py(src, out, PY_SCOPES[a.repo])
     meta = {"format": FORMAT, "repo": a.repo, "commit": head, "dirty": dirty,
-            "scope": list(C_SCOPE if a.repo == "qmk_firmware" else PY_SCOPE),
+            "scope": list(C_SCOPE if a.repo == "qmk_firmware" else PY_SCOPES[a.repo]),
             "variants": variants,
             "created": datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds"),
             "stats": stats}

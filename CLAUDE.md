@@ -42,8 +42,8 @@ All repos are `thpoll83/<dir>`. Older CLAUDE.md versions are in `docs/archive/`.
 
 ## Reading code
 
-⚠️ Before you read qmk_firmware or PolyKybdHost source to find a definition, its callers
-or a file's purpose, query the code index: `python3 /home/user/polykybd-claude/scripts/code_index/pkx.py` (`sym`,
+⚠️ Before you read qmk_firmware, PolyKybdHost or polykybd-ctnd source to find a definition,
+its callers or a file's purpose, query the code index: `python3 /home/user/polykybd-claude/scripts/code_index/pkx.py` (`sym`,
 `outline`, `callers`, `impact`, `stack`, `pre`). Run `impact` before changing a firmware
 function. Commands and limits: [`docs/code-index.md`](docs/code-index.md).
 
