@@ -231,8 +231,17 @@ not the rig: a self-hosted HIL job that cannot start stays `queued` instead
   one refspec (measured). ⚠️ **Not a `*` wildcard either**: it makes every later
   `git fetch` and the documented `--unshallow` pull every branch, and qmk_firmware
   has over 500 `claude/*` branches.
-- ⚠️ **`merge_pull_request`'s `expectedHeadSha` must be the full 40 characters.**
-  A sha rebuilt from an 8-character prefix returns `409 Head branch was modified` and
+- ⚠️ **Merge through the REST API; the sha must be the full 40 characters.** The
+  `merge_pull_request` MCP tool is retired. This merged ctnd #199 and polykybd-claude #68
+  (2026-12-07):
+
+  ```bash
+  sha=$(gh api repos/<o>/<r>/pulls/<n> --jq .head.sha)
+  gh api -X PUT repos/<o>/<r>/pulls/<n>/merge -f sha="$sha" -f merge_method=merge
+  ```
+
+  The rest of this note was found with the MCP tool, whose `expectedHeadSha` is the same
+  value. A sha rebuilt from an 8-character prefix returns `409 Head branch was modified` and
   merges nothing; a wrong length returns "The sha parameter must be exactly 40
   characters". Read `.head.sha` from `pull_request_read` for each merge rather than
   reusing a short sha from a commit listing. A full-length sha whose last characters
