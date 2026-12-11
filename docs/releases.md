@@ -280,13 +280,16 @@ firmware `PolyKybd-fw-vX.Y.Z`, host `vX.Y.Z`, wincompose `PK-X.Y.Z`. The
 - ⚠️ **A docs PR ships the moment it merges; host and firmware ship on a release.** A
   docs page describing new behaviour waits for the release that contains it, or names
   the required version on the page.
-- ⚠️ **After a release, re-date the docs feature by feature.** Grep `polykybd-docs` for
-  "not published yet" and for each version the page names. Versions between two
-  published tags never shipped (host 1.30.0 to 1.30.2; only 1.30.3 was published), so a
-  page that names one must name the first published version that has the feature, or
-  keep the unpublished version where "X or newer" stays true. Look up the version each
-  feature came in; a blanket replace moved the user language tools (1.30.0) to 1.30.3
-  along with `polyctl mcp install` (1.30.2), and J-Bot caught it (docs#235, 2026-12-11).
+- ⚠️ **After a release, re-date the docs feature by feature.** In `polykybd-docs`, grep
+  for "not published yet" and for every version number staged or superseded since the
+  previous release. A version between two consecutive published releases never shipped
+  (check `gh api repos/<owner>/<repo>/releases`): host 1.30.0 to 1.30.2 lay between
+  v1.29.13 and v1.30.3. For each feature, look up the version it came in. Keep it where
+  the page says "X or newer", which stays true; elsewhere name the first published
+  version that has it. docs#235 (2026-12-11) was wrong both ways: the MCP page named
+  1.30.0 for `polyctl mcp install`, which came in 1.30.2, and the first fix moved the
+  user language tools, which came in 1.30.0 and are written "1.30.0 or later", to
+  1.30.3 as well. J-Bot caught the second.
 - ⚠️ **A host change that depends on how a firmware version draws waits for that
   firmware release too.** PolyKybdHost#828 returned the Space overlay icons to full
   size because firmware 1.13.5 (qmk#437) moves the thumb-row legend to the top left.
