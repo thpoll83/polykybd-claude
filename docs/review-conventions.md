@@ -198,9 +198,11 @@ and relative links were adjusted to suit a standalone file.
     On PolyKybdHost#921 (2026-11-16) nothing came 55 minutes after "On it". Wait
     about 30 minutes, then ask CodeRabbit at its next hourly slot, and ask Revix
     again on the next push (the second request on #921 came back as a clean check
-    run). ⚠️ Revix does not answer in polykybd-claude: on #71 and #73 (2026-12-06) a
-    request got no reply, no check run and no review, while on qmk_firmware#502 it
-    replied within 90 s. Do not wait for it there. Its labels: `**issue:**` is
+    run). ⚠️ Revix does not answer in polykybd-claude or in PolyKybd (hardware): on
+    polykybd-claude#71 and #73 (2026-12-06) and on PolyKybd#68 (2026-12-11, 10 minutes)
+    a request got no reply, no check run and no review, while on qmk_firmware#502 it
+    replied within 90 s. Do not wait for it there; on PolyKybd, Greptile reviews every
+    push and CodeRabbit answers a request by hand. Its labels: `**issue:**` is
     blocking: verify it and fix what is real. `**suggestion:**` is optional under the PR rules: reply,
     resolve, and fix it only in a push you are making anyway. Some findings name
     a repo rule (`📏 Rule: explicit-utf8-encoding`). ⚠️ Its
