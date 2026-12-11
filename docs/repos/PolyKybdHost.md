@@ -355,6 +355,15 @@ Tests are unittest, not pytest; GUI tests need `xvfb-run -a`.
   fails at once and the client reports "Connection closed" (Windows test round,
   2026-12-02). `--setup` prints the `claude mcp add` command and the JSON entry with
   the absolute path (PolyKybdHost #1084; `docs/mcp-server-plan.md` → *Using it*).
+- ⚠️ **`hook_install.apply` writes an existing agent config in place, on purpose.**
+  `polyctl mcp install` and `polyctl agents hooks install` use it. A temporary file plus
+  `os.replace` drops the file's ACL entries and owner, and the new file can take a
+  default ACL from the folder, which can widen read access to a config with API keys
+  (CodeRabbit, #1128). So the text is encoded before the file is opened, the old text is
+  written back when the write fails, and `<file>.polykybd.bak` is written first and is
+  always 0600. A crash during the write is the one gap left; the backup covers it.
+  Reviewers propose the atomic replace again (J-Bot did on #1128): answer with this
+  trade-off, do not switch.
 - ⚠️ **A text-mode `open()` on a non-ASCII file we ship needs `encoding="utf-8"`.**
   Windows decodes with cp1252, and the lucky outcome is a crash; usually it is silent
   mojibake. Files the user owns keep the platform default. Re-run the AST sweep over the
