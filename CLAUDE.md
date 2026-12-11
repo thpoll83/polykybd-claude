@@ -116,7 +116,7 @@ Detail: [`docs/review-conventions.md`](docs/review-conventions.md) and the
   `/jbot` on the PR. A red `review` check is a J-Bot error (model, quota), not a finding.
   ⚠️ A green check is not proof of a review: with the Codex quota used up it can end
   green with 0 findings. Read the job log. ⚠️ An expired Codex login fails every
-  `/jbot` within seconds until the owner signs in again. Detail: `docs/review-conventions.md`.
+  `/jbot` within seconds until the owner replaces the `CODEX_AUTH_JSON` secret. Detail: `docs/review-conventions.md`.
 - Verify every AI reviewer finding against the code. Fix the true ones. Decline the
   false ones on the thread with the counter-evidence.
 - ⚠️ Name the check you ran, not a stronger one ("read the code" is not "ran the test").
