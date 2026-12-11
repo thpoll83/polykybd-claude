@@ -631,7 +631,9 @@ this query.
   Python, read the review comments for `github-advanced-security[bot]` before merging.
   host#719 merged on a green `CodeQL` and `Analyze Python`, and three findings arrived
   as review comments a minute later (fixed in #721, 2026-11-07). Detail:
-  `triage-pr-review`.
+  `triage-pr-review`. To read the findings of a red CodeQL check, use
+  `gh api repos/<o>/<r>/check-runs/<check_run_id>/annotations`: the code-scanning
+  alerts API answers 403 in a web session (#1128, 2026-12-11).
 - ⚠️ **Raise a new LIMIT with the maintainer before writing it into code or docs**
   (maintainer's rule, 2026-10-09): a cap, bound, ceiling or size. An unmeasured 48-icon (#240)
   cap per app cut Kate's F1, F2 and Find in Files, and two replacements guessed on the
