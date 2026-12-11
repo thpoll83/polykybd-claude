@@ -71,8 +71,9 @@ Each rule has its incident and full text in [`docs/web-session.md`](docs/web-ses
   unpushed. Check `git ls-remote origin refs/heads/<branch>`, then
   `git config --add remote.origin.fetch '+refs/heads/<branch>:refs/remotes/origin/<branch>'`
   (`--add`, and no `*` wildcard).
-- ⚠️ `merge_pull_request`'s `expectedHeadSha` must be the full 40 characters, copied from
-  `.head.sha`. A sha typed from memory gives `409 Head branch was modified`.
+- ⚠️ Merge with `gh api -X PUT repos/<o>/<r>/pulls/<n>/merge -f sha=<sha> -f merge_method=merge`
+  (the `merge_pull_request` MCP tool is retired). The sha must be the full 40 characters
+  of `.head.sha`. A sha typed from memory gives `409 Head branch was modified`.
 - `gh api` works for reads, including waiting for check runs and re-running a job.
   Chromium is installed headless (`/opt/pw-browsers/chromium`): look at rendered output.
 - Before the first commit in each repo: `git config user.email noreply@anthropic.com &&
@@ -114,7 +115,8 @@ Detail: [`docs/review-conventions.md`](docs/review-conventions.md) and the
 - J-Bot (Codex, Gemini as fallback) reviews on demand only, in all nine repos: comment
   `/jbot` on the PR. A red `review` check is a J-Bot error (model, quota), not a finding.
   ⚠️ A green check is not proof of a review: with the Codex quota used up it can end
-  green with 0 findings. Read the job log. Detail: `docs/review-conventions.md`.
+  green with 0 findings. Read the job log. ⚠️ An expired Codex login fails every
+  `/jbot` within seconds until the owner replaces the `CODEX_AUTH_JSON` secret. Detail: `docs/review-conventions.md`.
 - Verify every AI reviewer finding against the code. Fix the true ones. Decline the
   false ones on the thread with the counter-evidence.
 - ⚠️ Name the check you ran, not a stronger one ("read the code" is not "ran the test").

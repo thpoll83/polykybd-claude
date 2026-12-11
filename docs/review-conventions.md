@@ -242,6 +242,14 @@ and relative links were adjusted to suit a standalone file.
     `review` check is red until that time. Ask for one PR at a time. Comment once per PR with the job id, and merge
     when every other check, HIL included, is green and J-Bot reviewed the PR's code
     before the limit.
+    ⚠️ **An expired Codex login fails every run in about 5 s** (ctnd #199, 2026-12-04,
+    run 47350303291). The log says "Your access token could not be refreshed because
+    your refresh token was already used. Please log out and sign in again", the
+    `review` check is red with "0 finding(s)", and the Gemini fallback does not run
+    ("CODEX_API_KEY or OPENAI_API_KEY is not set"). A new `/jbot` fails the same way.
+    The workflow reads the login from the `CODEX_AUTH_JSON` secret on each run, so a
+    local `codex login` alone changes nothing. Tell the owner to sign in again and put
+    the new `~/.codex/auth.json` into that secret. Use the other reviewers until then.
     ⚠️ A /jbot run cancelled within seconds was cancelled by another comment's run
     (fixed by the concurrency suffix); start it again from the Actions tab
     (workflow_dispatch with the PR number).
