@@ -88,6 +88,60 @@ Four watchers reached their limit that session while their renders kept running,
 renders were picked up afterwards from `job.log`. When a watcher is stopped, check the
 job with `pgrep -af` and the log's modification time before concluding it died.
 
+⚠️ **A detached job does not keep the container alive.** On 2026-12-15 the container
+restarted three times while it held only `setsid nohup` renders and no tracked job; each
+restart killed them (uptime of a few minutes, no `blender` left, the outputs half done).
+A render chain run as a tracked background command, with a `send_later` check-in that
+restarts it if the container did reset, survived. Write such chains so they skip
+finished outputs (`[ -f out.png ] || render ...`) and a restart costs only the render in
+progress.
+
+## Editing a script while bash runs it
+
+⚠️ **bash reads a script as it runs, so editing the file mid-run changes or breaks the
+rest of that run.** On 2026-12-16 `render/promo_work/scripts/day_tiles.sh` was edited
+for a second machine while it rendered here; the running copy stopped with `line 42:
+unexpected EOF while looking for matching '"'` after 5 of its 7 renders, and the chain
+went on without them. A script that checks out a newer copy of itself (`git checkout`
+in its first step) has the same trap. Either leave a running script alone (copy it,
+edit the copy), or wrap the body so bash reads all of it first:
+
+```bash
+main() {
+  ...the whole script...
+}
+main "$@"
+exit
+```
+
+## Heavy renders on the user's own machine
+
+A render set that takes hours here can take minutes on the user's 32-core server, in the
+`polykybd-render` image (`render/docker/`). On 2026-12-16 the promo's 7 sharp views,
+15 close-ups and night layers took 30 minutes there against an estimated 3.5 hours here.
+No folder of that machine was shared with the session, so the user ran one script there
+(`render/promo_work/scripts/sharp78_server.sh`) and the results came back through git:
+
+- The script checks out the branch, builds the image if it is missing, runs the renders
+  as the user (`docker run --user "$(id -u):$(id -g)" -v "$PWD":/work`), and pushes the
+  outputs to an **orphan branch** as tar parts under GitHub's 100 MB file limit
+  (`tar ... | split -b 95m`). The session fetches it, `cat parts | tar x`, and compares
+  one output with a local render of the same file before using the set.
+- ⚠️ `tar` stores the file owner's user and group names; on a public repo that is the
+  user's login on their machine. Pass `--owner=0 --group=0 --numeric-owner`, and leave
+  logs out (`--exclude='*.log'`).
+- ⚠️ This session cannot delete a remote branch it did not push to (`git push --delete`
+  ends in "remote end hung up"); the user deletes it on github.com, Branches page.
+- When the machine's git is logged in as another GitHub account, the user pushes with
+  their own through gh for that one command, after `gh auth login -h github.com -p https
+  --web` (an account gh has no token for cannot be `gh auth switch`ed to):
+  `git -c credential.helper= -c credential.helper='!gh auth git-credential' push
+  https://github.com/<owner>/<repo>.git <branch>` (the explicit HTTPS URL keeps an SSH
+  `origin` from using the other account's key).
+- The script must not report success when a render failed: check every expected output
+  before printing the marker the publish step waits on (Greptile caught this on
+  PolyKybd#76).
+
 ## Reading a Linux package's files without installing it
 
 The Ubuntu archive is reachable through the proxy, so the files a package ships
