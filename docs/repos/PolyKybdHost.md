@@ -349,6 +349,10 @@ Test recipes, fixture traps and the deadlock post-mortem: [`docs/testing.md`](..
 the mock keyboard (`dev_mock_primary`): [`docs/mock-device.md`](../../../PolyKybdHost/docs/mock-device.md).
 Tests are unittest, not pytest; GUI tests need `xvfb-run -a`.
 
+- ⚠️ **Before you write a new test file, read `docs/testing.md` → *Six CodeQL Python
+  rules*.** Two of the three findings on #1156 (2026-12-16) were the
+  `import` plus `import from` rule that section already lists.
+
 - ⚠️ **Register the MCP server with the output of `polyctl mcp --setup`, never with a
   bare `polyctl mcp`.** An AI client starts the command outside the shell that activated
   the venv, so a `polyctl` that is only in the venv is not on its `PATH`: the start
