@@ -280,6 +280,11 @@ firmware `PolyKybd-fw-vX.Y.Z`, host `vX.Y.Z`, wincompose `PK-X.Y.Z`. The
 - ⚠️ **A docs PR ships the moment it merges; host and firmware ship on a release.** A
   docs page describing new behaviour waits for the release that contains it, or names
   the required version on the page.
+- ⚠️ **Read the version a merge got from its bump PR, not from the merge order.** Other
+  PRs merge in between, so the next bump after your merge can be someone else's. Each
+  bump PR body says `Automatic version bump for #<n>`: `gh api
+  repos/<o>/<r>/pulls/<bump>` → `.body`. On 2026-12-16 host #1159 got 1.31.6; 1.31.4
+  and 1.31.5 were the bumps for #1156 and #1157, merged minutes before.
 - ⚠️ **After a release, re-date the docs feature by feature.** In `polykybd-docs`, grep
   for "not published yet" and for every version number staged or superseded since the
   previous release. A version between two consecutive published releases never shipped
