@@ -184,6 +184,14 @@ and relative links were adjusted to suit a standalone file.
     state and easy to miss in a list of green rows: from that point every
     further push is unreviewed by it. On a long PR, expect to lose Sourcery
     partway and ask CodeRabbit by hand for the pushes that matter.
+  - ⚠️ **A PR with hundreds of changed files gets a partial review or none.** Host
+    #1159 (eleven overlay sets with their icon sources, 881 files, 2026-12-16):
+    Sourcery answered "too large to review" (it takes up to 300 changed files);
+    CodeRabbit posted a walkthrough with "details omitted to fit the comment limit"
+    and no findings; Revix reported the 44 overlay PNGs as missing, because they
+    came after the icon files, on page 9 of the PR's file list. Split such a batch
+    into PRs under 300 files where the work allows. Check a "file missing" finding
+    with `git diff --stat origin/main...HEAD -- <dir>` before acting on it.
   - **Revix (`revix-ai-review[bot]`) reviews PolyKybdHost on every push** and
     labels each inline finding. **Since 2026-11-13 it can also be asked by hand:**
     post `@revix-ai-review review` as a COMMENT (the maintainer turned on its
