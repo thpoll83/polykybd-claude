@@ -172,6 +172,13 @@ English that a non-native reader can follow (maintainer's rule, 2026-10-15).
 - ⚠️ Settle public wording with the maintainer before pushing it to several repos. Ask
   before a push, comment or text change across repos (maintainer's feedback, 2026-11-21).
 
+## Display artwork
+
+- ⚠️ Rasterize every display image for its target pixel grid: one stroke width in whole
+  pixels, edges on pixel boundaries, checked at 8x. A large render scaled down and
+  thresholded is never the shipped bitmap (maintainer's rule, 2026-12-17). Steps:
+  [`docs/display-artwork.md`](docs/display-artwork.md).
+
 ## Files kept byte-identical across repos
 
 Nothing in CI compares these copies. Change one, copy it to the others, and run
