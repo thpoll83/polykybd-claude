@@ -636,10 +636,15 @@ this query.
   review finishes, keep it uncommitted, `git stash push -u -m <why> -- <every file of
   the fix>` it (`-u` takes new files too) and pop it then (qmk#407, 2026-10-30). A
   stash holds only uncommitted changes: a fix already committed cannot wait this way.
-  It can wait inside the same turn: poll
-  `gh api "repos/<o>/<r>/commits/<old head sha>/check-runs?check_name=CodeRabbit" --jq '.check_runs[0].status'`
-  every 15 s until it reads `completed`, then push (host#1156, 2026-12-16: about
-  4 minutes, and the review of the old head was posted).
+  It can wait inside the same turn: poll every 15 s until CodeRabbit's "Review
+  finished" reply is posted, then push (host#1156, 2026-12-16: about 4 minutes). The
+  check run reading `completed` is not enough: it turns green before the review is
+  posted (*The CodeRabbit check turns green BEFORE its review is posted*, above). Wait
+  at most about 30 minutes, the same bound as a stalled Revix review. CodeRabbit
+  refuses by editing its summary comment to "Review limit reached" or by posting a
+  quota-refusal review object, and then sends no "Review finished" reply. On a
+  refusal, a skip or the 30 minutes passing, push the fix (pop and commit a stash
+  first), then ask the next reviewer in the review order.
 - ⚠️ **A green board is NOT evidence anyone reviewed your code.** A quota refusal is a
   review object carrying the head sha, and a clean CodeRabbit pass creates no review
   object at all. Check `get_reviews` and the summary comment's `📥 Commits` range.
