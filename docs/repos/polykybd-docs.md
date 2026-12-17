@@ -82,6 +82,8 @@ Set by the maintainer on 2026-12-17, after a readability review of the user page
   own version only when it needs a newer one than that line. Do not describe what older
   versions did or where a menu entry used to be. `software/cli.mdx` keeps versions in its
   **Needs** column, not in the description.
+  ⚠️ When you remove version notes from a page, add the page line in the same change.
+  docs#240 removed notes from eight pages without one, and review found all eight.
 - **Show the result first.** A user page opens with a picture or video of the keycaps,
   then one sentence on what the feature does, then the steps. Put the easiest path first.
   Failure cases, log lines and port numbers go in a *Troubleshooting* section at the end.
@@ -91,6 +93,9 @@ Set by the maintainer on 2026-12-17, after a readability review of the user page
 - **Split a page of more than about 2,000 words** into a short page for using the feature
   and a sub-page with the details, as `using/overlays/` and `using/ai-agents/` do. Add the
   moved headings to `public/js/legacy-anchors.js`.
+  Reference pages that readers search rather than read in order stay whole:
+  `software/settings.mdx`, `software/cli.mdx`, `using/overlays/supported-apps.mdx`,
+  `using/languages/language-list.mdx` and `reference/hid-protocol/*`.
 - **A table cell is one line.** Put the detail in a section below the table and link to it.
 - **The landing page shows what the keyboard does** (a feature tour with one image and one
   line each), not a copy of the sidebar.
