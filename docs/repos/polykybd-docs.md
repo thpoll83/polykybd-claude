@@ -72,6 +72,29 @@ habits below from all pages, so don't bring them back.
   every link in the same change. Moving a heading to another page also breaks outside
   links: add the old URL and the new URL to the map in `public/js/legacy-anchors.js`.
 
+## Page structure
+
+Set by the maintainer on 2026-12-17, after a readability review of the user pages
+(docs#240 and the PRs after it).
+
+- **One version line per page.** Name the firmware and host version the page describes
+  once, at the top (a `SupportedSince` badge or one sentence). A section or row names its
+  own version only when it needs a newer one than that line. Do not describe what older
+  versions did or where a menu entry used to be. `software/cli.mdx` keeps versions in its
+  **Needs** column, not in the description.
+- **Show the result first.** A user page opens with a picture or video of the keycaps,
+  then one sentence on what the feature does, then the steps. Put the easiest path first.
+  Failure cases, log lines and port numbers go in a *Troubleshooting* section at the end.
+- **A feature you can see gets a picture.** Every user page about something the keycaps
+  show has at least one image of it. A render is fine when no photo exists; check it
+  against the hardware when the drawing code changed.
+- **Split a page of more than about 2,000 words** into a short page for using the feature
+  and a sub-page with the details, as `using/overlays/` and `using/ai-agents/` do. Add the
+  moved headings to `public/js/legacy-anchors.js`.
+- **A table cell is one line.** Put the detail in a section below the table and link to it.
+- **The landing page shows what the keyboard does** (a feature tour with one image and one
+  line each), not a copy of the sidebar.
+
 ## Architecture
 
 - **Pages** are `src/content/docs/<section>/<page>.{md,mdx}`; the path is the URL.
