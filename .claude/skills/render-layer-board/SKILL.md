@@ -15,7 +15,7 @@ Legend sources, in this order:
 | Keys | Source |
 |---|---|
 | `QK_MIDI_*` / `MI_*` | the firmware's `midi_legend.c`, compiled and run (`PolyKybdHost/tools/midi_legend_dump.py`; needs a C compiler) |
-| letters, digits, punctuation | the language table (`lang_lut.xlsx`) for `--lang` |
+| letters, digits, punctuation | the language tables (`lang/lut/`) for `--lang` |
 | everything else | the two static-text switches: `keycode_helper.c`, then `poly_keymap.c` |
 
 Everything except MIDI goes through `lang_demo.build_frame`, so mod-taps, layer keys

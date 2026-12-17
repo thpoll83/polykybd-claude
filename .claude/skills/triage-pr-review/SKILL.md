@@ -462,7 +462,9 @@ you act on it — that is the standing check the CLAUDE.md rules still carry.
         as selected files did not have any reviewable changes"* — twice on qmk#268,
         where the diff was the cog-generated `lang_lut.c` plus `lang_lut.xlsx`, and
         the workbook is excluded by CodeRabbit's `!**/*.xlsx` path filter. No banner,
-        no quota, nothing wrong: just no review. On such a change the verification
+        no quota, nothing wrong: just no review. (The tables are YAML in `lang/lut/`
+        now, so the data diff is reviewable text, but a reviewer
+        still cannot judge pixel positions from it.) On such a change the verification
         has to be your own — assert the generated diff is confined to what you meant,
         and measure the rendered result.
   - **cppcheck has no quota, no star threshold and no file-count limit** — and
@@ -841,8 +843,8 @@ you act on it — that is the standing check the CLAUDE.md rules still carry.
     on a data change is every commit.** *"Review skipped as selected files did not
     have any reviewable changes"* — twice on qmk#268, where the diff was `lang_lut.c`
     (a cog-generated table) plus `lang_lut.xlsx`, and the workbook is excluded by
-    CodeRabbit's own `!**/*.xlsx` path filter. So a per-language data pass is
-    **structurally unreviewable** by it: no banner, no rate limit, nothing wrong —
+    CodeRabbit's own `!**/*.xlsx` path filter. So a per-language data pass was
+    **structurally unreviewable** by it (the tables are YAML in `lang/lut/` now): no banner, no rate limit, nothing wrong —
     just no review, ever. Plan the verification accordingly (assert the generated
     diff is confined to what you meant, and measure the rendered result) rather than
     expecting a reviewer to catch a wrong cell.

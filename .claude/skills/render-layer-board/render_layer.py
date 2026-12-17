@@ -69,7 +69,7 @@ def main() -> int:
     R = op.load_renderer(font_dir(pk))
     named = op.load_named_glyphs(os.path.join(pk, "lang", "named_glyphs.h"),
                                  fw_file(pk, "keys_com/keycode_helper.h"))
-    L = op.Lang(os.path.join(pk, "lang", "lang_lut.xlsx"), named)
+    L = op.Lang(os.path.join(pk, "lang"), named)
     static = {**ld.parse_to_static_text_map(fw_file(pk, "keys_com/poly_keymap.c")),
               **ld.parse_static_text_map(fw_file(pk, "keys_com/keycode_helper.c"))}
     # Expand the legend macros (MID_TWO_LINE(...) and friends) the way the export does,
