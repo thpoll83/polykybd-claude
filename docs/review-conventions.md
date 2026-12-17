@@ -539,10 +539,12 @@ head got a full result.
 - A push may cancel a run whose result no longer matters, for example a run on code
   that a pending fix already replaces.
 - Push the review fixes of one round together, not one push per finding.
-- A merge conflict blocks the merge but not CI. Merge the base branch once, when the
-  PR is otherwise ready, not after every base commit. On PolyKybdHost a PR that
-  changes `__protocol__` conflicts with every automatic version increase on `main`,
-  because `__patch__` is on the line above.
+- ⚠️ A merge conflict also stops CI: GitHub starts no `pull_request` workflow for a PR
+  that conflicts with its base, so a head with a conflict gets no unit suites at all
+  (CodeRabbit on polykybd-claude#87). Merge the base branch only when it conflicts,
+  not after every base commit, and put the merge in the same push as the next batch
+  of fixes. On PolyKybdHost a PR that changes `__protocol__` conflicts with every
+  automatic version increase on `main`, because `__patch__` is on the line above.
 
 ## A correction's claim is wider than its behaviour
 
