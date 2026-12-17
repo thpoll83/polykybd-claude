@@ -126,6 +126,9 @@ Detail: [`docs/review-conventions.md`](docs/review-conventions.md) and the
 - ⚠️ CodeRabbit auto-review is off. Post `@coderabbitai review` as a comment. A push
   cancels its running review, so push fixes once per turn; hold a fix with
   `git stash push -u` until the review finishes.
+- ⚠️ A push also cancels the PR's running CI. Do not push while a run whose result is
+  still needed is running (maintainer's rule, 2026-12-17): hold the commit and merge the
+  base once, at the end. Detail: `docs/review-conventions.md` → *A push cancels CI*.
 - Revix can also be asked by hand (on-demand review, on since 2026-11-13): post
   `@revix-ai-review review` as a comment, for example on a push it skipped. Each
   request uses the organization's few free reviews a day (reset 00:00 UTC).

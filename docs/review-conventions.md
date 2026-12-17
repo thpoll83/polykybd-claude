@@ -523,6 +523,27 @@ and relative links were adjusted to suit a standalone file.
   Sourcery marked the thread addressed and approved the PR.
 
 
+## A push cancels CI
+
+Maintainer's rule, 2026-12-17. Each push to a PR branch starts a new CI run and
+cancels the run in progress on the previous head. On PolyKybdHost#1181 four pushes in
+two hours (review fixes, then three merges of `main` made only to clear a
+`_version.py` conflict) cancelled the macOS and Ubuntu unit suites each time, so no
+head got a full result.
+
+- Before a push, check the running runs on the PR head
+  (`gh api "repos/<o>/<r>/actions/runs?head_sha=<sha>"`). Do not push while a run
+  whose result is still needed is running: the first full run on new code, a HIL run,
+  the macOS job (it can wait a long time for a runner), or a run that shows whether a
+  fix works. Hold the commit locally and push when the run has finished.
+- A push may cancel a run whose result no longer matters, for example a run on code
+  that a pending fix already replaces.
+- Push the review fixes of one round together, not one push per finding.
+- A merge conflict blocks the merge but not CI. Merge the base branch once, when the
+  PR is otherwise ready, not after every base commit. On PolyKybdHost a PR that
+  changes `__protocol__` conflicts with every automatic version increase on `main`,
+  because `__patch__` is on the line above.
+
 ## A correction's claim is wider than its behaviour
 
 Added 2026-11-08 from the release-gate session. The CLAUDE.md bullet is *Verify your
