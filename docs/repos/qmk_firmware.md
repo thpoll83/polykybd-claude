@@ -84,7 +84,10 @@ red rig check; `debug-firmware-on-rig` runs a one-off probe.
   Eden, the 450-frame split-link soak, and the reboot power cycle (the only check that
   user state survives power loss). Ask for `TIER_EXTENDED` on anything touching EEPROM,
   the split link, idle/animation paths, or a release: the `hil-extended` label,
-  `[hil-extended]` in a commit, or a dispatch.
+  `[hil-extended]` in a commit, or a dispatch. ⚠️ On a PR only the label works: the
+  commit marker is read from `head_commit`, which exists on push events only
+  (`qmk-test.yml`). A PR whose head commit had the marker ran the default tier
+  (qmk#522, 2026-12-17). Adding the label starts its own run.
 - ⚠️ **A green HIL run can cover none of your change.** Grep the job log for your test's
   own name and read the `SKIP` lines. #298 merged on a green extended run that skipped
   all four doom tests.
