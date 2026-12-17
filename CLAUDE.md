@@ -150,6 +150,10 @@ Detail: [`docs/review-conventions.md`](docs/review-conventions.md) and the
 Write docs pages, rules files, skills, PR bodies and review replies in plain, technical
 English that a non-native reader can follow (maintainer's rule, 2026-10-15).
 
+- Give times to the maintainer in Vienna time (Europe/Vienna, CET/CEST), for example
+  "done at about 12:50 Vienna time". GitHub, the rig and `date` in the container report
+  UTC: convert with `TZ=Europe/Vienna date` (maintainer's rule, 2026-12-17).
+
 - **No idioms, metaphors or insider slang.** Write the plain verb: load-bearing →
   required; lands → is written to; wins → takes priority; lives in → is in; carries →
   has; in lockstep → together; escape hatch, gotcha, knobs, ground truth, hard-won,
