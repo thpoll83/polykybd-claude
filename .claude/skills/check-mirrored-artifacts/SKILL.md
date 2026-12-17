@@ -80,7 +80,7 @@ the output still match what is committed":
 | `fontpack.manifest.json` | same | covered by `--check` |
 | host `polyhost/res/layer_names.yaml` | its export script | ⚠️ **fallback only** since the rot — the keyboard states its own names over HID cmd 35 |
 | host preview data | `scripts/export_preview_data.py` | `python3 tools/preview_doctor.py` |
-| `lang_lut.c` and the cog blocks | `cog -r` over `lang_lut.xlsx` | re-run cog; the diff must be empty |
+| `lang_lut.c` and the cog blocks | `cog -r` over `lang/lut/` (`dev/scripts/run_cog.sh`) | re-run cog; the diff must be empty |
 
 **Run the generator, don't trust the artifact.** ⚠️ And when a generator needs an input
 path, confirm the path still **resolves** — that is the failure mode, and it produces no
