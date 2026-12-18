@@ -110,14 +110,19 @@ Set by the maintainer on 2026-12-17, after a readability review of the user page
   own: find a common heading and put the text under it (`using/first-run`, docs#255,
   docs#258). Keep a short section that has a list, table, code block, picture or video,
   parallel options, and the navigation sections (Contact, Related pages, See also).
-- **A modifier key is a `<kbd>`** (maintainer's rule, 2026-12-18, docs#259): `<kbd>Ctrl</kbd>`,
-  `<kbd>Shift</kbd>`, `<kbd>Alt</kbd>`, `<kbd>AltGr</kbd>`, `<kbd>GUI</kbd>`, `<kbd>Win</kbd>`,
-  `<kbd>Super</kbd>` and the macOS `<kbd>Control</kbd>`, `<kbd>Option</kbd>`,
-  `<kbd>Command</kbd>`, `<kbd>Cmd</kbd>`. `src/styles/custom.css` draws it as a rounded frame on a gray
-  background. In a shortcut only the modifiers get the frame: `<kbd>Ctrl</kbd>+C`. Not in
-  code, headings or attributes, and not for the same word in another meaning (the tray GUI,
-  the `Win` unicode mode). The keycap legends of the modifiers are in
+- **A key is a `<kbd>`** (maintainer's rule, 2026-12-18, docs#259, docs#260): the modifiers
+  (`<kbd>Ctrl</kbd>`, `<kbd>Shift</kbd>`, `<kbd>Alt</kbd>`, `<kbd>AltGr</kbd>`, `<kbd>GUI</kbd>`,
+  `<kbd>Win</kbd>`, `<kbd>Super</kbd>`, macOS `<kbd>Control</kbd>`, `<kbd>Option</kbd>`,
+  `<kbd>Command</kbd>`, `<kbd>Cmd</kbd>`), every key of a shortcut (`<kbd>Ctrl</kbd>+<kbd>C</kbd>`,
+  never `` `Ctrl+C` ``), and named keys where the text means the key (`<kbd>Intl</kbd>`,
+  `<kbd>Fn</kbd>`, `<kbd>Esc</kbd>`, `<kbd>Caps Lock</kbd>`, `<kbd>F5</kbd>`). No bold around a
+  `<kbd>`. `src/styles/custom.css` draws it as a rounded frame on a gray background. Not in
+  code, headings or attributes (`alt` text), and not for the same word in another meaning: a
+  layer name (the Fn layer), the tray GUI, the `Win` unicode mode, a menu choice, the
+  accelerator format a developer types. The modifier keycap legends are in
   `public/img/modifiers/`, rendered by `scripts/gen_modifier_icons.py`.
+- **No GNOME or KDE logo on the site** (maintainer's rule, 2026-12-18): for the Linux
+  <kbd>GUI</kbd> keycap, show the penguin.
 - **A table cell is one line.** Put the detail in a section below the table and link to it.
 - **The landing page shows what the keyboard does** (a feature tour with one image and one
   line each), not a copy of the sidebar.
