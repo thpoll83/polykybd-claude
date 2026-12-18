@@ -191,9 +191,12 @@ in the GitHub UI. On 2026-12-17 all of them, and the new alert 13, were still `o
 with `dismissed_at` null. List the states first:
 
 ```bash
-gh api "repos/<owner>/<repo>/dependabot/alerts?state=open,dismissed,fixed,auto_dismissed&per_page=50" \
+gh api "repos/<owner>/<repo>/dependabot/alerts?state=open,dismissed,fixed,auto_dismissed&per_page=100&page=1" \
   --jq '.[]|[.number,.state,.dismissed_at,.dependency.package.name]|@tsv'
 ```
+
+A page holds at most 100 alerts. When it returns 100, ask for `page=2` and so on.
+`--paginate` can stop after the first page without an error.
 
 This session cannot dismiss an alert; the maintainer does it in the UI. Write "dismissal
 pending" in the tracker, and change it to "dismissed" only after the API shows the

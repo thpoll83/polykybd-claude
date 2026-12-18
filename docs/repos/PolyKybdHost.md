@@ -353,9 +353,10 @@ Tests are unittest, not pytest; GUI tests need `xvfb-run -a`.
   rules*.** Two of the three findings on #1156 (2026-12-16) were the
   `import` plus `import from` rule that section already lists.
 
-- ⚠️ **A red "Host tests" run whose macOS job was cancelled with 0 steps is GitHub
-  runner capacity, not a test failure.** GitHub gives up after about 15 minutes, and the
-  job log returns 404 (`BlobNotFound`). Read the reason from the annotations:
+- ⚠️ **A macOS job in "Host tests" that was cancelled with 0 steps is GitHub runner
+  capacity, not a test failure.** It turns the run red. Read the other jobs before you
+  call the whole run capacity: they can still have real failures. GitHub gives up on the
+  macOS job after about 15 minutes, and its log returns 404 (`BlobNotFound`). Read the reason from the annotations:
   `gh api repos/thpoll83/PolyKybdHost/check-runs/<job-id>/annotations` shows "The job was
   not acquired by Runner of type hosted even after multiple attempts". Re-run the job
   when you need its result. On 2026-12-17 this made three runs red, including `main`

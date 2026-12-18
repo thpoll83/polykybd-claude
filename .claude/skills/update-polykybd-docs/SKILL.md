@@ -79,7 +79,8 @@ and it is what a reader on a slow connection gets.
 **A Settings dialog or tray-menu screenshot** comes from the host's
 `tools/render_tray_menu.py`: `xvfb-run -a .venv/bin/python tools/render_tray_menu.py
 --out-dir <dir>` writes `settings-keyboard.png` and the tray menus, in the light theme
-that the site uses (`--theme dark` for the other one). Run it from a host checkout of
+that the site uses (`--theme dark` for the other one). `--theme` and the key-lighting read
+of the fake keyboard are in the tool since PolyKybdHost#1193. Run it from a host checkout of
 `main`, and check that every row it shows is in the release the page describes.
 
 **For anything the keyboard draws, GENERATE the image from a renderer that shares
