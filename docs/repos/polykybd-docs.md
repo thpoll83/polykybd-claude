@@ -113,7 +113,7 @@ Set by the maintainer on 2026-12-17, after a readability review of the user page
 - **A modifier key is a `<kbd>`** (maintainer's rule, 2026-12-18, docs#259): `<kbd>Ctrl</kbd>`,
   `<kbd>Shift</kbd>`, `<kbd>Alt</kbd>`, `<kbd>AltGr</kbd>`, `<kbd>GUI</kbd>`, `<kbd>Win</kbd>`,
   `<kbd>Super</kbd>` and the macOS `<kbd>Control</kbd>`, `<kbd>Option</kbd>`,
-  `<kbd>Command</kbd>`, `<kbd>Cmd</kbd>`. `custom.css` draws it as a rounded frame on a gray
+  `<kbd>Command</kbd>`, `<kbd>Cmd</kbd>`. `src/styles/custom.css` draws it as a rounded frame on a gray
   background. In a shortcut only the modifiers get the frame: `<kbd>Ctrl</kbd>+C`. Not in
   code, headings or attributes, and not for the same word in another meaning (the tray GUI,
   the `Win` unicode mode). The keycap legends of the modifiers are in
