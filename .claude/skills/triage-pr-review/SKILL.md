@@ -457,13 +457,15 @@ you act on it — that is the standing check the CLAUDE.md rules still carry.
         object that means everything. Read the summary comment's BODY — its
         `📥 Commits` range and whether it says *skipped* / *no actionable comments*
         — alongside `get_reviews`. Full write-up in `PolyKybdHost/CLAUDE.md`.
-      - ⚠️ **A commit whose only reviewable file is GENERATED is skipped outright,
-        so a per-language DATA pass is structurally unreviewable.** *"Review skipped
-        as selected files did not have any reviewable changes"* — twice on qmk#268,
-        where the diff was the cog-generated `lang_lut.c` plus `lang_lut.xlsx`, and
-        the workbook is excluded by CodeRabbit's `!**/*.xlsx` path filter. No banner,
-        no quota, nothing wrong: just no review. On such a change the verification
-        has to be your own — assert the generated diff is confined to what you meant,
+      - ⚠️ **A commit whose only reviewable file was GENERATED was skipped outright,
+        so a per-language DATA pass in the workbook era got no review.** *"Review
+        skipped as selected files did not have any reviewable changes"* — twice on
+        qmk#268, where the diff was the cog-generated `lang_lut.c` plus
+        `lang_lut.xlsx`, and the workbook is excluded by CodeRabbit's `!**/*.xlsx`
+        path filter. The tables are YAML in `lang/lut/` now, so a data diff is
+        reviewable text: a missing review of it is not expected, check why. A
+        reviewer still cannot judge pixel positions from it, so the verification
+        stays your own: assert the generated diff is confined to what you meant,
         and measure the rendered result.
   - **cppcheck has no quota, no star threshold and no file-count limit** — and
     is not an LLM, so it doesn't share the others' blind spots. That is why it
@@ -837,15 +839,15 @@ you act on it — that is the standing check the CLAUDE.md rules still carry.
     everything — so **neither signal decides it alone**: read the summary comment's
     own body (its `📥 Commits` range, and whether it says *skipped* or *no actionable
     comments*) alongside `get_reviews`.
-  - ⚠️ **A commit whose only reviewable file is GENERATED is skipped outright, which
-    on a data change is every commit.** *"Review skipped as selected files did not
-    have any reviewable changes"* — twice on qmk#268, where the diff was `lang_lut.c`
-    (a cog-generated table) plus `lang_lut.xlsx`, and the workbook is excluded by
-    CodeRabbit's own `!**/*.xlsx` path filter. So a per-language data pass is
-    **structurally unreviewable** by it: no banner, no rate limit, nothing wrong —
-    just no review, ever. Plan the verification accordingly (assert the generated
-    diff is confined to what you meant, and measure the rendered result) rather than
-    expecting a reviewer to catch a wrong cell.
+  - ⚠️ **A commit whose only reviewable file was GENERATED was skipped outright.**
+    *"Review skipped as selected files did not have any reviewable changes"* — twice
+    on qmk#268, where the diff was `lang_lut.c` (a cog-generated table) plus
+    `lang_lut.xlsx`, and the workbook is excluded by CodeRabbit's own `!**/*.xlsx`
+    path filter. That made a per-language data pass unreviewable while the tables
+    were a workbook. They are YAML in `lang/lut/` now, so the data diff is text and a
+    skipped review of it needs a reason. Still plan your own verification (assert
+    the generated diff is confined to what you meant, and measure the rendered
+    result): a reviewer cannot judge a pixel position from a cell.
   - ⚠️ **This entry has now been wrong THREE times, and every correction came
     from the API rather than from thinking harder.** The first draft claimed
     Greptile had reviewed all six PRs — it was 2. The second claimed it emits "no

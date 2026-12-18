@@ -102,6 +102,15 @@ control-socket method.
   not move on a retitle, so a mapping entry matching on a title or a URL still runs the
   query on every tick. [`docs/architecture.md`](../../../PolyKybdHost/docs/architecture.md).
 
+- ⚠️ **Every import of `pywinctl` or `ewmhlib` follows
+  `xlib_randr_errors.install()`** (`polyhost/util/`, PolyKybdHost#1192). python-xlib
+  0.33 registers its RandR errors at the core codes 1 and 2 as plain `Exception`s, so
+  an ordinary `BadValue` raises `AttributeError` mid-read and every later request on
+  that X connection spins. On 2026-12-17 a forwarder's Qt main thread spun in
+  `ReplyRequest.reply()` for 16 hours and the tray ignored every click. `ewmhlib`
+  opens its connection at import, so the call must come first.
+  `tests/util/xlib_randr_errors_test.py` fails on an import without it.
+
 ## Threading (HID worker)
 
 The Qt main thread does no device I/O after startup. `HidWorker` owns the device and runs
@@ -149,6 +158,14 @@ brightness 10 min). [`docs/hid-worker-refactor.md`](../../../PolyKybdHost/docs/h
   thousands of native calls (comtypes, pywin32, D-Bus) does. History and log lines:
   [`docs/generic-icons-plan.md`](../../../PolyKybdHost/docs/generic-icons-plan.md) → *A browser walked again
   on every tab switch*.
+- ⚠️ **The Linux AT-SPI walk runs in the same helper process, and the host never calls
+  `Atspi.init()`** (PolyKybdHost#1179). On a harvest thread a native fault in libatspi
+  ended a forwarder with no log line (XFCE, 2026-12-17: segfault in `get_name()` while
+  reading xfce4-appfinder). libatspi is not thread-safe, and its D-Bus connection is
+  on the default GLib context, which Qt's event loop runs on the main thread. The host
+  asks only `atspi.host_side_reason()` (PyGObject and the typelib); the helper checks
+  the bus before each read. A crash there logs `Shortcut harvest helper exited
+  (code -11)` with the dump, and the forwarder retries after a backoff.
 
 ## Protocol and the connect gate
 
@@ -349,9 +366,24 @@ Test recipes, fixture traps and the deadlock post-mortem: [`docs/testing.md`](..
 the mock keyboard (`dev_mock_primary`): [`docs/mock-device.md`](../../../PolyKybdHost/docs/mock-device.md).
 Tests are unittest, not pytest; GUI tests need `xvfb-run -a`.
 
+- **A real AT-SPI walk runs in the container** (2026-12-17): `apt-get install -y
+  at-spi2-core mousepad`, then under `xvfb-run -a dbus-run-session -- bash script.sh`
+  start `/usr/libexec/at-spi-bus-launcher --launch-immediately &` and `mousepad &`,
+  and run the code with `PYTHONPATH=. /usr/bin/python3.12`: the system PyGObject is
+  built for 3.12, which the venv's newer Python cannot load. mousepad gave 32
+  shortcuts from 322 nodes. Use it before trusting a mocked AT-SPI change.
 - ⚠️ **Before you write a new test file, read `docs/testing.md` → *Six CodeQL Python
   rules*.** Two of the three findings on #1156 (2026-12-16) were the
   `import` plus `import from` rule that section already lists.
+
+- ⚠️ **A macOS job in "Host tests" that was cancelled with 0 steps is GitHub runner
+  capacity, not a test failure.** It turns the run red. Read the other jobs before you
+  call the whole run capacity: they can still have real failures. GitHub gives up on the
+  macOS job after about 15 minutes, and its log returns 404 (`BlobNotFound`). Read the reason from the annotations:
+  `gh api repos/thpoll83/PolyKybdHost/check-runs/<job-id>/annotations` shows "The job was
+  not acquired by Runner of type hosted even after multiple attempts". Re-run the job
+  when you need its result. On 2026-12-17 this made three runs red, including `main`
+  after a merge (run 50153131992), while Ubuntu and Windows passed.
 
 - ⚠️ **Register the MCP server with the output of `polyctl mcp --setup`, never with a
   bare `polyctl mcp`.** An AI client starts the command outside the shell that activated

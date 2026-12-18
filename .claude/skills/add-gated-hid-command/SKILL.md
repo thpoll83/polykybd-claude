@@ -39,6 +39,18 @@ split-sync bit and two more repair passes, and was rejected for that. Before usi
   that is wrong.
 - Check that the encoded value still fits the width the field is packed at.
 - Pin both in unit tests at the range boundaries (599, 600, 1199, 1200 for v25).
+- ⚠️ **Make the reply say which request it answers.** When a new setting shares a
+  command with an old one, both replies have the same prefix, ACK and shape, so a
+  late reply to one request reads as the answer to the other. v44 put the display
+  turn-off in cmd 40 beside the idle timeout, and a late idle-timeout reply was
+  accepted as the turn-off (CodeRabbit on PolyKybdHost#1181). The fix: every cmd 40
+  reply echoes the request byte in `data[6]` (older firmware leaves 0), and each
+  host getter accepts only its own byte there.
+- ⚠️ **A value that changes what the displays show must check who owns them.**
+  v44's cmd 15 value 2 (turn the displays off now) is NACKed while an ACCEPT/REJECT
+  prompt is up, whose keys still answer while dark, and during a real DOOM game,
+  whose next tick lights the board again (CodeRabbit on qmk#522). The host treats
+  that NACK as an answer, not a failure to retry.
 
 ⚠️ **Open vs closed ranges are a real design decision, not a default.** An unknown
 `GlyphScript` index is accepted and degrades to the normal legend, which is what
