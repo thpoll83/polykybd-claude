@@ -106,6 +106,8 @@ Set by the maintainer on 2026-12-17, after a readability review of the user page
   caution label reads "Keep in mind" (`src/content/i18n/en.json`).
 - **split42 is a development variant.** Give it no box. Only `firmware/variants.mdx`
   describes it.
+- **No heading for a sentence.** A section of one or two sentences gets no heading of its
+  own: find a common heading and put the text under it (`using/first-run`, docs#255).
 - **A table cell is one line.** Put the detail in a section below the table and link to it.
 - **The landing page shows what the keyboard does** (a feature tour with one image and one
   line each), not a copy of the sidebar.
