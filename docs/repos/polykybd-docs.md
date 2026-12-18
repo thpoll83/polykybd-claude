@@ -99,6 +99,12 @@ Set by the maintainer on 2026-12-17, after a readability review of the user page
 - **One box at a time.** Never put two `<Aside>` boxes directly under each other. Merge
   them into one box with the stronger type (caution over note over tip). A second title
   becomes a bold lead-in.
+- **Caution only for a real risk**: data loss, a reset, damaged parts, a security exposure,
+  keys that stop reaching the computer. A limit, a setup step or a hint is a note. A version
+  requirement is never a box: write it as a sentence, or leave it to the page line. The
+  caution label reads "Keep in mind" (`src/content/i18n/en.json`).
+- **split42 is a development variant.** Give it no box. Only `firmware/variants.mdx`
+  describes it.
 - **A table cell is one line.** Put the detail in a section below the table and link to it.
 - **The landing page shows what the keyboard does** (a feature tour with one image and one
   line each), not a copy of the sidebar.
