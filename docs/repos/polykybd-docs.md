@@ -96,6 +96,9 @@ Set by the maintainer on 2026-12-17, after a readability review of the user page
   Reference pages that readers search rather than read in order stay whole:
   `software/settings.mdx`, `software/cli.mdx`, `using/overlays/supported-apps.mdx`,
   `using/languages/language-list.mdx` and `reference/hid-protocol/*`.
+- **One box at a time.** Never put two `<Aside>` boxes directly under each other. Merge
+  them into one box with the stronger type (caution over note over tip). A second title
+  becomes a bold lead-in.
 - **A table cell is one line.** Put the detail in a section below the table and link to it.
 - **The landing page shows what the keyboard does** (a feature tour with one image and one
   line each), not a copy of the sidebar.
