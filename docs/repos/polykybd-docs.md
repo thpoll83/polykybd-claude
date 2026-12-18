@@ -96,7 +96,8 @@ Set by the maintainer on 2026-12-17, after a readability review of the user page
   Reference pages that readers search rather than read in order stay whole:
   `software/settings.mdx`, `software/cli.mdx`, `using/overlays/supported-apps.mdx`,
   `using/languages/language-list.mdx` and `reference/hid-protocol/*`.
-- **One box at a time.** Never put two `<Aside>` boxes directly under each other. Merge
+- **One box at a time.** Never put two `<Aside>` boxes directly under each other, or with only
+  one short paragraph between them (move the paragraph above or into the box). Merge
   them into one box with the stronger type (caution over note over tip). A second title
   becomes a bold lead-in.
 - **Caution only for a real risk**: data loss, a reset, damaged parts, a security exposure,
