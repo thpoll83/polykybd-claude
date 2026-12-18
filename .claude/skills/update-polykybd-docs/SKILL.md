@@ -76,6 +76,12 @@ The stills go through Astro's image pipeline (hence the relative path from the p
 the gifs are served as-is. Write a real descriptive `alt` — the existing pages do,
 and it is what a reader on a slow connection gets.
 
+**A Settings dialog or tray-menu screenshot** comes from the host's
+`tools/render_tray_menu.py`: `xvfb-run -a .venv/bin/python tools/render_tray_menu.py
+--out-dir <dir>` writes `settings-keyboard.png` and the tray menus, in the light theme
+that the site uses (`--theme dark` for the other one). Run it from a host checkout of
+`main`, and check that every row it shows is in the release the page describes.
+
 **For anything the keyboard draws, GENERATE the image from a renderer that shares
 the firmware's own inputs rather than mocking it up or cropping a photo.** The
 keycap previews on the mod-tap page come from
