@@ -27,7 +27,8 @@ version had a 1 px M next to a 2 px C, and the O's bottom gap closed.
 4. **Put every edge on a pixel boundary.** Round each part's position and width to whole
    pixels, then distribute the rounding error over the gaps, not over the strokes.
 5. **Draw the pixels explicitly**: as rows of `#` and `.` in a script, or as a shape
-   computed per row (for diagonals, one span of the stroke width per row). Round
+   computed per row. For a diagonal, fill every pixel the stroke crosses: on a shallow
+   diagonal that is more than the stroke width in a row, or the rows do not touch. Round
    corners by removing corner pixels, never by making a stroke thinner.
 6. **Keep the shape.** Grid-fitting moves edges by less than one pixel. It does not
    change letterforms or proportions. This matters for logos: a trademark owner reads a
@@ -40,6 +41,9 @@ version had a 1 px M next to a 2 px C, and the O's bottom gap closed.
      yOff = (40 - h) / 2 - 23).
 8. **Keep the pixel drawing as the source.** The block comment above a `gfx_icons.h`
    glyph holds the `#`/`.` art. Decode the bytes back and compare them with that art.
+   A glyph that a generator writes, such as the MIDI block from
+   `dev/tools/midi_glyphs.py`, has the generator as its source: change the generator,
+   never the header.
 
 A large render with a threshold is still useful as a reference for step 2, and as a
 first draft to correct by hand. It is never the shipped bitmap.
