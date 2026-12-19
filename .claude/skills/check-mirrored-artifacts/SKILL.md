@@ -42,6 +42,7 @@ and is evidence the discipline is working rather than that the check is unnecess
 | `fontpack_render_settings.json` | qmk `fonts/generated/`, host `polyhost/res/fontpack/` | the font-pack **edit** dialog pre-fills the wrong render options |
 | `lang_flags.json` | same two | the editor cannot rebuild a flag glyph correctly |
 | `keycodes.h` | qmk `quantum/`, host `polyhost/res/` | the layout editor shows wrong keycode names, files new ones under the wrong tab, and offers values the firmware moved |
+| `lang_sets.json` (append-only) | qmk `keyboards/polykybd/lang/`, host `polyhost/res/` | a host uses a wrong list for a language set it thinks it knows, and shows the wrong language names |
 | `publish_release.py` | qmk + host + wincompose `scripts/` | a release gate present in one copy and absent in another, which is how wincompose shipped two mislabelled releases |
 | `publish-release.yml` | qmk + host `.github/workflows/` | the Flasher app's Publish runs different steps per repo |
 | `jbot-review.yml` | `.github/workflows/` of every checked-out repo that has it | J-Bot runs different steps or a different action version per repo |
