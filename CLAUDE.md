@@ -194,6 +194,7 @@ Nothing in CI compares these copies. Change one, copy it to the others, and run
 | `publish-release.yml` | qmk, host `.github/workflows/` | the Flasher app's Publish runs different steps per repo |
 | `noto-fonts.yaml`, `fontpack_render_settings.json`, `lang_flags.json` | qmk (canonical) → host | the host's font dialogs pre-fill wrong values |
 | `quantum/keycodes.h` | qmk → host `polyhost/res/` | the layout editor shows wrong keycode names |
+| `lang_sets.json` (append-only) | qmk `keyboards/polykybd/lang/` → host `polyhost/res/` | the host shows the wrong language names for a set it thinks it knows |
 
 ⚠️ A generated file whose generator input no longer exists fails silently. Re-run the
 generator (`--check` where one exists).

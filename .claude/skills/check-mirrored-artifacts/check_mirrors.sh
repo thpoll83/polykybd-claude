@@ -55,6 +55,9 @@ check "fontpack_render_settings.json" \
 check "lang_flags.json" \
       "$QMK" keyboards/polykybd/fonts/generated/lang_flags.json \
       "$HOST" polyhost/res/fontpack/lang_flags.json
+check "lang_sets.json" \
+      "$QMK" keyboards/polykybd/lang/lang_sets.json \
+      "$HOST" polyhost/res/lang_sets.json
 
 echo "--- QMK keycode table (qmk -> host layout editor) ---"
 check "keycodes.h" \
