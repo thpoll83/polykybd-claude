@@ -256,7 +256,9 @@ not the rig: a self-hosted HIL job that cannot start stays `queued` instead
   For a release, stage the notes and hand the user `python scripts/publish_release.py`.
   To change a published release's text, hand the user a `gh release edit <tag> -R
   <owner>/<repo> --notes-file <file>` command (`PATCH .../releases/<id>` returns 403
-  "Creating, editing, or deleting releases is not permitted", 2026-12-21).
+  "Creating, editing, or deleting releases is not permitted", 2026-12-21). Hand it over
+  only after every re-run of `release.yml` has finished: a re-run applies the staged
+  `<TAG>.md` again and replaces the edited text. Read the published body afterwards.
   Don't create scratch branches you cannot clean up, unless the user agrees first and
   you give them the branch name to delete (the review-only draft in `triage-pr-review`).
 - ⚠️ **The clone is SHALLOW, and `git merge-base` then returns an EMPTY STRING, not an

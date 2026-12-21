@@ -378,8 +378,9 @@ the repo's initial commit instead, which costs nothing and leaves the content id
    `gh api -X POST repos/thpoll83/qmk_firmware/actions/runs/<release run>/rerun-failed-jobs`.
    No dispatch is needed, and the user does not publish again.
    ```bash
-   gh api "repos/thpoll83/qmk_firmware/actions/runs?event=push&branch=PolyKybd&per_page=5" \
-     --jq '.workflow_runs[]|select(.name=="Build and HIL Test")|.head_sha[0:8]+" "+.status+" "+(.conclusion//"-")'
+   # <merge sha>: the full 40-character sha of the merge commit (not the bump commit)
+   gh api "repos/thpoll83/qmk_firmware/actions/runs?head_sha=<merge sha>" \
+     --jq '.workflow_runs[]|select(.name=="Build and HIL Test")|.status+" "+(.conclusion//"-")+" "+.html_url'
    ```
 4. **Hand the user the single publish command** (you can't publish yourself). Each repo
    ships **`scripts/publish_release.py`** — one OS-independent command (stdlib-only, works
