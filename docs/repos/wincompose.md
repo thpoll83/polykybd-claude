@@ -1,7 +1,6 @@
 # Rules for wincompose (PolyKybd fork of WinCompose)
 
-Moved verbatim from `wincompose/CLAUDE.md` on 2026-11-12. That file is now a pointer to
-this one. Paths in backticks are relative to the `wincompose` checkout
+Paths in backticks are relative to the `wincompose` checkout
 (`/home/user/wincompose`). Links are relative to this file.
 
 A compose-key tray app for Windows. PolyKybdHost prefers `InputMethod.WinCompose` over
@@ -35,10 +34,10 @@ be pushed. Default branch `main`.
 - ⚠️ **An XML comment cannot contain `--`**, and the C# here uses `--` as a dash. A XAML
   comment in that style fails with `MC3000`. Check before pushing:
   `python3 -c "import xml.dom.minidom,io,sys; xml.dom.minidom.parseString(io.open(sys.argv[1],encoding='utf-8-sig').read().encode())" <file>.xaml`
-- **Expect no bot review here.** CodeRabbit must be asked by hand (and posts a green
-  "Review skipped" status otherwise); Greptile and Sourcery are out of credit, and
-  Sourcery still posts a convincing Reviewer's Guide with zero findings and wrong paths.
-  Say in the PR body that a green board means it compiles.
+- **Ask for reviews by hand: `@coderabbitai review` and `/jbot`.** Without the request
+  CodeRabbit posts a green "Review skipped" status. Sourcery is out of credit here and
+  still posts a convincing Reviewer's Guide with zero findings and wrong paths. Say in
+  the PR body that a green board means it compiles.
 
 ## Rules that bind code across the app
 

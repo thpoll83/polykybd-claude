@@ -1,13 +1,14 @@
 # Rules for PolyKybd (hardware)
 
-Moved verbatim from `PolyKybd/CLAUDE.md` on 2026-11-12. That file is now a pointer to
-this one. Paths in backticks are relative to the `PolyKybd` checkout
+Paths in backticks are relative to the `PolyKybd` checkout
 (`/home/user/PolyKybd`). Links are relative to this file.
 
 KiCad boards in `poly_kybd/`; OpenSCAD and build123d case and printed parts in `parts/`.
 
-Default branch here: `master`. Local skills:
-`investigate-kicad-pcb`, `explain-geometry-figure`, `render-variant-grid`. Search them for
+Default branch here: `master`. Greptile reviews PRs here, and no other repo; Revix does
+not answer here. Local skills:
+`investigate-kicad-pcb`, `explain-geometry-figure`, `render-variant-grid`,
+`promo-video-change`. Search them for
 a helper before writing one (`grep -RIn '<what>' .claude/skills/`).
 
 ## Layout

@@ -6,7 +6,6 @@ every Claude Code environment and session that works on a PolyKybd repo; its
 
 - `CLAUDE.md`: the rules for all repos, and which file to follow.
 - `docs/repos/<repo>.md`: the rules for one repo. That repo's `CLAUDE.md` points here.
-- `docs/`: shared detail (review conventions, branching, releases, context cost,
-  the exhibition checklist).
-- `docs/archive/`: every repo's CLAUDE.md as it was before the 2026-10-10 consolidation.
+- `docs/`: shared detail (review conventions, branching, releases, Cloudflare, context
+  cost, the exhibition checklist).
 - `.claude/skills/`: the cross-repo skills, one copy each.
