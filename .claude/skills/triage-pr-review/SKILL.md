@@ -274,7 +274,7 @@ Review addressed in <sha>. Each finding was reproduced against the code before a
 # Reviewer field guide (moved out of CLAUDE.md, 2026-09-10)
 
 Everything below was in the `Code review conventions` section of
-`polykybd-claude/docs/repos/qmk_firmware.md` and `polykybd-claude/docs/repos/PolyKybdHost.md`, ~51 KB that every session
+`qmk_firmware/CLAUDE.md` and `PolyKybdHost/CLAUDE.md`, ~51 KB that every session
 paid for whether or not it was looking at a PR. It is **forensics** — how each bot
 goes quiet, and which of its signals lie — so it belongs where triage happens.
 
@@ -287,7 +287,7 @@ does not match anything here.
 trial limits move. Every claim here is worth re-checking with `get_reviews` before
 you act on it — that is the standing check the CLAUDE.md rules still carry.
 
-## From `polykybd-claude/docs/repos/qmk_firmware.md`
+## From `qmk_firmware/CLAUDE.md`
 
 - **On a rapidly-iterating PR, keep CodeRabbit OFF and ask for ONE review at the
   end.** A design/layout PR that lands many small pushes (a preview render per
@@ -391,7 +391,7 @@ you act on it — that is the standing check the CLAUDE.md rules still carry.
     nothing, so never read one as a review. ⚠️ **The inverse does not follow: a
     `skipped` Sourcery row is worth opening**, because when there is no review
     object at all it holds the refusal in `output.summary` — step 1 above, and the
-    Sourcery-refusal note under *From `polykybd-claude/docs/repos/PolyKybdHost.md`*.
+    Sourcery-refusal note under *From `PolyKybdHost/CLAUDE.md`*.
     The rule is *a check conclusion never establishes that a review happened*, not
     *check runs are never worth fetching*.
     (The sibling rule "a bot comment is not a review" is in `polykybd-claude/docs/repos/PolyKybdHost.md`;
@@ -503,7 +503,7 @@ you act on it — that is the standing check the CLAUDE.md rules still carry.
     chosen to avoid. It means an upstream merge really is verified by the build,
     the HIL rig and hardware alone.
 
-## From `polykybd-claude/docs/repos/PolyKybdHost.md`
+## From `PolyKybdHost/CLAUDE.md`
 
 - **A bot comment is not a review — check whether one actually ran before treating
   a PR as reviewed.** PR #127 (2026-08-01) collected four bot comments and **none

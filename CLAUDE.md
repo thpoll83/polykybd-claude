@@ -189,11 +189,14 @@ The `polykybd-github-release` skill drives a release. Detail: [`docs/releases.md
 - ⚠️ Read the published releases before you write any version:
   `gh api repos/<owner>/<repo>/releases/latest --jq .tag_name`.
 - ⚠️ The version increase is label-driven and read at merge. PATCH is the default;
-  `bump:minor` only for a feature an owner would call new. Set the labels right after
-  opening (`gh api -X PUT repos/<o>/<r>/issues/<n>/labels -f 'labels[]=<label>'`, which
-  replaces the whole list), and read them back minutes later: a labeler can overwrite them.
+  `bump:minor` only for a feature an owner would call new. Add the label right after
+  opening (`gh api -X POST repos/<o>/<r>/issues/<n>/labels -f 'labels[]=<label>'` adds it
+  and keeps the others; `-X PUT` replaces the whole list, `hil-extended` included), and
+  read the labels back minutes later: a labeler can overwrite them.
 - ⚠️ A `PROTOCOL_VERSION` increase means both firmware and host get released. Publish
   the host first.
 - ⚠️ A docs PR ships when it merges. A page about new behaviour waits for the release, or
-  names the version that gets published. The same holds for a host change that depends
-  on a firmware version's drawing.
+  names the version that gets published.
+- ⚠️ A host change that depends on a firmware version's drawing waits until that firmware
+  is released. Naming the version is not enough: users on the published firmware get the
+  broken drawing (`docs/releases.md`).
