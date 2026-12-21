@@ -419,10 +419,10 @@ Twelve custom transaction IDs send state to the slave with CRC32 and up to 10 re
   `wear_leveling_rp2040_flash_quiesce()` hook now waits for core1 before every write
   ([`docs/build/upstream-patches.md`](../../../qmk_firmware/keyboards/polykybd/docs/build/upstream-patches.md)). A raw
   `flash_range_*` call outside the EEPROM driver still needs `core1_hold()`.
-- **An upgrade must keep stored data (EEPROM, flash slots, keymap, combos); a downgrade
-  need not** (maintainer's rule, 2026-12-21). Do not add code or formats only so that
-  an older firmware can still read what a newer one wrote. What a downgrade loses stays
-  lost.
+- **A downgrade need not keep stored data** (EEPROM, flash slots, keymap, combos;
+  maintainer's rule, 2026-12-21). Do not add code or formats only so that an older
+  firmware can still read what a newer one wrote. What a downgrade loses stays lost.
+  For upgrades the rules above and in the keymap section apply.
 - ⚠️ **An unwritten EEPROM byte reads `0x00`, not `0xFF`**, after wear levelling. Gate a
   new field on the format version, and retire a broken version value rather than reuse
   it.
