@@ -1,7 +1,7 @@
 # Releases: the rules every PolyKybd repo shares
 
-Moved 2026-10-10 from the Releases sections of `qmk_firmware/CLAUDE.md` and
-`PolyKybdHost/CLAUDE.md`, verbatim. The per-repo mechanics stay in each repo:
+Moved 2026-10-10 from the Releases sections of `polykybd-claude/docs/repos/qmk_firmware.md` and
+`polykybd-claude/docs/repos/PolyKybdHost.md`, verbatim. The per-repo mechanics stay in each repo:
 qmk `keyboards/polykybd/docs/build/releases.md`, host `docs/releases.md`, wincompose `RELEASE.md`.
 
 ## As written in the firmware CLAUDE.md

@@ -1,7 +1,6 @@
 # Rules for polykybd-docs (www.polykybd.org)
 
-Moved verbatim from `polykybd-docs/CLAUDE.md` on 2026-11-12. That file is now a pointer to
-this one. Paths in backticks are relative to the `polykybd-docs` checkout
+Paths in backticks are relative to the `polykybd-docs` checkout
 (`/home/user/polykybd-docs`). Links are relative to this file.
 
 The public documentation site, Astro 7 + Starlight 0.42.
@@ -42,9 +41,7 @@ npm run build > /tmp/build.log 2>&1   # -> dist/, expect "N page(s) built"
 ## Merging a page ships it
 
 A merged docs PR is live within minutes; host and firmware features reach users only on
-a release. Both directions have caused errors: the Multi-Machine page kept recommending a path
-the host had gated off for six weeks (docs#51), and its follow-up described a feature
-that existed only in `main` (docs#52). **A page describing new behaviour waits for the
+a release. **A page describing new behaviour waits for the
 release that contains it.** Say so in the PR body, or name the required version on the
 page.
 
@@ -191,7 +188,6 @@ about markup. Recipes (screenshots, `--dump-dom`, section clips, interaction har
 
 - ⚠️ **Serve `dist/` without SPA mode** (`npx serve dist -l <port>` or
   `python3 -m http.server`). `serve -s` returns the landing page for every route.
-- ⚠️ **Stop the server with `pkill -f "[h]ttp.server 4500"` as its own command.**
-  The plain pattern, or the literal anywhere else in the same shell command, kills the
-  shell running it.
+- ⚠️ **Stop the server by PID**: `pgrep -af http.server` as its own command, then
+  `kill <PID>`. A `pkill -f` pattern matches the shell that runs it.
 - ⚠️ **Grep Chromium's DOM by attribute, not tag + class order.** It reorders attributes.

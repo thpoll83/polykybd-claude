@@ -131,7 +131,7 @@ and relative links were adjusted to suit a standalone file.
       learning**, the general form of which is *"verify whether an instruction
       applies to the fork and the changed file before using it as review scope"*.
       One reply, a permanent correction, same payoff as the stale-netlist reply
-      recorded in `PolyKybdHost/CLAUDE.md`. Declining silently buys nothing and the
+      recorded in `polykybd-claude/docs/repos/PolyKybdHost.md`. Declining silently buys nothing and the
       finding returns on the next PR that touches `.github/`.
     - ⚠️ **Do not "fix" it by deleting the inherited file.** It is stock upstream,
       so removing it buys a conflict at the next catch-up merge for a problem one
@@ -502,7 +502,7 @@ and relative links were adjusted to suit a standalone file.
     better at than every other check here — cppcheck cannot read the file, the
     compiler cannot see it, and the author is the one person guaranteed not to
     re-read the sections they did not open. The same reviewer caught a note
-    contradicting one two paragraphs above it earlier (`PolyKybdHost/CLAUDE.md`).
+    contradicting one two paragraphs above it earlier (`polykybd-claude/docs/repos/PolyKybdHost.md`).
     So when a reviewer raises a *documentation* inconsistency, verify it like any
     other finding — but expect it to be right more often than its severity label
     suggests.
@@ -696,7 +696,7 @@ this query.
   skill, and record the disposition in `polykybd-ctnd/docs/SECURITY_AUDIT.md` even when
   nothing changes. A dismissal with no record gets re-raised in full by the next scan.
   In qmk, a finding on an inherited upstream file is a prompt to audit the files we own;
-  `qmk_firmware/CLAUDE.md` has the checks.
+  `polykybd-claude/docs/repos/qmk_firmware.md` has the checks.
 
 The detailed guide (which bot stops reviewing and how that looks, merge-commit reviews,
 parity pins, worked examples): [`docs/review-conventions.md`](review-conventions.md)

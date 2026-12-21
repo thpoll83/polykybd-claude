@@ -1,7 +1,6 @@
 # Rules for polykybd-ctnd (HIL test and deploy rig)
 
-Moved verbatim from `polykybd-ctnd/CLAUDE.md` on 2026-11-12. That file is now a pointer to
-this one. Paths in backticks are relative to the `polykybd-ctnd` checkout
+Paths in backticks are relative to the `polykybd-ctnd` checkout
 (`/home/user/polykybd-ctnd`). Links are relative to this file.
 
 A Raspberry Pi 4 that flashes both PolyKybd halves (GPIO-driven RUN/BOOTSEL), reads the
@@ -40,9 +39,9 @@ Find definitions, callers by name and importers with the code index
 Python deps: `requirements.txt`. System packages (`uhubctl`, hidapi, `picotool`,
 `xss-lock`, `x11-xserver-utils`, chromium) come from `setup.sh`.
 
-⚠️ **Unannounced rig hardware** is not named in this repo or in polykybd-ctnd's public
-text (README, `hardware/rig-hat/README.md`, `docs/`, commit messages, PR bodies). Code
-and code comments may name it. Its notes are in the private `polykybd-costing` repo.
+⚠️ **Unannounced rig hardware** is not named in public text here either (README,
+`hardware/rig-hat/README.md`, `docs/`, commit messages, PR bodies): `CLAUDE.md` →
+*Writing style*.
 
 ## Hardware and roles
 
@@ -88,7 +87,8 @@ skill. Unreliable ideas go to [`docs/FUTURE_TESTS.md`](../../../polykybd-ctnd/do
 - **Gate markers SKIP rather than fail** on firmware that predates a check
   (`min_protocol`, `min_fw`, `xfail`, `needs_console`, tier).
 - **The slow checks are opt-in (`TIER_EXTENDED`)**: `--extended`, `HIL_EXTENDED=1`, the
-  `hil-extended` PR label, `[hil-extended]` in a commit, a dispatch, or the UI toggle.
+  `hil-extended` PR label, `[hil-extended]` in a commit (push events only; on a PR only
+  the label works), a dispatch, or the UI toggle.
   ⚠️ A re-run replays the original event, so a label added later is invisible. Tier is
   about cost, never confidence.
 - **The first-run tutorial is its own rig configuration** (`--tutorial`,

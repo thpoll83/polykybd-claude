@@ -1,7 +1,6 @@
 # Rules for qmk_firmware (PolyKybd firmware)
 
-Moved verbatim from `qmk_firmware/CLAUDE.md` on 2026-11-12. That file is now a pointer to
-this one. Paths in backticks are relative to the `qmk_firmware` checkout
+Paths in backticks are relative to the `qmk_firmware` checkout
 (`/home/user/qmk_firmware`). Links are relative to this file.
 
 QMK fork. Our code is `keyboards/polykybd/` (split72, split42) and
@@ -171,7 +170,7 @@ For a workflow, a 404 from upstream means ours, for example `bump-version.yml`,
   J-Bot reads the file, and without the section it asks every PR to target `develop`.
   Keep the section when an upstream merge conflicts on the file's first lines.
 
-Full procedure: `../polykybd-claude/docs/review-conventions.md` and the
+Full procedure: [`../review-conventions.md`](../review-conventions.md) and the
 `verify-security-finding` skill.
 
 ## Releases

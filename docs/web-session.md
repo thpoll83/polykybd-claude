@@ -243,7 +243,7 @@ either job a runner. Three signs tell this apart from a cancelled test:
 Re-run it once: `gh api -X POST repos/<owner>/<repo>/actions/runs/<run-id>/rerun-failed-jobs`
 (the run id, not the job id). On qmk#427 the re-run got a runner and passed. This is
 not the rig: a self-hosted HIL job that cannot start stays `queued` instead
-(`qmk_firmware/CLAUDE.md`).
+(`polykybd-claude/docs/repos/qmk_firmware.md`).
 
 ## The full rules, moved from CLAUDE.md on 2026-11-12
 

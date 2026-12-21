@@ -1,20 +1,44 @@
 ---
 name: triage-pr-review
-description: Triage the review feedback on a PolyKybd pull request and drive it to a resolution — fetch the comments and reviews, work out which of the five reviewers actually reviewed and whether any of them read the CURRENT head (several post long comments without reviewing; a completed review can be pinned to a pre-push commit), verify every finding against the real code before acting, fix the true ones, decline the false ones with evidence, and post a single reply. Use when asked to "check the PR for feedback / comments / reviews", "what did CodeRabbit / Sourcery / Greptile / Qodo / CodeQL say", "address the review", "was this PR actually reviewed", or after opening a PR and waiting for the bots. NOT for CI failures (that's diagnose-hil-failure for HIL, or the build job's own log).
+description: Request reviews on a PolyKybd pull request and triage what comes back — which bots to ask and in what order (CodeRabbit, Sourcery, Revix, J-Bot), how to tell whether any of them read the CURRENT head (several post long comments without reviewing; a completed review can be pinned to a pre-push commit), verify every finding against the real code before acting, fix the true ones, decline the false ones with evidence, and post a single reply. Use right after opening a PR, when asked to "check the PR for feedback / comments / reviews", "what did CodeRabbit / Sourcery / Revix / J-Bot / CodeQL say", "address the review", "was this PR actually reviewed", or while waiting for the bots. NOT for CI failures (that's diagnose-hil-failure for HIL, or the build job's own log).
 ---
 
 # Triage PR review feedback
 
-**Five** reviewers can post on a PolyKybd PR — four LLM bots (**CodeRabbit**,
-**Sourcery**, **Qodo**, **Greptile**) and one static analyser (**CodeQL**, on the
-host repo; **cppcheck** on the firmware) — and their output is *not* uniformly
-trustworthy or even uniformly a review. This skill is the loop: find out what
-actually ran, verify each finding against the code, act, and reply once.
+Reviewers on a PolyKybd PR: four LLM bots (**CodeRabbit**, **Sourcery**, **Revix**,
+**J-Bot**) and one static analyser (**CodeQL** on the host repo, **cppcheck** on the
+firmware). Greptile's trial ended (2026-11) and Qodo's subscription is paused: neither
+reviews any repo, so do not wait for them. Their output is *not* uniformly trustworthy
+or even uniformly a review. This skill is the loop: ask, find out what actually ran,
+verify each finding against the code, act, and reply once.
 
-⚠️ **This skill said "three bots" long after there were five.** Greptile was
-installed later, and CodeQL/cppcheck were never counted at all — so the roster
-below is the part most likely to be stale again. Check `CLAUDE.md`'s code-review
-conventions before trusting it, and update both when a reviewer is added or dies.
+## 0. Requesting reviews
+
+Every PR gets a review (maintainer's rule, 2026-11-25). Order: CodeRabbit and Sourcery
+first; when their quotas are used up (CodeRabbit rate-limited or refused, Sourcery out
+of budget), ask Revix and J-Bot by hand. The details per bot are in
+`polykybd-claude/docs/review-conventions.md`.
+
+- **CodeRabbit auto-review is off** in all repos. Post `@coderabbitai review` as a PR
+  comment; the same line in the PR body does nothing. A push cancels its running review
+  and it does not resume: push fixes once per turn, and hold a fix across turns with
+  `git stash push -u -m <why> -- <files>` until its "Review finished" reply is posted.
+  Ignore its "Docstring Coverage 80%" check: a CodeRabbit default, not project policy.
+- **Revix** answers `@revix-ai-review review` posted as a comment. Each request uses the
+  organization's few free reviews a day (reset 00:00 UTC). It does not answer in
+  polykybd-claude or PolyKybd (hardware).
+- **J-Bot** (Codex, Gemini as fallback) reviews on demand only, in all nine repos with a
+  `jbot-review.yml`: comment `/jbot`. A red `review` check is a J-Bot error (model,
+  quota), not a finding. ⚠️ A green check is not proof of a review: with the Codex quota
+  used up it can end green with 0 findings, so read the job log. ⚠️ An expired Codex
+  login fails every `/jbot` within seconds until the owner replaces the
+  `CODEX_AUTH_JSON` secret.
+- **Sourcery's `dangerous-subprocess-use-audit`**: put `# nosemgrep` on the line directly
+  above the call, with the written audit above the marker. Do not contort the code.
+
+Without the GitHub MCP tools, the `gh api` equivalents of the calls below are
+`repos/<o>/<r>/issues/<n>/comments`, `repos/<o>/<r>/pulls/<n>/comments` (inline),
+`repos/<o>/<r>/pulls/<n>/reviews` and `repos/<o>/<r>/commits/<sha>/check-runs`.
 
 The standing repo rule is **verify, not dismiss**: on one PR, 3 of 7 CodeRabbit
 findings were false and two were refuted by their own evidence — but the same round
@@ -250,7 +274,7 @@ Review addressed in <sha>. Each finding was reproduced against the code before a
 # Reviewer field guide (moved out of CLAUDE.md, 2026-09-10)
 
 Everything below was in the `Code review conventions` section of
-`qmk_firmware/CLAUDE.md` and `PolyKybdHost/CLAUDE.md`, ~51 KB that every session
+`polykybd-claude/docs/repos/qmk_firmware.md` and `polykybd-claude/docs/repos/PolyKybdHost.md`, ~51 KB that every session
 paid for whether or not it was looking at a PR. It is **forensics** — how each bot
 goes quiet, and which of its signals lie — so it belongs where triage happens.
 
@@ -263,7 +287,7 @@ does not match anything here.
 trial limits move. Every claim here is worth re-checking with `get_reviews` before
 you act on it — that is the standing check the CLAUDE.md rules still carry.
 
-## From `qmk_firmware/CLAUDE.md`
+## From `polykybd-claude/docs/repos/qmk_firmware.md`
 
 - **On a rapidly-iterating PR, keep CodeRabbit OFF and ask for ONE review at the
   end.** A design/layout PR that lands many small pushes (a preview render per
@@ -367,10 +391,10 @@ you act on it — that is the standing check the CLAUDE.md rules still carry.
     nothing, so never read one as a review. ⚠️ **The inverse does not follow: a
     `skipped` Sourcery row is worth opening**, because when there is no review
     object at all it holds the refusal in `output.summary` — step 1 above, and the
-    Sourcery-refusal note under *From `PolyKybdHost/CLAUDE.md`*.
+    Sourcery-refusal note under *From `polykybd-claude/docs/repos/PolyKybdHost.md`*.
     The rule is *a check conclusion never establishes that a review happened*, not
     *check runs are never worth fetching*.
-    (The sibling rule "a bot comment is not a review" is in `PolyKybdHost/CLAUDE.md`;
+    (The sibling rule "a bot comment is not a review" is in `polykybd-claude/docs/repos/PolyKybdHost.md`;
     this is the same failure with a green check instead of a long comment.)
     - ⚠️ **A THIRD shape, and the quietest yet: `Sourcery review` = `success`
       with NO REVIEW OBJECT AT ALL.** On #218 (2026-08-19) the check was green on
@@ -424,7 +448,7 @@ you act on it — that is the standing check the CLAUDE.md rules still carry.
     **build + HIL checks and hardware testing as the only verification**, say so
     on the PR, and don't read the green board as review cover.
     - ⚠️ **A fourth bot, Greptile, now exists — see the Greptile entry in
-      `PolyKybdHost/CLAUDE.md` before repeating "no LLM reviewer" as a fact.**
+      `polykybd-claude/docs/repos/PolyKybdHost.md` before repeating "no LLM reviewer" as a fact.**
       Whether it reviews a catch-up merge is **untested**; what is measured is
       that it reviews only some PRs and announces a skip nowhere, so its silence
       is not evidence either way. ⚠️ **And its `Greptile Review` check run is not
@@ -456,7 +480,7 @@ you act on it — that is the standing check the CLAUDE.md rules still carry.
         2026-09-03). A refusal is an object that means nothing; a clean pass is no
         object that means everything. Read the summary comment's BODY — its
         `📥 Commits` range and whether it says *skipped* / *no actionable comments*
-        — alongside `get_reviews`. Full write-up in `PolyKybdHost/CLAUDE.md`.
+        — alongside `get_reviews`. Full write-up in `polykybd-claude/docs/repos/PolyKybdHost.md`.
       - ⚠️ **A commit whose only reviewable file was GENERATED was skipped outright,
         so a per-language DATA pass in the workbook era got no review.** *"Review
         skipped as selected files did not have any reviewable changes"* — twice on
@@ -479,7 +503,7 @@ you act on it — that is the standing check the CLAUDE.md rules still carry.
     chosen to avoid. It means an upstream merge really is verified by the build,
     the HIL rig and hardware alone.
 
-## From `PolyKybdHost/CLAUDE.md`
+## From `polykybd-claude/docs/repos/PolyKybdHost.md`
 
 - **A bot comment is not a review — check whether one actually ran before treating
   a PR as reviewed.** PR #127 (2026-08-01) collected four bot comments and **none
@@ -492,7 +516,7 @@ you act on it — that is the standing check the CLAUDE.md rules still carry.
   All three render as long, confident-looking comments with
   walkthroughs and file tables, so the PR read as well-reviewed and merged with
   zero findings raised against it. Tells: CodeRabbit's rate-limit notice (and the
-  "Reviews paused" one — see the same section in `qmk_firmware/CLAUDE.md`), and
+  "Reviews paused" one — see the same section in `polykybd-claude/docs/repos/qmk_firmware.md`), and
   the absence of any *Actionable comments posted: N* line. When it matters, wait
   for the window or comment `@coderabbitai review`.
   - ⚠️ **Both of those tells failed on #156 (2026-08-11) — the only reliable check
@@ -592,7 +616,7 @@ you act on it — that is the standing check the CLAUDE.md rules still carry.
         than 10 stars"* with a Trigger-review checkbox — a SKIP, not a review.
       - ⚠️ **A push mid-run did NOT abort the review (host#218, 2026-09-07) — but
         the review stayed pinned to the PRE-PUSH head, which is the outcome that
-        matters and is quieter than an abort.** `qmk_firmware/CLAUDE.md` records
+        matters and is quieter than an abort.** `polykybd-claude/docs/repos/qmk_firmware.md` records
         that a push while a review is in flight aborts it, erasing its own
         evidence. Measured here: the run started 10:16:08, a push landed 10:18:57,
         and the review completed normally at 10:25:04 — full walkthrough, 3
@@ -646,7 +670,7 @@ you act on it — that is the standing check the CLAUDE.md rules still carry.
         it "is also free on public repos with no quota, so unlike every bot on this
         PR it cannot go quiet at the moment it is needed". That is the exact gap the
         four preceding notes catalogue, and the remedy was already installed. It is
-        the sibling of the firmware repo's cppcheck (`qmk_firmware/CLAUDE.md` even
+        the sibling of the firmware repo's cppcheck (`polykybd-claude/docs/repos/qmk_firmware.md` even
         says *"The host repo runs CodeQL instead"*) — so the fact was written down,
         just not in the file describing this repo's own board.
         - It **earns the slot**: on host#218 (2026-09-07) it produced three findings
@@ -769,7 +793,7 @@ you act on it — that is the standing check the CLAUDE.md rules still carry.
   and its silence must never be read as a clean bill.
   - ⚠️ **The `Greptile Review` CHECK RUN is not that confirmation — measured, it
     pointed the WRONG WAY every time.** It is a check run like Sourcery's, and a
-    green one is the same trap `qmk_firmware/CLAUDE.md` already records for
+    green one is the same trap `polykybd-claude/docs/repos/qmk_firmware.md` already records for
     Sourcery ("goes GREEN while no review happened"). Here it is stranger: across
     the three completed PRs of the session below, the check run and the review
     object were **perfectly anti-correlated** — qmk#251 had a green `success`
@@ -876,7 +900,7 @@ you act on it — that is the standing check the CLAUDE.md rules still carry.
   - **Budget** — *"you've used your own review budget of 250,000 diff characters
     for the last 7 days ... You can request another review in 1 day and 16 hours by
     commenting `@sourcery-ai review`"*. ⚠️ Note the FIGURE MOVES — 250,000 here,
-    500,000 in an older notice `qmk_firmware/CLAUDE.md` quotes, and **150,000** on
+    500,000 in an older notice `polykybd-claude/docs/repos/qmk_firmware.md` quotes, and **150,000** on
     host#226 (2026-09-08) — so it is per user and rolling 7 days, but the number is
     only ever the one in the message in front of you. ⚠️ **The countdown is NOT "come
     back then" — do not plan around it.** Measured across the four PRs of
@@ -902,7 +926,7 @@ you act on it — that is the standing check the CLAUDE.md rules still carry.
   - **Diff too large** — *"Sorry, we are unable to review this pull request. The
     GitHub API does not allow us to fetch diffs exceeding 20000 lines"*. A hard
     ceiling, not a quota, so waiting does nothing. This is Sourcery's version of
-    CodeRabbit's >100-file skip (`qmk_firmware/CLAUDE.md`), and the two land on the
+    CodeRabbit's >100-file skip (`polykybd-claude/docs/repos/qmk_firmware.md`), and the two land on the
     same PRs: an upstream merge, or anything mechanical like untracking a committed
     build directory (Adafruit#11, 5,224 files). On such a PR **both** LLM reviewers
     are out by construction, so plan the review before opening it — split the

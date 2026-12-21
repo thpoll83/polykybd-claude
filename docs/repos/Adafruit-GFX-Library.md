@@ -1,7 +1,6 @@
 # Rules for Adafruit-GFX-Library (fontconvert)
 
-Moved verbatim from `Adafruit-GFX-Library/CLAUDE.md` on 2026-11-12. That file is now a pointer to
-this one. Paths in backticks are relative to the `Adafruit-GFX-Library` checkout
+Paths in backticks are relative to the `Adafruit-GFX-Library` checkout
 (`/home/user/Adafruit-GFX-Library`). Links are relative to this file.
 
 The Adafruit GFX library fork used by the PolyKybd firmware, plus `fontconvert/`, the C
@@ -81,5 +80,4 @@ python visualize_font.py path/to/Font.h --out-dir out/   # contact sheet of ever
 The firmware drives generation from `qmk_firmware/keyboards/polykybd/fonts/fonts.yaml`
 with `generate_fonts.py` (`--check` flags stale headers); `fontconvert` itself reads no
 config. Output goes to `keyboards/polykybd/fonts/generated/`, composed by
-`gfx_used_fonts.h` (`RESIDENT_FONTS[]`). Details: the qmk `fonts/README.md` and the
-Fonts section of `qmk_firmware/CLAUDE.md`.
+`gfx_used_fonts.h` (`RESIDENT_FONTS[]`). Details: the qmk `fonts/README.md` and [`qmk_firmware.md`](qmk_firmware.md) → *Fonts*.

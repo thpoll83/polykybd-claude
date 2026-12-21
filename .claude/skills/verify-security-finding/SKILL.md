@@ -232,4 +232,4 @@ PRs: <repo#n per repo touched>
   refused all six PRs and three were reviewed by nobody at all; Greptile says
   *nothing* when it skips one. `pull_request_read` `get_reviews`, then compare each
   review's `commit_id` to the head sha — see the review-conventions section of
-  `PolyKybdHost/CLAUDE.md`.
+  `polykybd-claude/docs/repos/PolyKybdHost.md`.
