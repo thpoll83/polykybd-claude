@@ -369,7 +369,19 @@ the repo's initial commit instead, which costs nothing and leaves the content id
    git -C "$wt" push -u origin release-notes
    git worktree remove --force "$wt"
    ```
-3. **Hand the user the single publish command** (you can't publish yourself). Each repo
+3. ⚠️ **Firmware: hand over the command only after the merge commit's apply run is green.**
+   The `Firmware apply round-trip (split72)` job of the merge's *Build and HIL Test* push
+   run must have finished green. A release published before that fails its first gate
+   and stays without files. v1.23.2 (2026-12-21) was published about 7 minutes after the
+   merge, and the apply job finished about 30 minutes after it, because the rig queue was
+   long. Recovery: wait for that run, then
+   `gh api -X POST repos/thpoll83/qmk_firmware/actions/runs/<release run>/rerun-failed-jobs`.
+   No dispatch is needed, and the user does not publish again.
+   ```bash
+   gh api "repos/thpoll83/qmk_firmware/actions/runs?event=push&branch=PolyKybd&per_page=5" \
+     --jq '.workflow_runs[]|select(.name=="Build and HIL Test")|.head_sha[0:8]+" "+.status+" "+(.conclusion//"-")'
+   ```
+4. **Hand the user the single publish command** (you can't publish yourself). Each repo
    ships **`scripts/publish_release.py`** — one OS-independent command (stdlib-only, works
    on Windows/macOS/Linux):
    ```
@@ -401,7 +413,7 @@ the repo's initial commit instead, which costs nothing and leaves the content id
      crafted title+notes from the branch (`gh release edit`) and, for firmware, attaches
      assets. (A typed body is overwritten by the branch file — it's the source of truth.)
 
-4. **WinCompose only: after the user confirms the release is published, bump
+5. **WinCompose only: after the user confirms the release is published, bump
    `Latest:` in `status.txt`** and land it (see step 2b for why it cannot go earlier).
    Nothing else reminds you, the release looks perfect without it, and the people it
    fails are exactly the ones who already have WinCompose installed.

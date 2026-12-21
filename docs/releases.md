@@ -280,6 +280,14 @@ firmware `PolyKybd-fw-vX.Y.Z`, host `vX.Y.Z`, wincompose `PK-X.Y.Z`. The
 - ⚠️ **A docs PR ships the moment it merges; host and firmware ship on a release.** A
   docs page describing new behaviour waits for the release that contains it, or names
   the required version on the page.
+- ⚠️ **When a protocol increase gates a READ of user data, the notes need a backup step
+  before the host update.** "Host first" closes the read path: the new host refuses the
+  old firmware's form of the data. Host 1.39.2 gates user slots at protocol 48 and cannot
+  list or save the slots of firmware 1.21.x. The v1.23.2 notes said "keep its JSON file"
+  and had to be edited after publishing to say "save the slots with
+  `polyctl lang slots --json` before you update PolyKybd Host" (found by CodeRabbit on
+  polykybd-docs#272, 2026-12-21). Check each gated feature for stored data before you
+  draft the compatibility line.
 - ⚠️ **Read the version a merge got from its bump PR, not from the merge order.** Other
   PRs merge in between, so the next bump after your merge can be someone else's. Each
   bump PR body says `Automatic version bump for #<n>`: `gh api

@@ -251,9 +251,12 @@ not the rig: a self-hosted HIL job that cannot start stays `queued` instead
 
 ### The web session: what it cannot do
 
-- **You cannot push tags, create a release, delete a remote branch, or create a
+- **You cannot push tags, create or edit a release, delete a remote branch, or create a
   repo.** The git proxy returns 403 on tag refs and branch deletes. There is no `gh`.
   For a release, stage the notes and hand the user `python scripts/publish_release.py`.
+  To change a published release's text, hand the user a `gh release edit <tag> -R
+  <owner>/<repo> --notes-file <file>` command (`PATCH .../releases/<id>` returns 403
+  "Creating, editing, or deleting releases is not permitted", 2026-12-21).
   Don't create scratch branches you cannot clean up, unless the user agrees first and
   you give them the branch name to delete (the review-only draft in `triage-pr-review`).
 - ⚠️ **The clone is SHALLOW, and `git merge-base` then returns an EMPTY STRING, not an
