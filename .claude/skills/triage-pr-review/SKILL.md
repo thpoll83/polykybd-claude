@@ -7,8 +7,8 @@ description: Request reviews on a PolyKybd pull request and triage what comes ba
 
 Reviewers on a PolyKybd PR: four LLM bots (**CodeRabbit**, **Sourcery**, **Revix**,
 **J-Bot**) and one static analyser (**CodeQL** on the host repo, **cppcheck** on the
-firmware). Greptile's trial ended (2026-11) and Qodo's subscription is paused: neither
-reviews any repo, so do not wait for them. Their output is *not* uniformly trustworthy
+firmware). **Greptile** reviews only the PolyKybd (hardware) repo. Qodo's subscription
+is paused and it reviews no repo. Their output is *not* uniformly trustworthy
 or even uniformly a review. This skill is the loop: ask, find out what actually ran,
 verify each finding against the code, act, and reply once.
 

@@ -5,7 +5,8 @@ Paths in backticks are relative to the `PolyKybd` checkout
 
 KiCad boards in `poly_kybd/`; OpenSCAD and build123d case and printed parts in `parts/`.
 
-Default branch here: `master`. Local skills:
+Default branch here: `master`. Greptile reviews PRs here, and no other repo; Revix does
+not answer here. Local skills:
 `investigate-kicad-pcb`, `explain-geometry-figure`, `render-variant-grid`,
 `promo-video-change`. Search them for
 a helper before writing one (`grep -RIn '<what>' .claude/skills/`).
