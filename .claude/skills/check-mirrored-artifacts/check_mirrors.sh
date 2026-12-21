@@ -55,6 +55,9 @@ check "fontpack_render_settings.json" \
 check "lang_flags.json" \
       "$QMK" keyboards/polykybd/fonts/generated/lang_flags.json \
       "$HOST" polyhost/res/fontpack/lang_flags.json
+check "regional_flags.py (flag designs)" \
+      "$QMK" keyboards/polykybd/fonts/regional_flags.py \
+      "$HOST" polyhost/services/regional_flag_designs.py
 check "lang_sets.json" \
       "$QMK" keyboards/polykybd/lang/lang_sets.json \
       "$HOST" polyhost/res/lang_sets.json
