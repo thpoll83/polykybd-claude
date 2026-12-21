@@ -376,7 +376,10 @@ the repo's initial commit instead, which costs nothing and leaves the content id
    merge, and the apply job finished about 30 minutes after it, because the rig queue was
    long. Recovery: wait for that run, then
    `gh api -X POST repos/thpoll83/qmk_firmware/actions/runs/<release run>/rerun-failed-jobs`.
-   No dispatch is needed, and the user does not publish again.
+   No dispatch is needed, and the user does not publish again. If that merge run went red
+   or never started, waiting does not help: dispatch *Build and HIL Test* on the merge
+   commit with `tier: fwapply` (`docs/releases.md`), and once it is green re-run the
+   release run, or hand over the publish command if nothing was published yet.
    ```bash
    # <merge sha>: the full 40-character sha of the merge commit (not the bump commit)
    gh api "repos/thpoll83/qmk_firmware/actions/runs?head_sha=<merge sha>" \

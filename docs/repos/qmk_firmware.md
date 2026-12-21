@@ -97,10 +97,12 @@ red rig check; `debug-firmware-on-rig` runs a one-off probe.
   When the skip comes from an outdated helper, run `sudo bash ./scripts/setup.sh --units-only`
   on the Pi from the `polykybd-ctnd` checkout root (qmk#481, 2026-11-25). An unbind that
   still fails after that needs its own diagnosis.
-- **A pushed feature branch with no PR runs no workflow.** The PolyKybd workflows run
-  on pull requests and on pushes to `PolyKybd` only. So a branch can be pushed (the stop
-  hook asks for it) while its PR waits, for example for the rig PR whose ISO table the
-  HIL run needs (2026-12-21, #544 after ctnd#225). Opening the PR starts CI.
+- **A pushed feature branch with no PR starts no workflow on its own.** The PolyKybd
+  workflows run automatically on pull requests and on pushes to `PolyKybd` only; a
+  `workflow_dispatch` of `qmk-test.yml` on the branch still works. So a branch can be
+  pushed (the stop hook asks for it) while its PR waits, for example for the rig PR whose
+  ISO table the HIL run needs (2026-12-21, #544 after ctnd#225). Opening the PR starts
+  the workflows whose `paths:` filters match the PR's changes.
 - ⚠️ **A rig test from an unmerged `polykybd-ctnd` PR never runs.** CI force-syncs the
   rig to ctnd `main`. Merge the ctnd PR first, then re-run HIL.
 - ⚠️ **A HIL job that never starts is not red, and alerts nobody.** An offline rig
