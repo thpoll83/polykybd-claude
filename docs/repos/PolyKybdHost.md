@@ -465,13 +465,14 @@ Tests are unittest, not pytest; GUI tests need `xvfb-run -a`.
   the rule file grows. ⚠️ A POSIX-only name as a default argument (`_uid=os.getuid`)
   is evaluated at import and stopped the Windows tray (1.17.30, never published, #413).
 
-## Cloudflare (telemetry and agent relay)
+## Cloudflare (telemetry, agent relay and poly-geo)
 
-Two Workers on `*.polykybd.workers.dev`, their API tokens, deploy workflows and the
+Three Workers on `*.polykybd.workers.dev`, their API tokens, deploy workflows and the
 free-plan limits: [`../cloudflare.md`](../cloudflare.md). Read it before you touch a token.
 
 - ⚠️ **Cloudflare answers Python's default User-Agent with 403 `error code: 1010`.**
-  Every client of the relay sends its own User-Agent (`cloud_hook.py`).
+  Every client sends its own User-Agent (`cloud_hook.py`; the location lookup sends
+  `polykybd-host/<version>`).
 
 ## Releases
 
