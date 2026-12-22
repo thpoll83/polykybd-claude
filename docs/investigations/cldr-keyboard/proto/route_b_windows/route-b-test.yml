@@ -41,4 +41,6 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
+      - run: route_b_test/route_b_macos/mac_enable.sh
       - run: route_b_test/route_b_macos/mac_test.sh
+        if: always()

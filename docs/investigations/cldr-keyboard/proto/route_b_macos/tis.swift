@@ -109,6 +109,17 @@ case "find": print("first query:", matches(a[2]).isEmpty ? "NOT LISTED" : "liste
 case "register": print("TISRegisterInputSource", TISRegisterInputSource(URL(fileURLWithPath: a[2]) as CFURL),
                        "same process:", matches("polykybd"))
 case "enable": print("enable", find(a[2]).map { TISEnableInputSource($0) } ?? -1)
+case "enablewait":
+    // Enable, stay alive for some seconds, and list the windows that are on screen.
+    guard let s = find(a[2]) else { print("not found"); exit(0) }
+    print("enable", TISEnableInputSource(s))
+    for _ in 0..<4 {
+        RunLoop.current.run(until: Date(timeIntervalSinceNow: 1))
+        print(find(a[2]).map(describe) ?? "gone")
+    }
+    print("select", find(a[2]).map { TISSelectInputSource($0) } ?? -1, current())
+    let w = CGWindowListCopyWindowInfo([.optionOnScreenOnly], kCGNullWindowID) as? [[String: Any]] ?? []
+    print("windows:", w.map { "\($0["kCGWindowOwnerName"] ?? "?")/\($0["kCGWindowName"] ?? "")" })
 case "disable": print("disable", find(a[2]).map { TISDisableInputSource($0) } ?? -1)
 case "select": print("select", find(a[2]).map { TISSelectInputSource($0) } ?? -1, current())
 case "current": print(current())
