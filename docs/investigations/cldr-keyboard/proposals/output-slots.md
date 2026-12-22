@@ -186,14 +186,14 @@ and U+1E00..U+1FFF (Latin, Greek, Cyrillic):
 | | count |
 |---|---|
 | combining marks (U+0300..U+036F) that form a precomposed letter | 29 |
-| pairs "letter + mark → one character" | 782 |
+| pairs "letter + mark → one character" | 781 |
 | of those, the letter is already accented (`â` + hook → `ẩ`, `ἀ` + ypogegrammeni → `ᾀ`) | 250 |
 
 The table as a tree, grouped by the mark a dead key arms:
 
 ```
 dead key → armed mark
-├─ ´ acute (U+0301)       118   a→á A→Á e→é c→ć n→ń s→ś z→ź y→ý …
+├─ ´ acute (U+0301)       117   a→á A→Á e→é c→ć n→ń s→ś z→ź y→ý …
 ├─ ` grave (U+0300)        84   a→à e→è i→ì o→ò u→ù …
 ├─ ¨ diaeresis (U+0308)    54   a→ä o→ö u→ü e→ë i→ï y→ÿ …
 ├─ ˇ caron (U+030C)        37   c→č s→š z→ž r→ř e→ě d→ď t→ť l→ľ …
@@ -204,7 +204,7 @@ dead key → armed mark
 └─ mark + Space → the spacing accent (´ ˇ ¨ ~ ¸)
 ```
 
-Most marks fit few letters, so the table has 782 entries, not 29 × every letter.
+Most marks fit few letters, so the table has 781 entries, not 29 × every letter.
 CLDR `fr.xml` has 1,280 dead-key rules because it writes every pair out per layout,
 upper and lower case separately, for 36 dead keys. A table per slot would repeat
 these pairs in every slot.
