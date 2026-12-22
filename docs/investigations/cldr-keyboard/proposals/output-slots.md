@@ -32,15 +32,14 @@ The user chooses per slot:
 | for | trying a layout, no change to the computer | daily use |
 | how | the firmware types the slot's characters through the OS Unicode input (sections below) | the host generates an OS layout from the slot; after installation the keyboard sends plain keycodes |
 | typing | slower (several key events per character), no auto-repeat, fails in some places | native speed, auto-repeat, dead keys by the OS |
-| needs | the OS Unicode input once per computer (IBus, Unicode Hex Input, WinCompose) | one installation per computer |
+| needs | the OS Unicode input once per computer (IBus, WinCompose, macOS Accessibility permission) | one installation per computer |
 
 **Who installs.** The installation is always the user's own action in the PolyHost GUI
 ("Install as system layout"). MCP has no tool that generates or installs an OS layout:
 an assistant can define the slot (data only, as `define_language` today) and tell the
 user which host action to run. It never runs it. Reason: on Windows the layout is a
-compiled DLL in `System32` with an `HKLM` registry entry, and, as far as known
-(unverified), loaded by the kernel component `win32k`; a faulty one can affect the whole
-system.
+compiled DLL in `System32` with an `HKLM` registry entry, loaded by the kernel component
+`win32k.sys` (Microsoft KB 2686509); a faulty one can affect the whole system.
 
 | OS | installed file | location | rights |
 |---|---|---|---|
@@ -53,6 +52,9 @@ picks the slot's language (`input/macos_input_source.py` `TISSelectInputSource`,
 `gsettings` `org.gnome.desktop.input-sources`, `input/win_helper.py`). If Windows
 installation turns out not to be possible from the host, Windows offers route A and a
 `.klc` export the user builds and installs with Microsoft's tool.
+
+**Results so far: [`route-b-feasibility.md`](route-b-feasibility.md).** Linux works on GNOME
+and KDE under Wayland without root or logout. Windows and macOS are not tested yet.
 
 **Verify first** (feasibility test, one small hand-written layout per OS):
 
@@ -68,8 +70,7 @@ installation turns out not to be possible from the host, Windows offers route A 
   4. activate without the Settings app (`Set-WinUserLanguageList`);
   5. update: replace a DLL that running programs have loaded, or a new file name, or a
      logoff?
-  6. uninstall leaves nothing behind;
-  7. is the DLL really loaded by `win32k` (the risk statement above)?
+  6. uninstall leaves nothing behind.
 
 ## Design
 
@@ -298,9 +299,11 @@ Open points:
 
 ## Limits
 
-- **Unicode input depends on the OS setup**: Linux needs IBus (Ctrl+Shift+U); macOS needs
-  the "Unicode Hex Input" input source active; Windows needs WinCompose (PolyKybd's
-  fork). Without it, Unicode cells type garbage.
+- **Unicode input depends on the OS setup**: Linux needs IBus (Ctrl+Shift+U); Windows needs
+  WinCompose (PolyKybd's fork). On macOS the host's MacCompose mode
+  (`polyhost/input/mac_compose.py`, protocol 38+) types on every input source and needs
+  the Accessibility permission; without it, "Unicode Hex Input" must be active. Without
+  any of these, Unicode cells type garbage.
 - Unicode input is slow (several key events per character), has no OS auto-repeat, and
   fails in some places (terminals without IBus, games, remote desktop, some password
   fields). Remap cells have none of these limits.
@@ -330,5 +333,5 @@ Open points:
    `fantasy`); see Dead keys.
 4. Unicode mode not set up: decided 2026-12-22, the host warns, and the firmware falls
    back to keycodes (legends only; remap cells keep working) while the host reports the
-   input method missing. The checks (IBus running, Unicode Hex Input active, WinCompose
-   running) are not verified yet.
+   input method missing. The host already detects WinCompose (`wincompose_running()`) and
+   the MacCompose tap; the IBus check is not verified yet.

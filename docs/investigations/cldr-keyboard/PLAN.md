@@ -63,9 +63,10 @@ against firmware 1.25.0 / host 1.41.0 (16 slots).
    OS layout (route B: `.keylayout` macOS, XKB symbols Linux, `.klc` → DLL Windows).
    Installation is always the user's action in the PolyHost GUI; MCP only defines the
    slot and tells the user which action to run, it never installs (a Windows layout is a
-   DLL in `System32`). First step: the feasibility test of route B per OS, Windows
-   questions listed in `output-slots.md` → *Verify first*. If the host cannot install
-   on Windows: route A plus a `.klc` export there.
+   DLL in `System32`). Feasibility test
+   (`proposals/route-b-feasibility.md`): Linux passed on 2026-12-22 (GNOME 46, KWin
+   5.27). **Next: Windows and macOS** on real systems. If the host cannot install on
+   Windows: route A plus a `.klc` export there.
 
 1. **Slot output section.** Decided 2026-12-22: 8 KB per user language, the legend
    sector plus one output sector in a new block of 16 sectors below the user languages
