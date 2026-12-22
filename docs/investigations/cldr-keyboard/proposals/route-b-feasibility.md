@@ -6,7 +6,7 @@ Phase 0 of [`output-slots.md`](output-slots.md). Tested 2026-12-22: Linux in an 
 
 | OS | result |
 |---|---|
-| Linux, Wayland | **works** on GNOME Shell 46 and KWin 5.27, no root, no logout |
+| Linux, Wayland | **works** on GNOME Shell 46 and KWin 5.27, no root; the first installation can need one logout |
 | Linux, X11 | the layout compiles with `xkbcomp -I<dir>`; loading it into an X session is not tested |
 | Windows | **works** on Server 2022, Server 2025 (x64) and Windows 11 (ARM64), no restart; PolyHost writes the DLL itself, no compiler; installation needs administrator rights |
 | macOS | **works** on 13.7 (a real Mac, with the user's click) and 15.8 (Intel); 26.7 (Apple chip) passes up to the enable step; no logout; the user confirms the layout once |
@@ -31,9 +31,17 @@ What follows for the host:
 - A cell with two or three characters cannot be installed on Linux. The dialog names
   those keys; Unicode mode (route A) types them.
 - `~/.config/xkb/rules/evdev.xml` can already hold the user's own layouts: add and
-  remove only the `polykybd` entry, never write the whole file.
-- The selection code needs the slot's source id: GNOME `polykybd+slotN`, KDE layout
-  `polykybd` with variant `slotN` (`linux_gnome_helper.py`, `linux_kde_helper.py`).
+  remove only the `polykybd_<tag>` entry of the language, never write the whole file.
+- ⚠️ **Correction (2026-12-22): a new layout can need one logout.** The tests above started
+  the desktop with the files already in place, so they show only that a *changed* file needs
+  none. Installed into a running desktop: GNOME Shell 46 reads `evdev.xml` once at its start
+  and ignores a source it did not list; every new layout needs a logout. KWin 5.27 adds
+  `~/.config/xkb` to its search path only when the folder exists at its start; the first
+  layout needs a logout, later ones do not. ⚠️ A `reloadConfig` before that logout makes
+  KWin fail to load the whole keymap, the user's other layouts included.
+- The host uses one layout per language, `polykybd_<tag>` with no variant, instead of
+  `polykybd` with variants `slotN`: a layout can be removed alone, and it does not depend on
+  the slot number or the keyboard. KDE holds at most 4 layouts.
 - Not tested: GNOME 47+, Plasma 6, other compositors, Xwayland programs.
 
 ## Windows (tested)
