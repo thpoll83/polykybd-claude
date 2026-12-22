@@ -65,11 +65,12 @@ against firmware 1.25.0 / host 1.41.0 (16 slots).
    slot and tells the user which action to run, it never installs (a Windows layout is a
    DLL in `System32`). Feasibility test (`proposals/route-b-feasibility.md`): passed on
    2026-12-22 on Linux, Windows (x64 and ARM64) and macOS. PolyHost writes the Windows DLL
-   itself, without a compiler. Phase 1 is done, phase 2 (Linux) is in
-   progress. The phases were reordered on 2026-12-22 to include the built-in languages: see
+   itself, without a compiler. Phases 0 to 4 are done. Phases 5 to 7
+   are built and in review (PolyKybdHost #1298 to #1305). The phases were reordered on 2026-12-22 to include the built-in languages: see
    *The same choices for the built-in languages* and *Phases* in the proposal.
    Before the Windows part ships, test on a real Windows 11 x64 computer (UAC prompt,
-   memory integrity, Smart App Control).
+   memory integrity, Smart App Control). Until then the setting `dev_win_layout_install`
+   hides it.
 
 1. **Slot output section.** Decided 2026-12-22: 8 KB per user language, the legend
    sector plus one output sector in a new block of 16 sectors below the user languages
@@ -80,8 +81,9 @@ against firmware 1.25.0 / host 1.41.0 (16 slots).
    types its mark through a 1,166 B firmware table, and Caps repeats the base output
    when both legends are equal.
 2. **Composition table: resource bundle `compose`, file `compose.plyc`** (decided
-   2026-12-22). One table for the whole keyboard, data-only like `.plyd`, built by the
-   host from the Unicode data: 29 marks, 782 pairs, about 3.1 KB. Slot **8 KB**, taken
+   2026-12-22). One table for the whole keyboard, data-only like `.plyd`, written by
+   `keyboards/polykybd/features/compose/compose_table.py` in qmk_firmware: 29 marks, 781
+   pairs, 3,342 B. Slot **8 KB**, taken
    from `fantasy` (128 → 120 KB; `compose` at 0x147000..0x149000, index 10). Resource
    layout version 7 in firmware (`FONTPACK_BUNDLE_LIST`) and host (`bundles.json`).
    Without the bundle a dead key types the spacing accent, then the next key.
