@@ -94,7 +94,11 @@ against firmware 1.25.0 / host 1.41.0 (16 slots).
    other Indic layouts count as "another layout" (11–12 of 26 letters differ from
    Windows InScript). Worth a look; and the 1,978 listed differences, most in
    complex scripts, need review per script.
-7. **Separate issue found while measuring:** `emojidict` cs is 124,172 B, 95% of its
+7. **CLDR data bugs:** drafts in `proposals/cldr-tickets.md` (mt rows, ja-Latn leading
+   gap, fr escape and 14 marker keys without display, pt-abnt2 dead keys without
+   transforms). Checked 2026-12-22: still in `release-49` and `main` `a08ef0b`, no open
+   ticket. The maintainer files them.
+8. **Separate issue found while measuring:** `emojidict` cs is 124,172 B, 95% of its
    128 KB slot (`docs/features/emoji-search.md` still says 121 KB / 94%).
 
 ### Follow-up proposal (separate from the CLDR paths, written up in `findings.md`)

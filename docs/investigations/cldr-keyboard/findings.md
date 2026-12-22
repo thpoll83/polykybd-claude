@@ -84,16 +84,16 @@ Recommendation: a, then b. Context scripts stay with an OS input method.
 2. `mt.xml`: base row 2 lacks the apostrophe and Shift row 0 the asterisk. Windows, XKB
    and the PolyKybd table agree with each other against CLDR. Data bug?
 3. `ja-Latn.xml`: the number row has 13 keys for 14 positions. Data bug?
-4. `fr.xml`: `\\u0300` is a bad escape, and 13 of 18 dead keys have no `display`. Should
+4. `fr.xml`: `\\u0300` is a bad escape, and 14 of 23 marker keys have no `display`. Should
    a marker key without a `display` be a validation error?
 5. `pt-t-k0-abnt2.xml`: dead keys without transforms ("TODO"). Planned?
 6. Is a Shift+AltGr level expected in every hardware layout, or only where the OS has one?
 
-## Open questions for the maintainer
+## Questions for the maintainer: answered 2026-12-22
 
-- cs-CZ and sk-SK show digits on Caps Lock of the number row; Windows and XKB type
-  Ě Š Č … there.
-- pt-BR AltGr+C: ₢ (Windows) or © (XKB)?
-- Output slots: the four open decisions in `proposals/output-slots.md`.
-- Report the CLDR data bugs above upstream?
-- Where to keep this folder (it is outside every repo and is lost with the container).
+- cs-CZ and sk-SK Caps Lock on the number row: showed digits; now the capitals
+  (cs-CZ on all OS; sk-SK on Linux and macOS, lower case on Windows). qmk_firmware #564.
+- pt-BR AltGr+C: per OS, ₢ Windows, © Linux, ç macOS. qmk_firmware #564.
+- Output slots: all decisions made, see `proposals/output-slots.md`.
+- CLDR data bugs: to be reported upstream; drafts in `proposals/cldr-tickets.md`.
+- This folder: kept in polykybd-claude `docs/investigations/cldr-keyboard/`.
