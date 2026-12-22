@@ -375,7 +375,10 @@ you act on it — that is the standing check the CLAUDE.md rules still carry.
     stacked. Seen on #211 (2026-08-17), stacked on #210. Two ways out, and prefer the
     first: **let the parent merge** — GitHub then retargets the child to `PolyKybd`
     and auto-review applies again (confirm a review actually lands; a base change may
-    not itself trigger one). Otherwise spend a slot on `@coderabbitai review`, which
+    not itself trigger one). ⚠️ A base change also CANCELS a review in progress, and
+    nothing is posted: docs#270 (2026-12-19) was retargeted to `main` while CodeRabbit
+    reviewed it, its status comment went back to "Review skipped", and only a second
+    `@coderabbitai review` produced the review. Retarget before you ask, or ask again. Otherwise spend a slot on `@coderabbitai review`, which
     works on a stacked PR but costs the same org-wide budget as any other request.
     ⚠️ Do **not** read the resulting quiet board as "no findings" — nothing read it.
   - ⚠️ **Sourcery's rate-limit is QUIETER than CodeRabbit's: the `Sourcery review`

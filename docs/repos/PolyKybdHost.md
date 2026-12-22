@@ -40,6 +40,12 @@ xvfb-run -a .venv/bin/python scripts/run_tests.py --timeout 600   # whole suite:
   into the venv before it runs; still read the `Ran N` line.
 - ⚠️ **Baseline in place, not in a `/tmp` worktree**, which skips every test gated on
   `../qmk_firmware`.
+- ⚠️ **Do not change the checkout while a test run from it is still going**: no
+  `git stash`, checkout or merge. The full suite takes about 15 minutes and imports
+  each test module only when it reaches it, so a module loaded after the change tests
+  the other code. On 2026-12-19 a `git stash` 10 minutes into a full run put the old
+  code under it; the run was trusted only because its two failures were unrelated.
+  Wait for the run to end.
 - ⚠️ **A test that builds `PolyForwarder` starts three real things.** `BrowserUrlSource`
   binds 127.0.0.1:50164. `editor_plugins.start_refresh_thread()` and a
   `browser_extension.update_if_outdated` thread can rewrite integrations that the user

@@ -543,6 +543,12 @@ head got a full result.
   fix works. Hold the commit locally and push when the run has finished.
 - A push may cancel a run whose result no longer matters, for example a run on code
   that a pending fix already replaces.
+- ⚠️ A `check_suite.completed` notice does not mean the jobs have finished: it can
+  arrive while they are still queued. Read every job
+  (`gh api repos/<o>/<r>/commits/<sha>/check-runs --jq '.check_runs[]|.name+" "+.status+" "+(.conclusion//"-")'`)
+  and count a job only at `completed` with a conclusion. On PolyKybdHost#1218
+  (2026-12-19) a push on such a notice cancelled all three unit suites, and the
+  notice for the next head came while its jobs were queued too.
 - Push the review fixes of one round together, not one push per finding.
 - ⚠️ A merge conflict also stops CI: GitHub starts no `pull_request` workflow for a PR
   that conflicts with its base, so a head with a conflict gets no unit suites at all
