@@ -25,7 +25,8 @@ u.LoadKeyboardLayoutW.argtypes = [W.LPCWSTR, W.UINT]
 u.UnloadKeyboardLayout.argtypes = [C.c_void_p]
 u.MapVirtualKeyExW.argtypes = [W.UINT, W.UINT, C.c_void_p]
 u.ToUnicodeEx.argtypes = [W.UINT, W.UINT, C.c_char_p, W.LPWSTR, C.c_int, W.UINT, C.c_void_p]
-u.CreateWindowExW.restype = W.HWND
+u.CreateWindowExW.restype = u.GetForegroundWindow.restype = W.HWND
+u.ShowWindowAsync.argtypes = [W.HWND, C.c_int]
 u.CreateWindowExW.argtypes = [W.DWORD, W.LPCWSTR, W.LPCWSTR, W.DWORD] + [C.c_int] * 4 + [
     W.HWND, W.HMENU, W.HINSTANCE, W.LPVOID]
 KEY = r"SYSTEM\CurrentControlSet\Control\Keyboard Layouts"
@@ -159,9 +160,11 @@ def typed(hkl):
     win = u.CreateWindowExW(0, "EDIT", "", 0x10CF0000, 50, 50, 600, 200, None, None, None, None)
     front = C.create_unicode_buffer(99)
     u.GetWindowTextW(u.GetForegroundWindow(), front, 99)
-    u.keybd_event(0x12, 0, 0, 0)  # an Alt press lets this process take the foreground
-    u.keybd_event(0x12, 0, 2, 0)
     u.SetForegroundWindow(win)
+    if u.GetForegroundWindow() != win:  # windows-11-arm shows a "Microsoft account" window
+        u.ShowWindowAsync(u.GetForegroundWindow(), 6)
+        pump(1)
+        u.SetForegroundWindow(win)
     u.SetFocus(win)
     pump(0.5)
     u.ActivateKeyboardLayout(hkl, 0)

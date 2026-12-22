@@ -21,6 +21,7 @@ func describe(_ s: TISInputSource) -> String {
         + " selected=\(str(s, kTISPropertyInputSourceIsSelected))"
 }
 func find(_ id: String) -> TISInputSource? {
+    _ = all(true)
     return all(true).first { str($0, kTISPropertyInputSourceID) == id }
 }
 func matches(_ t: String) -> [String] {
@@ -104,7 +105,7 @@ func type(_ id: String, _ tap: Bool) {
 setbuf(stdout, nil)
 let a = CommandLine.arguments
 switch a[1] {
-case "find": print(matches(a[2]).isEmpty ? "NOT LISTED" : matches(a[2]).joined(separator: "\n"))
+case "find": print("first query:", matches(a[2]).isEmpty ? "NOT LISTED" : "listed"); print(matches(a[2]).isEmpty ? "NOT LISTED" : matches(a[2]).joined(separator: "\n"))
 case "register": print("TISRegisterInputSource", TISRegisterInputSource(URL(fileURLWithPath: a[2]) as CFURL),
                        "same process:", matches("polykybd"))
 case "enable": print("enable", find(a[2]).map { TISEnableInputSource($0) } ?? -1)

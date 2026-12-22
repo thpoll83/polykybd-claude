@@ -7,7 +7,9 @@ import plistlib
 import sys
 
 NAME = "PolyKybd slot 1"
-SOURCE_ID = "org.polykybd.keyboardlayout.test.slot1"
+# No TISInputSourceID in the Info.plist: macOS 15 then reported two ids for one layout
+# (this derived one on the first query of a process, the declared one afterwards).
+BUNDLE_ID = "org.polykybd.keyboardlayout.test"
 CODES = dict(zip("asdfhgzxcv", range(10)), b=11, q=12, w=13, e=14, r=15, y=16, t=17, o=31, u=32,
              i=34, p=35, l=37, j=38, k=40, n=45, m=46)
 CODES.update(zip("1234650", (18, 19, 20, 21, 22, 23, 29)))
@@ -75,11 +77,10 @@ def write(path, version="v1"):
     os.makedirs(res, exist_ok=True)
     write(os.path.join(res, NAME + ".keylayout"), version)
     with open(os.path.join(path, "Contents", "Info.plist"), "wb") as f:
-        plistlib.dump({"CFBundleIdentifier": "org.polykybd.keyboardlayout.test",
+        plistlib.dump({"CFBundleIdentifier": BUNDLE_ID,
                        "CFBundleName": "PolyKybd", "CFBundleVersion": version[1:],
                        "CFBundlePackageType": "BNDL",
-                       "KLInfo_" + NAME: {"TISInputSourceID": SOURCE_ID,
-                                          "TISIntendedLanguage": "en",
+                       "KLInfo_" + NAME: {"TISIntendedLanguage": "en",
                                           "TICapsLockLanguageSwitchCapable": False}}, f)
 
 
