@@ -389,11 +389,26 @@ Open points:
    systems. The Windows download check is done (above): add only the layout.
 4. (Done.) Route A: firmware output sector, resolver, protocol increase; remap and Unicode cells,
    for user slots and built-in languages together.
-5. (Built, in review.) Route A: dead keys and the `compose.plyc` bundle (resource layout version 7, 8 KB
+5. (Built. Firmware merged, host in review.) Route A: dead keys and the `compose.plyc` bundle (resource layout version 7, 8 KB
    from `fantasy`), the mark-glyph table.
-6. Generated layouts for built-in languages (the table above comes first), and route B for
+6. (Built, in review.) Generated layouts for built-in languages, and route B for
    macOS and Windows.
-7. CLDR import of outputs.
+7. (Built, in review.) CLDR import of outputs: a button in the User languages window
+   (`polyhost/services/cldr_keyboard.py`). It takes four levels and one-accent dead keys.
+   It counts what it leaves out.
+
+State of phase 6 (2026-12-22):
+
+- Built-in languages that get a generated layout, because the system has none. Linux:
+  bn-BD, ck-US, ne-NP, ur-PK. macOS: am-ET, bo-CN, hy-AM, ks-IN, ta-IN, ti-ER, ti-ET, ur-PK.
+  Windows: am-ET, nqo-GN, sd-PK, ti-ER, ti-ET. Japanese, Korean and Chinese need an input
+  method and are left out.
+- Open: ha-NG and ks-IN on Linux have a related system layout that lacks some letters of
+  the legends. The host offers the system layout and does not say which letters are missing.
+- Windows is behind the setting `dev_win_layout_install` (default off). Not tested on a
+  real computer: the administrator prompt, memory integrity (HVCI), Smart App Control, a
+  sign-out, Windows 10 and 11 on x64.
+- macOS is not tested on version 14 or newer, or on an Apple chip, outside CI.
 
 ## Decisions
 
