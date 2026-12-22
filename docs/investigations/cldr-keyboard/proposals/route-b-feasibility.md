@@ -31,7 +31,7 @@ What follows for the host:
 - A cell with two or three characters cannot be installed on Linux. The dialog names
   those keys; Unicode mode (route A) types them.
 - `~/.config/xkb/rules/evdev.xml` can already hold the user's own layouts: add and
-  remove only the `polykybd` entry, never write the whole file.
+  remove only the `polykybd_<tag>` entry of the language, never write the whole file.
 - ⚠️ **Correction (2026-12-22): a new layout can need one logout.** The tests above started
   the desktop with the files already in place, so they show only that a *changed* file needs
   none. Installed into a running desktop: GNOME Shell 46 reads `evdev.xml` once at its start

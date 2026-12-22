@@ -55,21 +55,25 @@ picks the slot's language (`input/macos_input_source.py` `TISSelectInputSource`,
 the host must do per system: [`route-b-feasibility.md`](route-b-feasibility.md).
 
 **One layout per language tag and computer** (`polykybd_<tag>`), not one per slot: two
-keyboards with different legends for the same tag share it.
+keyboards with different legends for the same tag share it. The last installation counts:
+the window compares the installed text with the connected keyboard's language and offers
+"Update the layout" when they differ. The host never changes it by itself.
 
 ## The same choices for the built-in languages (discussed 2026-12-22)
 
 About 60 of the 156 built-in languages have no layout of their own on an OS and use a
 related one from `res/forced_country_match_<os>.txt` (`PolyKybdHost/docs/architecture.md`).
 Another case: the OS has the layout, but it is not active. When the keyboard selects a
-language without an active layout, the host detects it and offers the choices below. It
-installs nothing by itself: the user clicks.
+language and no active layout types all of its characters, the host offers the choices
+below. It installs nothing by itself: the user clicks. An active related layout that types
+all characters is enough, so the host does not ask then. The user can still select Unicode
+for that language in the settings.
 
 | choice | offered when | needs |
 |---|---|---|
 | turn on the OS layout | the OS has it, but it is not active | normally no administrator rights |
 | install our generated layout | the OS has none that types the language's characters | administrator rights on Windows |
-| type as Unicode | always, except for languages that need an input method (IME) | Unicode input on the computer |
+| type as Unicode | always, also in the settings without an offer; not for languages that need an input method (IME) | Unicode input on the computer |
 
 - Never offer our generated layout as a smaller replacement for one the OS has.
 - An IME language gets instructions only.
