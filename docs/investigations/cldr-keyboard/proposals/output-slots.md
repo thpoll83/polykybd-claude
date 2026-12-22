@@ -389,13 +389,15 @@ Open points:
    systems. The Windows download check is done (above): add only the layout.
 4. (Done.) Route A: firmware output sector, resolver, protocol increase; remap and Unicode cells,
    for user slots and built-in languages together.
-5. (Built. Firmware merged, host in review.) Route A: dead keys and the `compose.plyc` bundle (resource layout version 7, 8 KB
+5. (Done.) Route A: dead keys and the `compose.plyc` bundle (resource layout version 7, 8 KB
    from `fantasy`), the mark-glyph table.
-6. (Built, in review.) Generated layouts for built-in languages, and route B for
+6. (Done.) Generated layouts for built-in languages, and route B for
    macOS and Windows.
-7. (Built, in review.) CLDR import of outputs: a button in the User languages window
+7. (Done.) CLDR import of outputs: a button in the User languages window
    (`polyhost/services/cldr_keyboard.py`). It takes four levels and one-accent dead keys.
-   It counts what it leaves out.
+   It counts what it leaves out. The variables of a file may not add more characters than
+   the file has: a chain of variables that double could fill the memory. The 12 hardware
+   layouts of `keyboards/3.0` use at most 0.5% of that.
 
 State of phase 6 (2026-12-22):
 
@@ -405,6 +407,11 @@ State of phase 6 (2026-12-22):
   method and are left out.
 - Open: ha-NG and ks-IN on Linux have a related system layout that lacks some letters of
   the legends. The host offers the system layout and does not say which letters are missing.
+- Tested in CI: a Windows runner installs a generated DLL, types with it and removes it.
+  An Intel Mac runner loads a generated layout and types every key, dead keys included.
+- On Windows, an update of a layout keeps the old version when the computer has more than
+  one user account: another account can have it in its language list. A process of 32 bits
+  (Python for x86) cannot install a layout.
 - Windows is behind the setting `dev_win_layout_install` (default off). Not tested on a
   real computer: the administrator prompt, memory integrity (HVCI), Smart App Control, a
   sign-out, Windows 10 and 11 on x64.
