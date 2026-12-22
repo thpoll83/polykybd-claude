@@ -61,7 +61,7 @@ the window compares the installed text with the connected keyboard's language an
 
 ## The same choices for the built-in languages (discussed 2026-12-22)
 
-About 60 of the 156 built-in languages have no layout of their own on an OS and use a
+Many of the 241 built-in languages have no layout of their own on an OS and use a
 related one from `res/forced_country_match_<os>.txt` (`PolyKybdHost/docs/architecture.md`).
 Another case: the OS has the layout, but it is not active. When the keyboard selects a
 language and no active layout types all of its characters, the host offers the choices
@@ -103,8 +103,16 @@ To check first:
      languages is unchanged.
    - The host must select by layout (KLID), because Windows reports the language the
      layout was added to. `input/win_helper.py` does this for Polish (214).
-   - Not measured: a user without administrator rights (the runner's user has them).
-2. Which of the related layouts lack characters of the language: a table of language,
+   - A user without administrator rights can add and remove a layout (Windows 11 and
+     Server 2025). A company policy can still block it: not measured.
+2. macOS: measured 2026-12-22 on macOS 15.8 (Intel). `TISEnableInputSource`,
+   `TISSelectInputSource` and `TISDisableInputSource` return 0, the system asks nothing and
+   the change is immediate.
+3. Which layout belongs to a language: a table made from measured key data
+   (`polyhost/res/os_layouts.json`, written by `scripts/gen_os_layouts.py` in the host
+   repo). The defaults of Windows are wrong for the legends in at least ten languages:
+   Dutch gets US-International, Azerbaijani, Bosnian and Uzbek a Cyrillic layout.
+4. Which of the related layouts lack characters of the language: a table of language,
    missing characters and OS. Known on Linux: `ha-NG` (no ɓ, ƙ) and `ks-IN`
    (`input/xkb_variants.py`).
 
