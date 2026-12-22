@@ -1,0 +1,47 @@
+# Temporary: installs a generated keyboard layout on throw-away runners.
+# Lives only on the branch test/route-b-layout-install; never merge it.
+# The commit message selects the jobs: [win], [mac].
+name: Route B layout install test
+on:
+  push:
+    branches: [test/route-b-layout-install]
+permissions:
+  contents: read
+jobs:
+  windows:
+    if: contains(github.event.head_commit.message, '[win]')
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {os: windows-2025, arch: x64, other: x86}
+          - {os: windows-2022, arch: x64, other: x86}
+          - {os: windows-11-arm, arch: arm64, other: x64}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        id: other
+        with: {python-version: '3.12', architecture: '${{ matrix.other }}'}
+      - uses: actions/setup-python@v5
+        id: main
+        with: {python-version: '3.12', architecture: '${{ matrix.arch }}'}
+      - shell: pwsh
+        env: {PYTHONUTF8: '1'}
+        run: |
+          [Console]::OutputEncoding = [Text.Encoding]::UTF8
+          & '${{ steps.main.outputs.python-path }}' route_b_test/route_b_windows/win_test.py '${{ steps.other.outputs.python-path }}'
+  macos:
+    if: contains(github.event.head_commit.message, '[mac]')
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, macos-26, macos-15-intel]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - run: route_b_test/route_b_macos/mac_enable.sh
+      - run: route_b_test/route_b_macos/mac_test.sh
+        if: always()

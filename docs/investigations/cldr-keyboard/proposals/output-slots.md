@@ -2,7 +2,7 @@
 
 Status: draft, 2026-12-22. Written against firmware 1.25.0 (16 slots, #563). Decided:
 composition as the `compose.plyc` bundle; mark glyphs type their mark; Caps repeats the
-base output; 8 KB per user language (legend sector + output sector). All four decisions at the end are made; open is the feasibility test of route B.
+base output; 8 KB per user language (legend sector + output sector). All four decisions at the end are made; route B passed its feasibility test on all three systems.
 
 ## Goal
 
@@ -32,44 +32,27 @@ The user chooses per slot:
 | for | trying a layout, no change to the computer | daily use |
 | how | the firmware types the slot's characters through the OS Unicode input (sections below) | the host generates an OS layout from the slot; after installation the keyboard sends plain keycodes |
 | typing | slower (several key events per character), no auto-repeat, fails in some places | native speed, auto-repeat, dead keys by the OS |
-| needs | the OS Unicode input once per computer (IBus, Unicode Hex Input, WinCompose) | one installation per computer |
+| needs | the OS Unicode input once per computer (IBus, WinCompose, macOS Accessibility permission) | one installation per computer |
 
 **Who installs.** The installation is always the user's own action in the PolyHost GUI
 ("Install as system layout"). MCP has no tool that generates or installs an OS layout:
 an assistant can define the slot (data only, as `define_language` today) and tell the
 user which host action to run. It never runs it. Reason: on Windows the layout is a
-compiled DLL in `System32` with an `HKLM` registry entry, and, as far as known
-(unverified), loaded by the kernel component `win32k`; a faulty one can affect the whole
-system.
+compiled DLL in `System32` with an `HKLM` registry entry, loaded by the kernel component
+`win32k.sys` (Microsoft KB 2686509); a faulty one can affect the whole system.
 
 | OS | installed file | location | rights |
 |---|---|---|---|
-| macOS | `.keylayout` (XML data) | `~/Library/Keyboard Layouts/` | user |
+| macOS | `.bundle` with a `.keylayout` (XML data) | `~/Library/Keyboard Layouts/` | user; the user confirms it once |
 | Linux | XKB `symbols` (text data) | `~/.config/xkb/` (libxkbcommon) | user |
-| Windows | `kbdXXXX.dll` built from a `.klc` | `System32`, `SysWOW64`, `HKLM\SYSTEM\CurrentControlSet\Control\Keyboard Layouts\<id>` | admin (UAC) |
+| Windows | DLL written by PolyHost, no compiler | `System32`, `SysWOW64`, `HKLM\SYSTEM\CurrentControlSet\Control\Keyboard Layouts\<id>` | admin (UAC) |
 
 After installation the host's existing switching selects the layout when the user
 picks the slot's language (`input/macos_input_source.py` `TISSelectInputSource`, GNOME
-`gsettings` `org.gnome.desktop.input-sources`, `input/win_helper.py`). If Windows
-installation turns out not to be possible from the host, Windows offers route A and a
-`.klc` export the user builds and installs with Microsoft's tool.
+`gsettings` `org.gnome.desktop.input-sources`, `input/win_helper.py`).
 
-**Verify first** (feasibility test, one small hand-written layout per OS):
-
-- macOS: copy the file, enable it with `TISRegisterInputSource` / `TISEnableInputSource`
-  without the Settings app; does it need a logout?
-- Linux: does a layout in `~/.config/xkb/` appear and work on GNOME and on KDE under
-  Wayland, and under X11?
-- Windows:
-  1. build: may PolyHost ship `kbdutool.exe` (MSKLC 1.4), or build with the WDK
-     keyboard layout sample?
-  2. ARM64: MSKLC has no ARM64 output;
-  3. install: DLL + registry with one UAC prompt; does a standard user account see it?
-  4. activate without the Settings app (`Set-WinUserLanguageList`);
-  5. update: replace a DLL that running programs have loaded, or a new file name, or a
-     logoff?
-  6. uninstall leaves nothing behind;
-  7. is the DLL really loaded by `win32k` (the risk statement above)?
+**Feasibility: passed on Linux, Windows and macOS (2026-12-22).** Results, limits and what
+the host must do per system: [`route-b-feasibility.md`](route-b-feasibility.md).
 
 ## Design
 
@@ -238,22 +221,29 @@ Output sector (4,096 B):
 
 | part | size | content |
 |---|---|---|
-| magic, version, length | 8 B | absent (0xFF) = no outputs |
-| kind bitmap | 54 × 4 × 2 bit = 54 B | per cell: inherit / Unicode / remap / dead |
-| remap list | n × 3 B | key and level (1 B: 6 + 2 bit, as in the override list), HID keycode (1 B), modifiers (1 B) |
-| override list | variable | key and level (1 B), count (1 B), code points (3 B each, up to 3) |
+| magic `PKLO`, version (2 B), length (2 B) | 8 B | absent (0xFF) = no outputs; the length includes the CRC |
+| kind bitmap | 54 × 4 × 2 bit = 54 B | per cell: 0 inherit, 1 Unicode, 2 remap, 3 dead; cell = key × 4 + level, lowest bits first |
+| remap list | n × 3 B | cell (1 B), HID keycode (1 B, 0x04..0xA4), modifiers (1 B: 0x02 Shift, 0x40 AltGr); n = the remap cells in the bitmap, sorted by cell |
+| override list | variable | cell (1 B), count (1 B), code points (3 B each, up to 3), sorted by cell |
 | CRC32 | 4 B | over the section, written last |
 
 Room for lists: 4,096 − 66 = 4,030 B. All 54 keys remapped at one level (162 B) leave 3,868 B:
 773 one-code-point overrides (5 B each), or 351 with three code points (11 B each). The variable
-entry closes the one-code-point gap of the 384 B draft.
+entry closes the one-code-point gap of the 384 B draft. With three code points on all
+216 cells the section is 2,442 B, so every language fits.
+
+This format is in PolyKybdHost `polyhost/services/user_lang_outputs.py` (phase 1). Until
+the firmware stores it (phase 3), the host keeps the bytes in a file on the computer, named
+after the language tag and the CRC32 of the legends.
 
 Three rules keep the lists short:
 
 - A Unicode cell types its own legend. Only a cell whose output differs from its legend
   (for example a legend drawn with a base form) needs an override entry.
 - A dead cell takes its mark from its legend: the `DK_*` glyphs (U+10004E..U+10005A)
-  map to fixed combining marks in a firmware table, so a dead cell costs no bytes.
+  map to fixed combining marks in a firmware table, so a dead cell costs no bytes. A dead
+  cell with another legend, or with a mark that has no `DK_*` glyph (U+0309), stores the
+  mark as an override entry with one code point.
 - An inherit cell types what the OS layout types for that key, as today.
 - **A mark glyph types its mark** (decided 2026-12-22). Indic, Khmer, Tibetan and other
   tables draw combining marks with private-use glyphs that show the mark on a dotted
@@ -298,9 +288,11 @@ Open points:
 
 ## Limits
 
-- **Unicode input depends on the OS setup**: Linux needs IBus (Ctrl+Shift+U); macOS needs
-  the "Unicode Hex Input" input source active; Windows needs WinCompose (PolyKybd's
-  fork). Without it, Unicode cells type garbage.
+- **Unicode input depends on the OS setup**: Linux needs IBus (Ctrl+Shift+U); Windows needs
+  WinCompose (PolyKybd's fork). On macOS the host's MacCompose mode
+  (`polyhost/input/mac_compose.py`, protocol 38+) types on every input source and needs
+  the Accessibility permission; without it, "Unicode Hex Input" must be active. Without
+  any of these, Unicode cells type garbage.
 - Unicode input is slow (several key events per character), has no OS auto-repeat, and
   fails in some places (terminals without IBus, games, remote desktop, some password
   fields). Remap cells have none of these limits.
@@ -330,5 +322,5 @@ Open points:
    `fantasy`); see Dead keys.
 4. Unicode mode not set up: decided 2026-12-22, the host warns, and the firmware falls
    back to keycodes (legends only; remap cells keep working) while the host reports the
-   input method missing. The checks (IBus running, Unicode Hex Input active, WinCompose
-   running) are not verified yet.
+   input method missing. The host already detects WinCompose (`wincompose_running()`) and
+   the MacCompose tap; the IBus check is not verified yet.
