@@ -30,7 +30,33 @@ ISO = [('E00', 'KC_GRAVE', 0x29)] + \
 # Windows, and both give KEY_BACKSLASH on Linux (hid-input.c). Treat KC_BSLS as C12.
 # KC_IME is KC_NUBS (B00) on every non-ANSI language (keycode_helper.h:336-340).
 ALIASES = {'KC_BSLS': 'KC_NUHS', 'KC_BACKSLASH': 'KC_NUHS', 'KC_IME': 'KC_NUBS',
-           'KC_SPC': 'KC_SPACE', 'KC_SEMICOLON': 'KC_SCLN'}
+           'KC_SPC': 'KC_SPACE', 'KC_SEMICOLON': 'KC_SCLN',
+           # short QMK names used by keymap_german.h
+           'KC_GRV': 'KC_GRAVE', 'KC_MINS': 'KC_MINUS', 'KC_EQL': 'KC_EQUAL',
+           'KC_QUOT': 'KC_QUOTE', 'KC_COMM': 'KC_COMMA', 'KC_SLSH': 'KC_SLASH'}
+
+
+
+def _locale_aliases():
+    """DE_* names of quantum/keymap_extras/keymap_german.h that are one plain keycode
+    (`#define DE_Z KC_Y`): layer _L3 uses them. Shifted ones (`S(DE_4)`) are skipped."""
+    out = {}
+    path = os.path.join(FW, 'quantum', 'keymap_extras', 'keymap_german.h')
+    for line in open(path, encoding='utf-8'):
+        m = re.match(r'#define\s+(DE_\w+)\s+(KC_\w+)\b', line)
+        if m:
+            out[m.group(1)] = m.group(2)
+    return out
+
+
+def canon(kc):
+    """The keycode a keymap token sends, in the names ISO uses."""
+    kc = strip_modtap(kc)
+    kc = LOCALE.get(kc, kc)
+    return ALIASES.get(kc, kc)
+
+
+LOCALE = _locale_aliases()
 
 
 def load_layout():
@@ -83,7 +109,7 @@ def main():
     for b in base:
         idx = {}
         for i, kc in enumerate(layers[b]):
-            kc = ALIASES.get(strip_modtap(kc), strip_modtap(kc))
+            kc = canon(kc)
             idx.setdefault(kc, []).append(i)
         by_layer[b] = idx
     rows = []
@@ -107,7 +133,7 @@ def main():
     for b in base:
         missing_iso = [r['iso_pos'] for r in rows if not r[f'{b[1:]}_index']]
         extra = [(i, layers[b][i], layout[i]['matrix']) for i in range(len(layout))
-                 if ALIASES.get(strip_modtap(layers[b][i]), strip_modtap(layers[b][i])) not in iso_kcs]
+                 if canon(layers[b][i]) not in iso_kcs]
         lines.append(f'## {b}\n\nISO positions with no key: {", ".join(missing_iso) or "none"}\n')
         lines.append(f'Keys outside the ISO block ({len(extra)}): ' +
                      ', '.join(f'{i}:{kc}@{m}' for i, kc, m in extra) + '\n')

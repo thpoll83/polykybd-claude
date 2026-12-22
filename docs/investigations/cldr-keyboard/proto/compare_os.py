@@ -23,7 +23,7 @@ sys.path[:0] = [HERE, os.path.join(FW, 'lang', 'scripts'), os.path.join(FW, 'lan
 import gen_altgr_levels as gal  # noqa: E402
 from cldrkb import KB_DIR, MARKER_RE, Keyboard  # noqa: E402
 from compile_slot import derived_marks, level_of  # noqa: E402
-from shift_preview import resolve_cell  # noqa: E402
+from shift_preview import _fold_dead_keys, resolve_cell  # noqa: E402
 from split72_map import ISO  # noqa: E402
 
 CLDR42 = os.environ.get('CLDR42', '/tmp/cldr42/keyboards')  # CLDR release-42 keyboards/ (see PLAN.md, Rebuild)
@@ -33,6 +33,13 @@ SCAN_ISO[0x73] = 'B11'   # ABNT2 key right of B10
 EQUIV = str.maketrans({'˜': '~', 'ˆ': '^', '˚': '°'})
 ISO_ROW = {pos: kc for pos, kc, _ in ISO}
 POLY_ROW = {'KC_NUHS': 'KC_BACKSLASH', 'KC_NUBS': 'KC_NONUS_BACKSLASH', 'KC_SCLN': 'KC_SEMICOLON'}
+
+
+def md(v):
+    """A legend as Markdown table text: · for none, table and emphasis characters escaped."""
+    if v is None:
+        return '·'
+    return ''.join('\\' + ch if ch in '\\|*_`[]<>' else ch for ch in v)
 
 
 def norm(s):
@@ -93,7 +100,8 @@ def poly(tag):
                                           capture_output=True, text=True).stdout)['cells']
 
     def text(cell):
-        cps = resolve_cell(cell, names) if cell is not None else None
+        # A DK_* glyph (private use) counts as its spacing accent (docs/lang/dead-keys.md).
+        cps = _fold_dead_keys(resolve_cell(cell, names), names) if cell is not None else None
         return ''.join(chr(c) for c in cps if c >= 0x20) if cps else None
 
     out = {}
@@ -121,7 +129,9 @@ def compare(title, cldr_file, tag, xkb=None, win_tag=None):
              '| key | level | cldr3 | win | xkb | poly |', '|---|---|---|---|---|---|']
     counts = {k: 0 for k in ('win', 'xkb', 'poly')}
     total = 0
-    for pos, _kc, _ in ISO:
+    # B11 is the ABNT2 key right of B10 (scan 0x73); Split72 has no such key, so poly is
+    # empty there.
+    for pos in [p for p, _kc, _ in ISO] + ['B11']:
         if pos == 'A03':
             continue
         for lv in LEVELS:
@@ -136,8 +146,8 @@ def compare(title, cldr_file, tag, xkb=None, win_tag=None):
             for s in diff:
                 counts[s] += 1
             if diff:
-                lines.append(f'| {pos} | {lv} | {c or "·"} | ' + ' | '.join(
-                    (f'**{vals[s] or "·"}**' if s in diff else (vals[s] or '·')) for s in ('win', 'xkb', 'poly')) + ' |')
+                lines.append(f'| {pos} | {lv} | {md(c)} | ' + ' | '.join(
+                    (f'**{md(vals[s])}**' if s in diff else md(vals[s])) for s in ('win', 'xkb', 'poly')) + ' |')
     lines.insert(2, f'{total} key/level cells with a legend in any source. Cells that differ from cldr3: '
                     f'win {counts["win"]}, xkb {counts["xkb"]}, poly {counts["poly"]} '
                     '(poly not counted at shift+altgr). Bold = differs from cldr3, · = no legend.\n')

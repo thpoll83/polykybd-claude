@@ -111,8 +111,12 @@ like `base/user_lang_store.h`.
 A dead cell arms one combining mark (U+0300 ..), taken from its `DK_*` legend. The next
 key press:
 
-- a Unicode or inherited character that has a precomposed form with that mark → the
-  precomposed character (é);
+- a key whose character has a precomposed form with that mark → the precomposed
+  character (é). The character is the cell's Unicode output; for a remap or inherit
+  cell, which sends a keycode and lets the OS layout choose the character, the firmware
+  uses the cell's legend instead (the legend shows what the OS types; checked for the
+  built-in tables by `lang/scripts/check_legends_os.py`). A legend that is not one
+  character, or an empty cell, does not compose;
 - Space → the accent's spacing form (´), the usual OS behaviour;
 - anything else → the spacing form, then the key's own output;
 - Esc, Backspace, a layer or language change → cancel.
@@ -236,11 +240,11 @@ Output sector (4,096 B):
 |---|---|---|
 | magic, version, length | 8 B | absent (0xFF) = no outputs |
 | kind bitmap | 54 × 4 × 2 bit = 54 B | per cell: inherit / Unicode / remap / dead |
-| remap list | n × 3 B | key (1 B), HID keycode (1 B), modifiers (1 B) |
+| remap list | n × 3 B | key and level (1 B: 6 + 2 bit, as in the override list), HID keycode (1 B), modifiers (1 B) |
 | override list | variable | key and level (1 B), count (1 B), code points (3 B each, up to 3) |
 | CRC32 | 4 B | over the section, written last |
 
-Room for lists: 4,096 − 66 = 4,030 B. All 54 keys remapped (162 B) leave 3,868 B:
+Room for lists: 4,096 − 66 = 4,030 B. All 54 keys remapped at one level (162 B) leave 3,868 B:
 773 one-code-point overrides (5 B each), or 351 with three code points (11 B each). The variable
 entry closes the one-code-point gap of the 384 B draft.
 

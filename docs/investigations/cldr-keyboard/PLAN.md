@@ -45,7 +45,7 @@ CLDR `main` is at `790c106` and Keyman `master` at `38d8b04` (20.0.19). Both are
 
 - **T1 Spec delta.** No change to the elements we use since CLDR 45. The dev spec (CLDR 50) is a draft as a whole document.
 - **T2 Inventory.** `data/inventory.csv`, 13 files. The list of minority-language findings is now compared against PolyKybd's own coverage (item 1 above).
-- **T3 Split72 mapping.** `data/split72_iso_map.csv`. The map is keyed by HID keycode, so it works on every base layer.
+- **T3 Split72 mapping.** `data/split72_iso_map.csv`. The map is keyed by HID keycode and resolves the `DE_*` aliases of `_L3`, so all 48 positions are found on every base layer.
 - **T4a Transform classes.** `data/transforms_classified.csv`. A firmware state machine can run the dead-key class. The context and reorder classes need text history.
 
 - **T4b Compile to the user-slot format.** `proto/compile_slot.py`, `data/slots/`: all 12 hardware layouts encode; the report lists short rows, dropped layers, markers without `display` and missing glyphs.

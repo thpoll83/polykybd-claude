@@ -30,8 +30,8 @@ are context rules of three files: egy 6,309, xct 187, pgd 88. fr has 36 dead-key
 
 `data/split72_iso_map.csv` and `data/split72_unmapped.md`, from `proto/split72_map.py`:
 Split72 index → keycode → ISO name → set-1 code → CLDR row/column. All 48 ISO positions
-exist on layers `_L0`, `_L1`, `_L2`, `_L4`; `_L3` uses `DE_*` aliases of the same
-keycodes. The key beside Enter is `KC_BACKSLASH`; the Split72 keymap has no
+exist on all five base layers `_L0` to `_L4`; `_L3` names them with the `DE_*`
+aliases of `quantum/keymap_extras/keymap_german.h`, which the script resolves. The key beside Enter is `KC_BACKSLASH`; the Split72 keymap has no
 `KC_NONUS_HASH`.
 
 ## 4. Prototype compiler and font coverage
@@ -62,8 +62,11 @@ copies, fr-CH).
 
 Dropped at the maintainer's request. The firmware does not need Keyman to show a
 CLDR layout or to type its characters (path b). Keyman, or another input method, is
-needed only for scripts whose output depends on context: egy, xct, pgd and the reorder
-rules of bn. Those are 4 of the 13 CLDR files.
+needed only for scripts whose output depends on context
+(`data/transforms_classified.csv`, classes context and reorder): egy 6,309, xct 187,
+pgd 88, sa-Deva 50, bn 11 (1 context, 10 reorder) and pcm 1, plus the CLDR test file
+fr-t-k0-test (11 context, 3 reorder). That is 6 of the 13 CLDR files, 7 with the test
+file.
 
 ## Integration paths, effort
 
