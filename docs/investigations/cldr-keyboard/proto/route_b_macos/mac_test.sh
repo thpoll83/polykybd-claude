@@ -7,7 +7,7 @@ ID=org.polykybd.keyboardlayout.test.keylayout.PolyKybdslot1
 D="$HOME/Library/Keyboard Layouts"; B="$D/PolyKybd.bundle"
 t() { local n=$1; shift; echo "## $n"; perl -e 'alarm 60; exec @ARGV' "$@" 2>&1 | grep -v '^$'; }
 mkdir -p "$D"
-python3 mkbundle.py /tmp/x.keylayout
+F=$(mktemp -d); python3 mkbundle.py "$F/x.keylayout"
 
 (./tis watch polykybd 25 | sed 's/^/[running process] /') & W=$!
 sleep 2

@@ -53,7 +53,7 @@ sample (MS-PL) was not copied.
 | Defender scan of the DLL | no threats | no threats |
 | new version: new file, **same** layout number | old content, even after unloading | new content only after unloading |
 | new version: new file **and** new layout number | at once | at once |
-| removal: unload, delete files and registry keys | nothing left, no restart | same |
+| removal: unload, delete files and registry keys | the `System32` files and the registry keys are gone, no restart. The test did not delete its `SysWOW64` file, so that step is not tested | same, without a `SysWOW64` file |
 
 What follows for the host:
 

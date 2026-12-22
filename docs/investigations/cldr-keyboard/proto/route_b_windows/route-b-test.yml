@@ -1,5 +1,6 @@
 # Temporary: installs a generated keyboard layout on throw-away runners.
 # Lives only on the branch test/route-b-layout-install; never merge it.
+# The commit message selects the jobs: [win], [mac].
 name: Route B layout install test
 on:
   push:

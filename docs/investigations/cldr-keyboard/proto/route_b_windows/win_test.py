@@ -221,6 +221,8 @@ def main():
         "(Get-ItemProperty 'HKCU:/Keyboard Layout/Substitutes' | Out-String).Trim()" % A.upper()))
 
     out = r"C:\Users\Public\pk.txt"
+    if os.path.exists(out):
+        os.remove(out)          # never read the result of an earlier run
     subprocess.run(["runas", "/trustlevel:0x20000", 'cmd /c set PYTHONUTF8=1&& "%s" "%s" load %s > %s 2>&1'
                     % (sys.executable, os.path.abspath(__file__), A, out)], timeout=30)
     pump(6)
@@ -258,6 +260,9 @@ def main():
     say("6 layouts", layouts())
     say("6 delete v1 file", attempt(lambda: os.remove(path)))
     say("6 delete v2 file", attempt(lambda: os.remove(os.path.join(SYS32, "pkbd0v2.dll"))))
+    wow = os.path.join(os.environ["WINDIR"], "SysWOW64", "pkbd0v1.dll")
+    say("6 delete SysWOW64 file", attempt(lambda: os.remove(wow)))
+    say("6 delete pkwrite.tmp", attempt(lambda: os.remove(os.path.join(SYS32, "pkwrite.tmp"))))
     for i in (A, B):
         winreg.DeleteKey(winreg.HKEY_LOCAL_MACHINE, KEY + "\\" + i)
     step("6 load after removal", lambda: child(A))

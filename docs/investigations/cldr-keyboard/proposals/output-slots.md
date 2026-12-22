@@ -221,22 +221,29 @@ Output sector (4,096 B):
 
 | part | size | content |
 |---|---|---|
-| magic, version, length | 8 B | absent (0xFF) = no outputs |
-| kind bitmap | 54 × 4 × 2 bit = 54 B | per cell: inherit / Unicode / remap / dead |
-| remap list | n × 3 B | key and level (1 B: 6 + 2 bit, as in the override list), HID keycode (1 B), modifiers (1 B) |
-| override list | variable | key and level (1 B), count (1 B), code points (3 B each, up to 3) |
+| magic `PKLO`, version (2 B), length (2 B) | 8 B | absent (0xFF) = no outputs; the length includes the CRC |
+| kind bitmap | 54 × 4 × 2 bit = 54 B | per cell: 0 inherit, 1 Unicode, 2 remap, 3 dead; cell = key × 4 + level, lowest bits first |
+| remap list | n × 3 B | cell (1 B), HID keycode (1 B, 0x04..0xA4), modifiers (1 B: 0x02 Shift, 0x40 AltGr); n = the remap cells in the bitmap, sorted by cell |
+| override list | variable | cell (1 B), count (1 B), code points (3 B each, up to 3), sorted by cell |
 | CRC32 | 4 B | over the section, written last |
 
 Room for lists: 4,096 − 66 = 4,030 B. All 54 keys remapped at one level (162 B) leave 3,868 B:
 773 one-code-point overrides (5 B each), or 351 with three code points (11 B each). The variable
-entry closes the one-code-point gap of the 384 B draft.
+entry closes the one-code-point gap of the 384 B draft. With three code points on all
+216 cells the section is 2,442 B, so every language fits.
+
+This format is in PolyKybdHost `polyhost/services/user_lang_outputs.py` (phase 1). Until
+the firmware stores it (phase 3), the host keeps the bytes in a file on the computer, named
+after the language tag and the CRC32 of the legends.
 
 Three rules keep the lists short:
 
 - A Unicode cell types its own legend. Only a cell whose output differs from its legend
   (for example a legend drawn with a base form) needs an override entry.
 - A dead cell takes its mark from its legend: the `DK_*` glyphs (U+10004E..U+10005A)
-  map to fixed combining marks in a firmware table, so a dead cell costs no bytes.
+  map to fixed combining marks in a firmware table, so a dead cell costs no bytes. A dead
+  cell with another legend, or with a mark that has no `DK_*` glyph (U+0309), stores the
+  mark as an override entry with one code point.
 - An inherit cell types what the OS layout types for that key, as today.
 - **A mark glyph types its mark** (decided 2026-12-22). Indic, Khmer, Tibetan and other
   tables draw combining marks with private-use glyphs that show the mark on a dotted

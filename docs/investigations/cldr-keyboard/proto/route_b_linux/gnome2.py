@@ -26,11 +26,13 @@ def tap(k,mods=()):
 def run(src):
     S.set_value('sources',GLib.Variant('a(ss)',[('xkb',src)])); Gio.Settings.sync(); time.sleep(1)
     c=subprocess.Popen(['/usr/bin/python3.12',T+'/entry.py',out],env=env,stderr=subprocess.DEVNULL)
-    time.sleep(3); ev('Main.overview.hide()'); time.sleep(1)
-    SH,AG=42,100
-    for k,m in [(16,()),(16,(SH,)),(16,(AG,)),(16,(AG,SH)),(17,()),(40,()),(18,()),(30,()),(31,())]: tap(k,m)
-    tap(58); tap(16); tap(17); tap(58)
-    time.sleep(.5); r=open(out).read(); c.kill()
+    try:
+        time.sleep(3); ev('Main.overview.hide()'); time.sleep(1)
+        SH,AG=42,100
+        for k,m in [(16,()),(16,(SH,)),(16,(AG,)),(16,(AG,SH)),(17,()),(40,()),(18,()),(30,()),(31,())]: tap(k,m)
+        tap(58); tap(16); tap(17); tap(58)
+        time.sleep(.5); r=open(out).read()
+    finally: c.kill(); c.wait()
     print(src,'active|text =',r,[f'{ord(x):04X}' for x in r.split('|',1)[1]])
 
 f=T+'/.config/xkb/symbols/polykybd'; orig=open(f).read()

@@ -7,6 +7,3 @@
 - `win_test.py` (administrator) installs it, checks 17 key results with `ToUnicodeEx`,
   types into an edit control with `SendInput`, then updates and removes the layout.
   Optional argument: a second Python of another architecture.
-- `route-b-test.yml` runs this and `../route_b_macos/` on GitHub's runners. It was used on
-  the PolyKybdHost branch `test/route-b-layout-install`, which must never be merged. The
-  commit message selects the jobs: `[win]`, `[mac]`.
