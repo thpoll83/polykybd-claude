@@ -1,0 +1,270 @@
+{
+ "source": "cldr/keyboards/3.0/xct-Tibt-t-k0-qwerty.xml",
+ "locale": "xct-Tibt",
+ "keys": {
+  "KC_GRAVE": {
+   "normal": "༄",
+   "shift": "༄",
+   "caps": "༇",
+   "altgr": "࿓"
+  },
+  "KC_1": {
+   "normal": "༡",
+   "shift": "!",
+   "caps": "༓",
+   "altgr": "༪"
+  },
+  "KC_2": {
+   "normal": "༢",
+   "shift": "@",
+   "caps": "༉",
+   "altgr": "༫"
+  },
+  "KC_3": {
+   "normal": "༣",
+   "shift": "#",
+   "caps": "༚",
+   "altgr": "༬"
+  },
+  "KC_4": {
+   "normal": "༤",
+   "shift": "$",
+   "caps": "༛",
+   "altgr": "༭"
+  },
+  "KC_5": {
+   "normal": "༥",
+   "shift": "%",
+   "caps": "༜",
+   "altgr": "༮"
+  },
+  "KC_6": {
+   "normal": "༦",
+   "shift": "^",
+   "caps": "༝",
+   "altgr": "༯"
+  },
+  "KC_7": {
+   "normal": "༧",
+   "shift": "&",
+   "caps": "༞",
+   "altgr": "༰"
+  },
+  "KC_8": {
+   "normal": "༨",
+   "shift": "*",
+   "caps": "༟",
+   "altgr": "༱"
+  },
+  "KC_9": {
+   "normal": "༩",
+   "shift": "(",
+   "caps": "ྈ",
+   "altgr": "༲"
+  },
+  "KC_0": {
+   "normal": "༠",
+   "shift": ")",
+   "caps": "ྉ",
+   "altgr": "༳"
+  },
+  "KC_MINUS": {
+   "normal": "-",
+   "shift": "_",
+   "caps": "༕"
+  },
+  "KC_EQUAL": {
+   "normal": "=",
+   "shift": "+",
+   "caps": "༖"
+  },
+  "KC_Q": {
+   "normal": "ༀ",
+   "shift": "Q",
+   "caps": "Q"
+  },
+  "KC_W": {
+   "normal": "ཝ",
+   "shift": "W",
+   "caps": "W"
+  },
+  "KC_E": {
+   "normal": "ཨེ",
+   "shift": "ཨེ",
+   "caps": "ཨེ",
+   "altgr": "ཨཻ"
+  },
+  "KC_R": {
+   "normal": "ར",
+   "shift": "ཪ",
+   "caps": "ཪ",
+   "altgr": "རྲྀ"
+  },
+  "KC_T": {
+   "normal": "ཏ",
+   "shift": "ཐ",
+   "caps": "ཐ",
+   "altgr": "ཊ"
+  },
+  "KC_Y": {
+   "normal": "ཡ",
+   "altgr": "ཉ"
+  },
+  "KC_U": {
+   "normal": "ཨུ",
+   "shift": "ཨུ",
+   "caps": "ཨུ",
+   "altgr": "ཨཱུ"
+  },
+  "KC_I": {
+   "normal": "ཨི",
+   "shift": "ཨི",
+   "caps": "ཨི",
+   "altgr": "ཨཱི"
+  },
+  "KC_O": {
+   "normal": "ཨོ",
+   "shift": "ཨོ",
+   "caps": "ཨོ",
+   "altgr": "ཨཽ"
+  },
+  "KC_P": {
+   "normal": "པ",
+   "shift": "ཕ",
+   "caps": "ཕ"
+  },
+  "KC_LEFT_BRACKET": {
+   "normal": "༼ ",
+   "shift": "༺",
+   "caps": "["
+  },
+  "KC_RIGHT_BRACKET": {
+   "normal": "༽",
+   "shift": "༻",
+   "caps": "]"
+  },
+  "KC_BACKSLASH": {
+   "normal": "།",
+   "shift": "།",
+   "caps": "\\",
+   "altgr": "༏"
+  },
+  "KC_NONUS_HASH": {
+   "normal": "།",
+   "shift": "།",
+   "caps": "\\",
+   "altgr": "༏"
+  },
+  "KC_A": {
+   "normal": "ཨ",
+   "shift": "ཨཱ",
+   "caps": "ཨཱ",
+   "altgr": "ཨཱ"
+  },
+  "KC_S": {
+   "normal": "ས",
+   "shift": "ཥ",
+   "caps": "ཥ",
+   "altgr": "ཤ"
+  },
+  "KC_D": {
+   "normal": "ད",
+   "shift": "D",
+   "caps": "D",
+   "altgr": "ཌ"
+  },
+  "KC_G": {
+   "normal": "ག",
+   "shift": "G",
+   "caps": "G",
+   "altgr": "ང"
+  },
+  "KC_H": {
+   "normal": "ཧ",
+   "shift": "◌ཿ",
+   "caps": "◌ཿ",
+   "altgr": "◌ཿ"
+  },
+  "KC_J": {
+   "normal": "ཇ",
+   "shift": "J",
+   "caps": "J"
+  },
+  "KC_K": {
+   "normal": "ཀ",
+   "shift": "ཁ",
+   "caps": "ཁ"
+  },
+  "KC_L": {
+   "normal": "ལ",
+   "shift": "L",
+   "caps": "L",
+   "altgr": "རླྀ"
+  },
+  "KC_SEMICOLON": {
+   "normal": "༔",
+   "shift": "࿒",
+   "caps": "◌྄",
+   "altgr": "༴"
+  },
+  "KC_QUOTE": {
+   "normal": "འ",
+   "shift": "\"",
+   "caps": "འ"
+  },
+  "KC_Z": {
+   "normal": "ཟ",
+   "shift": "ཞ",
+   "caps": "ཞ"
+  },
+  "KC_X": {
+   "normal": "x",
+   "shift": "X",
+   "caps": "X",
+   "altgr": "ཥ"
+  },
+  "KC_C": {
+   "normal": "ཅ",
+   "shift": "ཆ",
+   "caps": "ཆ"
+  },
+  "KC_V": {
+   "normal": "ཝ",
+   "shift": "V",
+   "caps": "V"
+  },
+  "KC_B": {
+   "normal": "བ",
+   "shift": "B",
+   "caps": "B"
+  },
+  "KC_N": {
+   "normal": "ན",
+   "shift": "ཎ",
+   "caps": "ཎ",
+   "altgr": "ཎ"
+  },
+  "KC_M": {
+   "normal": "མ",
+   "shift": "◌ཾ",
+   "caps": "◌ཾ",
+   "altgr": "◌ཾ"
+  },
+  "KC_COMMA": {
+   "normal": ",",
+   "shift": "<",
+   "caps": ",",
+   "altgr": "◌༵"
+  },
+  "KC_DOT": {
+   "normal": ".",
+   "shift": ">",
+   "caps": ".",
+   "altgr": "◌༷"
+  },
+  "KC_SLASH": {
+   "shift": "?",
+   "altgr": "/"
+  }
+ }
+}

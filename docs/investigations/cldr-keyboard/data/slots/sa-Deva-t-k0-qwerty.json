@@ -1,0 +1,268 @@
+{
+ "source": "cldr/keyboards/3.0/sa-Deva-t-k0-qwerty.xml",
+ "locale": "sa-Deva",
+ "keys": {
+  "KC_GRAVE": {
+   "normal": "꣼",
+   "shift": "~",
+   "caps": "꣼",
+   "altgr": "ꣽ"
+  },
+  "KC_1": {
+   "normal": "१",
+   "shift": "!",
+   "caps": "१"
+  },
+  "KC_2": {
+   "normal": "२",
+   "shift": "@",
+   "caps": "२"
+  },
+  "KC_3": {
+   "normal": "३",
+   "shift": "#",
+   "caps": "३"
+  },
+  "KC_4": {
+   "normal": "४",
+   "shift": "$",
+   "caps": "४"
+  },
+  "KC_5": {
+   "normal": "५",
+   "shift": "%",
+   "caps": "५"
+  },
+  "KC_6": {
+   "normal": "६",
+   "shift": "^",
+   "caps": "६"
+  },
+  "KC_7": {
+   "normal": "७",
+   "shift": "&",
+   "caps": "७"
+  },
+  "KC_8": {
+   "normal": "८",
+   "shift": "*",
+   "caps": "८"
+  },
+  "KC_9": {
+   "normal": "९",
+   "shift": "(",
+   "caps": "९"
+  },
+  "KC_0": {
+   "normal": "०",
+   "shift": ")",
+   "caps": "०",
+   "altgr": "॰"
+  },
+  "KC_MINUS": {
+   "normal": "-",
+   "shift": "_",
+   "caps": "-",
+   "altgr": "ꣻ"
+  },
+  "KC_EQUAL": {
+   "normal": "=",
+   "shift": "+",
+   "caps": "=",
+   "altgr": "="
+  },
+  "KC_Q": {
+   "normal": "ॐ",
+   "shift": "ॐ",
+   "caps": "ॐ"
+  },
+  "KC_W": {
+   "normal": "व्",
+   "shift": "W",
+   "caps": "W"
+  },
+  "KC_E": {
+   "normal": "ए",
+   "shift": "ऐ",
+   "caps": "ऐ"
+  },
+  "KC_R": {
+   "normal": "र्",
+   "shift": "R",
+   "caps": "R",
+   "altgr": "ऋ"
+  },
+  "KC_T": {
+   "normal": "त्",
+   "shift": "थ्",
+   "caps": "थ्",
+   "altgr": "ट्"
+  },
+  "KC_Y": {
+   "normal": "य्",
+   "shift": "Y",
+   "caps": "Y",
+   "altgr": "ञ्"
+  },
+  "KC_U": {
+   "normal": "उ",
+   "shift": "ऊ",
+   "caps": "ऊ"
+  },
+  "KC_I": {
+   "normal": "इ",
+   "shift": "ई",
+   "caps": "ई"
+  },
+  "KC_O": {
+   "normal": "ओ",
+   "shift": "औ",
+   "caps": "औ"
+  },
+  "KC_P": {
+   "normal": "प्",
+   "shift": "फ्",
+   "caps": "फ्"
+  },
+  "KC_LEFT_BRACKET": {
+   "normal": "[",
+   "shift": "{",
+   "caps": "["
+  },
+  "KC_RIGHT_BRACKET": {
+   "normal": "]",
+   "shift": "}",
+   "caps": "]"
+  },
+  "KC_BACKSLASH": {
+   "normal": "।",
+   "shift": "।",
+   "caps": "\\",
+   "altgr": "◌॑"
+  },
+  "KC_NONUS_HASH": {
+   "normal": "।",
+   "shift": "।",
+   "caps": "\\",
+   "altgr": "◌॑"
+  },
+  "KC_A": {
+   "normal": "अ",
+   "shift": "आ",
+   "caps": "आ",
+   "altgr": "ऽ"
+  },
+  "KC_S": {
+   "normal": "स्",
+   "shift": "S",
+   "caps": "S",
+   "altgr": "श्"
+  },
+  "KC_D": {
+   "normal": "द्",
+   "shift": "ध्",
+   "caps": "ध्",
+   "altgr": "ड्"
+  },
+  "KC_F": {
+   "normal": "f",
+   "shift": "F",
+   "caps": "F"
+  },
+  "KC_G": {
+   "normal": "ग्",
+   "shift": "घ्",
+   "caps": "घ्",
+   "altgr": "ङ्"
+  },
+  "KC_H": {
+   "normal": "ह्",
+   "shift": "H",
+   "caps": "H",
+   "altgr": "◌ः"
+  },
+  "KC_J": {
+   "normal": "ज्",
+   "shift": "झ्",
+   "caps": "झ्"
+  },
+  "KC_K": {
+   "normal": "क्",
+   "shift": "ख्",
+   "caps": "ख्"
+  },
+  "KC_L": {
+   "normal": "ल्",
+   "shift": "ळ्",
+   "caps": "ळ्",
+   "altgr": "ऌ"
+  },
+  "KC_SEMICOLON": {
+   "normal": "◌ः",
+   "shift": "◌ः",
+   "caps": ";"
+  },
+  "KC_QUOTE": {
+   "normal": "'",
+   "shift": "\"",
+   "caps": "'"
+  },
+  "KC_Z": {
+   "normal": "z",
+   "shift": "Z",
+   "caps": "Z"
+  },
+  "KC_X": {
+   "normal": "x",
+   "shift": "X",
+   "caps": "X",
+   "altgr": "ष्"
+  },
+  "KC_C": {
+   "normal": "च्",
+   "shift": "छ्",
+   "caps": "छ्",
+   "altgr": "꣸"
+  },
+  "KC_V": {
+   "normal": "व्",
+   "shift": "V",
+   "caps": "V"
+  },
+  "KC_B": {
+   "normal": "ब्",
+   "shift": "भ्",
+   "caps": "भ्"
+  },
+  "KC_N": {
+   "normal": "न्",
+   "shift": "N",
+   "caps": "N",
+   "altgr": "ण्"
+  },
+  "KC_M": {
+   "normal": "म्",
+   "shift": "M",
+   "caps": "M",
+   "altgr": "◌ं"
+  },
+  "KC_COMMA": {
+   "normal": ",",
+   "shift": "<",
+   "caps": ",",
+   "altgr": "◌्"
+  },
+  "KC_DOT": {
+   "normal": ".",
+   "shift": ">",
+   "caps": ".",
+   "altgr": "◌़"
+  },
+  "KC_SLASH": {
+   "normal": "/",
+   "shift": "?",
+   "caps": "/",
+   "altgr": "√"
+  }
+ }
+}

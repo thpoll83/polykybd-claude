@@ -1,0 +1,194 @@
+{
+ "source": "cldr/keyboards/3.0/bn.xml",
+ "locale": "bn",
+ "keys": {
+  "KC_GRAVE": {
+   "normal": "◌ঁ",
+   "shift": "◌ং"
+  },
+  "KC_1": {
+   "normal": "১",
+   "shift": "!"
+  },
+  "KC_2": {
+   "normal": "২",
+   "shift": "@"
+  },
+  "KC_3": {
+   "normal": "৩",
+   "shift": "#"
+  },
+  "KC_4": {
+   "normal": "৪",
+   "shift": "$"
+  },
+  "KC_5": {
+   "normal": "৫",
+   "shift": "%"
+  },
+  "KC_6": {
+   "normal": "৬",
+   "shift": "^"
+  },
+  "KC_7": {
+   "normal": "৭",
+   "shift": "&"
+  },
+  "KC_8": {
+   "normal": "৮",
+   "shift": "*"
+  },
+  "KC_9": {
+   "normal": "৯",
+   "shift": "("
+  },
+  "KC_0": {
+   "normal": "০",
+   "shift": ")"
+  },
+  "KC_MINUS": {
+   "normal": "-",
+   "shift": "_"
+  },
+  "KC_EQUAL": {
+   "normal": "=",
+   "shift": "+"
+  },
+  "KC_Q": {
+   "normal": "…"
+  },
+  "KC_W": {
+   "normal": "ৱ",
+   "shift": "ঞ"
+  },
+  "KC_E": {
+   "normal": "◌ে",
+   "shift": "◌ৈ"
+  },
+  "KC_R": {
+   "normal": "র",
+   "shift": "◌ৃ"
+  },
+  "KC_T": {
+   "normal": "ত",
+   "shift": "থ"
+  },
+  "KC_Y": {
+   "normal": "য",
+   "shift": "য়"
+  },
+  "KC_U": {
+   "normal": "◌ু",
+   "shift": "◌ূ"
+  },
+  "KC_I": {
+   "normal": "◌ি",
+   "shift": "◌ী"
+  },
+  "KC_O": {
+   "normal": "◌ো",
+   "shift": "◌ৌ"
+  },
+  "KC_P": {
+   "normal": "প",
+   "shift": "ফ"
+  },
+  "KC_LEFT_BRACKET": {
+   "normal": "[",
+   "shift": "{"
+  },
+  "KC_RIGHT_BRACKET": {
+   "normal": "]",
+   "shift": "}"
+  },
+  "KC_BACKSLASH": {
+   "normal": "\\",
+   "shift": "|"
+  },
+  "KC_NONUS_HASH": {
+   "normal": "\\",
+   "shift": "|"
+  },
+  "KC_A": {
+   "normal": "◌া",
+   "shift": "ৗ"
+  },
+  "KC_S": {
+   "normal": "স",
+   "shift": "ষ"
+  },
+  "KC_D": {
+   "normal": "দ",
+   "shift": "ধ"
+  },
+  "KC_F": {
+   "normal": "ট",
+   "shift": "ঠ"
+  },
+  "KC_G": {
+   "normal": "গ",
+   "shift": "ঘ"
+  },
+  "KC_H": {
+   "normal": "হ"
+  },
+  "KC_J": {
+   "normal": "জ",
+   "shift": "ঝ"
+  },
+  "KC_K": {
+   "normal": "ক",
+   "shift": "খ"
+  },
+  "KC_L": {
+   "normal": "ল"
+  },
+  "KC_SEMICOLON": {
+   "normal": ";",
+   "shift": ":"
+  },
+  "KC_QUOTE": {
+   "normal": "'",
+   "shift": "\""
+  },
+  "KC_Z": {
+   "normal": "শ"
+  },
+  "KC_X": {
+   "normal": "◌্",
+   "shift": "্"
+  },
+  "KC_C": {
+   "normal": "চ",
+   "shift": "ছ"
+  },
+  "KC_V": {
+   "normal": "ড",
+   "shift": "ঢ"
+  },
+  "KC_B": {
+   "normal": "ব",
+   "shift": "ভ"
+  },
+  "KC_N": {
+   "normal": "ন",
+   "shift": "ণ"
+  },
+  "KC_M": {
+   "normal": "ম",
+   "shift": "ঙ"
+  },
+  "KC_COMMA": {
+   "normal": ",",
+   "shift": "<"
+  },
+  "KC_DOT": {
+   "normal": "।",
+   "shift": "◌়"
+  },
+  "KC_SLASH": {
+   "normal": "/",
+   "shift": "?"
+  }
+ }
+}
