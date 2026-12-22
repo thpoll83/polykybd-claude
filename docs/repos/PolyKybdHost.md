@@ -32,6 +32,12 @@ xvfb-run -a .venv/bin/python scripts/run_tests.py --timeout 600   # whole suite:
 - **Pass `--timeout 600` to `scripts/run_tests.py`, as CI does.** The runner's default
   per-test watchdog is 2 minutes; in the container it stopped a full run in the middle of a
   YAML parse (2026-12-22), and the run then reports nothing.
+- **CI runs a change for one system on Linux and that system only** (`scripts/ci_systems.py`
+  has the file list; a file not in it runs all three). When GitHub cancels the macOS job for
+  lack of a runner, a PR that changes no file of the macOS list can be merged without it,
+  also when it changes shared files; then read the run on `main`, which tests macOS
+  (maintainer's rule, 2026-12-22). A macOS job that ran and failed still blocks the merge.
+  [`docs/testing.md`](../../../PolyKybdHost/docs/testing.md) → *Unit tests in CI*.
 - ⚠️ **Never run the whole suite with `unittest discover -s ./tests`.** It puts
   `tests/` first on `sys.path`, `tests/tools/` shadows the repo's `tools/`, and you get
   ~26 failures and errors that do not exist.
