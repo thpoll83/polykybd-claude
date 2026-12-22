@@ -271,7 +271,7 @@ entry closes the one-code-point gap of the 384 B draft. With three code points o
 216 cells the section is 2,442 B, so every language fits.
 
 This format is in PolyKybdHost `polyhost/services/user_lang_outputs.py` (phase 1). Until
-the firmware stores it (phase 3), the host keeps the bytes in a file on the computer, named
+the firmware stores it (phase 4), the host keeps the bytes in a file on the computer, named
 after the language tag and the CRC32 of the legends.
 
 Three rules keep the lists short:
