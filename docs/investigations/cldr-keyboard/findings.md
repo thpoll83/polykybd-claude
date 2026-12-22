@@ -96,7 +96,10 @@ Recommendation: a, then b. Context scripts stay with an OS input method.
 
 - cs-CZ and sk-SK Caps Lock on the number row: showed digits; now the capitals
   (cs-CZ on all OS; sk-SK on Linux and macOS, lower case on Windows). qmk_firmware #564.
-- pt-BR AltGr+C: per OS, ₢ Windows, © Linux, ç macOS. qmk_firmware #564.
+- pt-BR AltGr+C: ₢ on Windows and macOS (Apple Brazilian-ABNT2, the macOS dump in
+  `lang/altgr_levels.yaml`), © on Linux. qmk_firmware #564. Open: the host prefers the
+  macOS source "Brazilian" (`polyhost/input/macos_input_source.py`), which types ç on
+  Option+C in CLDR 42's older data (not checked on a current Mac).
 - Output slots: all decisions made, see `proposals/output-slots.md`.
 - CLDR data bugs: to be reported upstream; drafts in `proposals/cldr-tickets.md`.
 - This folder: kept in polykybd-claude `docs/investigations/cldr-keyboard/`.
