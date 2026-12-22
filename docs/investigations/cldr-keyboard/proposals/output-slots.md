@@ -103,8 +103,10 @@ To check first:
      languages is unchanged.
    - The host must select by layout (KLID), because Windows reports the language the
      layout was added to. `input/win_helper.py` does this for Polish (214).
-   - A user without administrator rights can add and remove a layout (Windows 11 and
-     Server 2025). A company policy can still block it: not measured.
+   - A user without administrator rights can add and remove a layout. Measured
+     2026-12-22 on Windows 11 ARM64 and Server 2025 with `Set-WinUserLanguageList` in a
+     new account that is only in the group Users (`IsInRole(Administrator)` was False).
+     A company policy can still block it: not measured.
 2. macOS: measured 2026-12-22 on macOS 15.8 (Intel). `TISEnableInputSource`,
    `TISSelectInputSource` and `TISDisableInputSource` return 0, the system asks nothing and
    the change is immediate.

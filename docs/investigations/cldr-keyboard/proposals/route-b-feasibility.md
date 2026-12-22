@@ -56,7 +56,7 @@ sample (MS-PL) was not copied.
 | 17 results from `ToUnicodeEx`: Shift, AltGr, Shift+AltGr, Caps with its own legend, dead key, combining mark, two to four characters on a key, emoji | 17 of 17 | 17 of 17 |
 | real key events into an edit control | correct | not tested (another window kept the focus) |
 | use from a process without administrator rights | yes; it cannot write `System32` | same |
-| in the user's language list (`Set-WinUserLanguageList`, no administrator rights needed by design; the test ran as administrator) | yes | yes |
+| in the user's language list (`Set-WinUserLanguageList`, this test ran as administrator; adding a layout that Windows has also works without administrator rights, see `output-slots.md`) | yes | yes |
 | programs of another architecture | 32-bit programs use the loaded layout; to load it themselves they need the `x86` file in `SysWOW64` (tested, works) | x64 programs use the loaded layout, but cannot load the ARM64 file themselves (error 193) |
 | Defender scan of the DLL | no threats | no threats |
 | new version: new file, **same** layout number | old content, even after unloading | new content only after unloading |
