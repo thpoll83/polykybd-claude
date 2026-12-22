@@ -28,6 +28,11 @@ and relative links were adjusted to suit a standalone file.
   failed render, a Python missing a module in the image, relative paths broken by a
   later `cd` (twice), and sounds dropped from an excerpt. Shell glue that no test runs is
   where its findings land best.
+- **A finding that re-opens after each fix: stop after the second round on the same
+  thread.** Write the risk that remains, what closing it would cost, and ask the
+  maintainer; do not start a third fix on your own. On qmk #563 (2026-12-22) CodeRabbit
+  re-opened the recents-save thread six times, each round narrower, until the last gap
+  needed an EEPROM layout change the maintainer declined.
 
 - ⚠️ **A security-scanner finding on a file under `.github/` or `lib/` is
   probably UPSTREAM's, and two checks settle it in minutes: is it stock, and is it

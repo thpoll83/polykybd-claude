@@ -395,6 +395,16 @@ Twelve custom transaction IDs send state to the slave with CRC32 and up to 10 re
   (`split_sync_drain_anim_replay()`); never touch the SPI bus there.
 - ⚠️ **Never bool-test `send_to_bridge()`; classify with `sync_succeeded()`.** Every
   return value is non-zero. Only a successful sync may advance `global`.
+- ⚠️ **A failed `USER_SYNC_POLY_DATA` send may still have been applied.** The slave
+  applies the state before it answers, so a lost answer leaves the slave on the new state
+  while `global` keeps the old one. If the value then returns to the old one, local
+  equals global and nothing is sent again. Treat a failed send as uncertain until a later
+  send succeeds, and send again while uncertain and connected (`lang_user_sync_failed()`
+  in `display_sync.c`, v51).
+- **No firmware version check between the halves (maintainer's decision, 2026-12-22).**
+  Halves on different firmware are accepted: the update stages and applies both. A
+  `poly_sync_t` layout change can then be misread for that short time. Do not propose a
+  split-link version byte again; decline the reviewer finding with this note.
 - ⚠️ **The split UART has no payload integrity check of its own.** The per-transaction
   CRC32 is the only one. Keep it.
 - **Ack bytes are Hamming-spaced (distance 4)** and `sync_succeeded()` is a whitelist.
@@ -426,6 +436,14 @@ Twelve custom transaction IDs send state to the slave with CRC32 and up to 10 re
 - ⚠️ **An unwritten EEPROM byte reads `0x00`, not `0xFF`**, after wear levelling. Gate a
   new field on the format version, and retire a broken version value rather than reuse
   it.
+- ⚠️ **No write to the user EEPROM data is atomic on RP2040.** QMK's wear levelling
+  writes even one byte above EEPROM address 64 (all user data) as a multibyte log entry of several flash words
+  (`wear_leveling_write_raw()`); a power loss in the middle reads back as `0x00`, the same
+  as "never written". A format marker therefore cannot tell a torn write from an old board
+  on its own: write an in-progress value first and the finished value last, and accept that
+  a tear of the first write reads as "old format" (v51 language recents,
+  `save_user_mru_if_dirty()`). Closing that needs a one-time stamp in another byte; the
+  maintainer left it out for the recents (2026-12-22).
 - ⚠️ **`EECONFIG_USER_DATA_VERSION` is fixed at 159 (keymap `config.h`); never change it.**
   QMK defaults it to `EECONFIG_USER_DATA_SIZE`, so every appended `poly_eeconf_t` byte
   up to 1.11.0 zeroed all settings on upgrade, and the zeroed `keymap_layers_fmt` then

@@ -23,12 +23,15 @@ python -m polyhost                 # standard; --dev [0|1|2] developer mode + lo
 python -m polyhost --host <IP>     # forwarder mode (also --host-file <file>)
 python -m polyhost --portable      # no autostart registration
 pip install -e .
-xvfb-run -a .venv/bin/python scripts/run_tests.py              # whole suite: use the RUNNER
+xvfb-run -a .venv/bin/python scripts/run_tests.py --timeout 600   # whole suite: use the RUNNER
 .venv/bin/python -m unittest tests.device.cmd_composer_test    # one module
 ```
 
 - **Always use `.venv/bin/python`.** System `python3` lacks numpy, PyQt5 and more.
   Setup, the apt packages `hid` needs, and `xvfb`: [`docs/dev-environment.md`](../../../PolyKybdHost/docs/dev-environment.md).
+- **Pass `--timeout 600` to `scripts/run_tests.py`, as CI does.** The runner's default
+  per-test watchdog is 2 minutes; in the container it stopped a full run in the middle of a
+  YAML parse (2026-12-22), and the run then reports nothing.
 - ⚠️ **Never run the whole suite with `unittest discover -s ./tests`.** It puts
   `tests/` first on `sys.path`, `tests/tools/` shadows the repo's `tools/`, and you get
   ~26 failures and errors that do not exist.
@@ -202,6 +205,11 @@ It changes together with firmware `PROTOCOL_VERSION`. [`docs/protocol-gate.md`](
 - ⚠️ **`expect(Cmd.X)` also matches a NACK.** On a closed range, read the verdict at
   `reply[2]` before reporting success. `set_idle_timeout`, `set_glyph_size`,
   `set_idle_style` and `set_glyph_script` do (PolyKybdHost#1105).
+- ⚠️ **A PR that changes `__protocol__` conflicts with `main` as soon as the version-bump
+  commit of another merge lands**, because both edit `polyhost/_version.py`. A PR with a
+  merge conflict runs no `pull_request` workflows: when a PR shows no CI runs at all, read
+  `mergeable_state` (`dirty`). Merge `main` in and keep `main`'s version with the PR's
+  protocol (host #1266, 2026-12-22).
 
 ## Font pack, icon library and overlays
 
