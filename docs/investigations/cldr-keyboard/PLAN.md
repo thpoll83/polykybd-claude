@@ -65,8 +65,8 @@ against firmware 1.25.0 / host 1.41.0 (16 slots).
    slot and tells the user which action to run, it never installs (a Windows layout is a
    DLL in `System32`). Feasibility test (`proposals/route-b-feasibility.md`): passed on
    2026-12-22 on Linux, Windows (x64 and ARM64) and macOS. PolyHost writes the Windows DLL
-   itself, without a compiler. Phases 0 to 4 are done. Phases 5 to 7
-   are built and in review (PolyKybdHost #1298 to #1305). The phases were reordered on 2026-12-22 to include the built-in languages: see
+   itself, without a compiler. All phases (0 to 7) are done and in the default branches,
+   not released. The phases were reordered on 2026-12-22 to include the built-in languages: see
    *The same choices for the built-in languages* and *Phases* in the proposal.
    Before the Windows part ships, test on a real Windows 11 x64 computer (UAC prompt,
    memory integrity, Smart App Control). Until then the setting `dev_win_layout_install`
