@@ -54,6 +54,44 @@ picks the slot's language (`input/macos_input_source.py` `TISSelectInputSource`,
 **Feasibility: passed on Linux, Windows and macOS (2026-12-22).** Results, limits and what
 the host must do per system: [`route-b-feasibility.md`](route-b-feasibility.md).
 
+**One layout per language tag and computer** (`polykybd_<tag>`), not one per slot: two
+keyboards with different legends for the same tag share it.
+
+## The same choices for the built-in languages (discussed 2026-12-22)
+
+About 60 of the 156 built-in languages have no layout of their own on an OS and use a
+related one from `res/forced_country_match_<os>.txt` (`PolyKybdHost/docs/architecture.md`).
+Another case: the OS has the layout, but it is not active. When the keyboard selects a
+language without an active layout, the host detects it and offers the choices below. It
+installs nothing by itself: the user clicks.
+
+| choice | offered when | needs |
+|---|---|---|
+| turn on the OS layout | the OS has it, but it is not active | normally no administrator rights |
+| install our generated layout | the OS has none that types the language's characters | administrator rights on Windows |
+| type as Unicode | always, except for languages that need an input method (IME) | Unicode input on the computer |
+
+- Never offer our generated layout as a smaller replacement for one the OS has.
+- An IME language gets instructions only.
+- The choice is stored on the host per computer and language, with "don't ask again". The
+  same keyboard can use an installed layout on one computer and Unicode on another (a work
+  computer where nothing can be installed).
+- Unicode for a built-in language: with US as the active OS layout, a key whose legend
+  differs from the US one types its legend. Dead keys, invisible characters and other
+  exceptions need explicit data.
+- A generated layout for a built-in language needs its own name, so that it does not
+  collide with a user slot of the same tag, and the host must prefer it to the related
+  layout.
+
+To check first:
+
+1. Windows: does adding a language with `Set-WinUserLanguageList` start the download of the
+   language package? If it does, add the layout to a language the user already has; the
+   host must then select by layout, because Windows reports the other language.
+2. Which of the related layouts lack characters of the language: a table of language,
+   missing characters and OS. Known on Linux: `ha-NG` (no ɓ, ƙ) and `ks-IN`
+   (`input/xkb_variants.py`).
+
 ## Design
 
 ### Per cell: four kinds of output
@@ -304,11 +342,16 @@ Open points:
 
 0. Feasibility test of route B per OS (*Verify first*).
 1. Slot format with outputs (host), MCP `define_language` with outputs, host editor.
-2. Route B: OS layout generation and the GUI install action, per OS as the test allows.
-3. Route A: firmware output sector, resolver, protocol increase; remap and Unicode cells.
-4. Route A: dead keys and the `compose.plyc` bundle (resource layout version 7, 8 KB
+2. Route B for Linux: layout generation and the install buttons in the host.
+3. Turn on a layout the OS has: detect that it is not active and offer it, on all three
+   systems. The first task is the Windows download check above.
+4. Route A: firmware output sector, resolver, protocol increase; remap and Unicode cells,
+   for user slots and built-in languages together.
+5. Route A: dead keys and the `compose.plyc` bundle (resource layout version 7, 8 KB
    from `fantasy`), the mark-glyph table.
-5. CLDR import of outputs.
+6. Generated layouts for built-in languages (the table above comes first), and route B for
+   macOS and Windows.
+7. CLDR import of outputs.
 
 ## Decisions
 
