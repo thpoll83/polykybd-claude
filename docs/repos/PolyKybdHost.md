@@ -118,6 +118,14 @@ control-socket method.
   `ReplyRequest.reply()` for 16 hours and the tray ignored every click. `ewmhlib`
   opens its connection at import, so the call must come first.
   `tests/util/xlib_randr_errors_test.py` fails on an import without it.
+- ⚠️ **`LocationService` renews its online record (24 h, 1 h after a failure), so no
+  consumer may keep its own copy.** `Sunlight.init_location()` calls `online()` on every
+  call and takes the record's coordinates; `on_resolved` runs on the first success and
+  again when a refresh changes the country or region, which reapplies the regional flag
+  rules. Before PolyKybdHost#1275's review fix, `Sunlight` stopped asking after its
+  first fix (`location_known`) and the flags ran only once, so the daily refresh reached
+  neither. The tests passed; CodeRabbit found it. When a value gets a refresh, grep every
+  reader that caches it.
 
 ## Threading (HID worker)
 

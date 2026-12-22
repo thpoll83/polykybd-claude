@@ -624,6 +624,16 @@ That gives 11: qmk#376 5, host#349 4, host#354 2, qmk#377 0 (verified 2026-11-08
 retro's first draft said nine, with five about corrections. Neither number came from
 this query.
 
+### A default stated from memory
+
+Before writing that a setting is "off by default", "opt-in" or "on by default", read
+its value in the code (`DEFAULT_SETTINGS` in `polyhost/settings.py` for the host). The
+HOST-11 entry in `SECURITY_AUDIT.md` said the online location lookup was "Off by default";
+`brightness_allow_online_location_lookup` is `True`, so every host with default settings
+sent the plain-HTTP request. CodeRabbit repeated "online lookup remains opt-in" in its
+security summary on PolyKybdHost#1275, and the claim was corrected only in the session
+retro (2026-12-22, polykybd-ctnd#234).
+
 ## The full rules, moved from CLAUDE.md on 2026-11-12
 
 `CLAUDE.md` keeps a one-line version of each rule below and links here.
