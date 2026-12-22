@@ -80,9 +80,11 @@ for that language in the settings.
 - The choice is stored on the host per computer and language, with "don't ask again". The
   same keyboard can use an installed layout on one computer and Unicode on another (a work
   computer where nothing can be installed).
-- Unicode for a built-in language: with US as the active OS layout, a key whose legend
-  differs from the US one types its legend. Dead keys, invisible characters and other
-  exceptions need explicit data.
+- Unicode for a built-in language: the keyboard types the legends (typing modes 3 and 4,
+  see *Protocol and host*). The host selects US English first; then an ASCII legend is sent
+  as its US key and only the rest is Unicode. The glyphs that stand for a combining mark and
+  the legends drawn with other characters (`ZWNJ`, `,,`) have a firmware table
+  (`base/legend_typing.h`).
 - A generated layout for a built-in language needs its own name, so that it does not
   collide with a user slot of the same tag, and the host must prefer it to the related
   layout.
@@ -159,14 +161,22 @@ A dead cell arms one combining mark (U+0300 ..), taken from its `DK_*` legend. T
 key press:
 
 - a key whose character has a precomposed form with that mark → the precomposed
-  character (é). The character is the cell's Unicode output; for a remap or inherit
-  cell, which sends a keycode and lets the OS layout choose the character, the firmware
-  uses the cell's legend instead (the legend shows what the OS types; checked for the
-  built-in tables by `lang/scripts/check_legends_os.py`). A legend that is not one
-  character, or an empty cell, does not compose;
-- Space → the accent's spacing form (´), the usual OS behaviour;
-- anything else → the spacing form, then the key's own output;
-- Esc, Backspace, a layer or language change → cancel.
+  character (é). For a key that sends a keycode (remap or physical key) the firmware uses
+  the legend as the letter;
+- a second dead key → both accents wait: ´ ¨ u types ǘ, in either order. The same dead key
+  twice types the accent twice (´´), as Windows does. A third one types the first two;
+- Space → the accent's spacing form (´);
+- another character or key → the spacing form, then the key's own output;
+- Esc or Backspace → cancel, and the key does nothing else. A shortcut, another language or
+  another typing mode also cancels;
+- Shift, AltGr, layer and mouse keys leave the accent waiting.
+
+A mark without a spacing form is typed on a no-break space. The rule is
+`base/compose.h`. Built in phase 5.
+
+For a built-in language the base level is a dead key when its legend is a `DK_*` glyph. The
+Shift and AltGr legends that are dead keys are in the firmware's `lang/dead_levels.yaml` (84
+languages, from xkb).
 
 Composition needs a table: "this accent on this letter" → one character. It comes from
 the Unicode character database, which records each precomposed letter as base + one
@@ -202,11 +212,11 @@ these pairs in every slot.
 **Decision (maintainer, 2026-12-22): one table for the whole keyboard, shipped as a
 data-only resource bundle, like `.plyd` (emoji dictionary).**
 
-- Name: bundle `compose`, file `compose.plyc`. Built by the host from the Unicode
-  data; versioned and flashed like the other bundles
-  (`content_version = (number << 8) | revision`, `polyctl fontpack flash`).
+- Name: bundle `compose`, file `compose.plyc`. Built by the firmware repo
+  (`features/compose/compose_table.py`) from the Unicode data and shipped by the host; versioned and flashed like the other bundles
+  (`content_version` counts up, `polyctl fontpack flash`).
 - Size: entry = letter (2 B) + result (2 B), grouped by mark (all code points are
-  below U+2000): about 3.1 KB plus 29 group headers.
+  below U+2000), 781 pairs and 29 group headers: 3,342 B.
 - Slot: **8 KB**, reserved for chained dead keys (´ then ¨ then u → ǘ) and growth
   in later Unicode and CLDR versions.
 - A slot stores only which mark each dead cell arms (from its `DK_*` legend, see
@@ -240,8 +250,8 @@ The 4 KB directory and the 10 slots fill the 2 MB region with no gap.
 | `fantasy` | 0x129000 | 120 KB (was 128 KB) |
 | `compose` (new, index 10) | 0x147000 | 8 KB |
 
-- No other slot moves. `fantasy` keeps its start and its `load_addr`, so it should not
-  need a reship. Not tested.
+- No other slot moves. `fantasy` keeps its start and its `load_addr`, so it needs
+  no reship: all 8 font bundles built byte-identical with layout version 7.
 - Firmware `FONTPACK_BUNDLE_LIST` / `FONTPACK_BUNDLE_COUNT` and the host's
   `bundles.json` change together: a layout version increase in both.
 - Seen while measuring, separate issue: `emojidict` cs is 124,172 B (95% of its slot);
@@ -281,7 +291,9 @@ plus one output sector.**
   measured value in `fw_staging.h`).
 - The 384 B tail of the legend sector stays unused.
 
-Output sector (4,096 B):
+Output sector (4,096 B). As built in phase 4, page 0 (256 B) is a header with the CRC32 of
+the legends, so outputs never apply to other legends, and the section below starts at byte
+256. The largest section is 3,840 B:
 
 | part | size | content |
 |---|---|---|
@@ -291,14 +303,14 @@ Output sector (4,096 B):
 | override list | variable | cell (1 B), count (1 B), code points (3 B each, up to 3), sorted by cell |
 | CRC32 | 4 B | over the section, written last |
 
-Room for lists: 4,096 − 66 = 4,030 B. All 54 keys remapped at one level (162 B) leave 3,868 B:
-773 one-code-point overrides (5 B each), or 351 with three code points (11 B each). The variable
+Room for lists: 3,840 − 66 = 3,774 B. All 54 keys remapped at one level (162 B) leave 3,612 B:
+722 one-code-point overrides (5 B each), or 328 with three code points (11 B each). The variable
 entry closes the one-code-point gap of the 384 B draft. With three code points on all
 216 cells the section is 2,442 B, so every language fits.
 
-This format is in PolyKybdHost `polyhost/services/user_lang_outputs.py` (phase 1). Until
-the firmware stores it (phase 4), the host keeps the bytes in a file on the computer, named
-after the language tag and the CRC32 of the legends.
+This format is in PolyKybdHost `polyhost/services/user_lang_outputs.py` (phase 1). The
+firmware stores it from protocol 52 on. The host also keeps the bytes in a file on the
+computer, named after the language tag and the CRC32 of the legends, for older firmware.
 
 Three rules keep the lists short:
 
@@ -339,8 +351,12 @@ Open points:
 
 ### Protocol and host
 
-- New cmd 51 sub-op(s) for the output section, checked by CRC like the legends. This is a
-  `PROTOCOL_VERSION` increase: firmware and host get released together, host first.
+- cmd 51 ops 6 to 9 write and read the output section, checked by CRC like the legends
+  (protocol 52): firmware and host get released together, host first.
+- cmd 51 op 10 sets the typing mode. It is in RAM, 0 after a boot, and the host sets it for
+  the computer: 0 physical keys, 1 remaps only, 2 remaps and Unicode, 3 also the legends of
+  a language without outputs while US English is the active layout, 4 the same with another
+  active layout. Japanese, Korean and Chinese stay on 0.
 - Host `polyhost/services/user_languages.py`: an optional `"output"` per key and level
   (`{"normal": {"unicode": "ŧ"}}`, `{"remap": "KC_Q"}`, `{"dead": "\u0301"}`). For a dead
   cell the encoder writes the matching `DK_*` glyph as the legend and stores only the
@@ -366,14 +382,14 @@ Open points:
 
 ## Phases
 
-0. Feasibility test of route B per OS (*Verify first*).
-1. Slot format with outputs (host), MCP `define_language` with outputs, host editor.
-2. Route B for Linux: layout generation and the install buttons in the host.
-3. Turn on a layout the OS has: detect that it is not active and offer it, on all three
+0. (Done.) Feasibility test of route B per OS (*Verify first*).
+1. (Done.) Slot format with outputs (host), MCP `define_language` with outputs, host editor.
+2. (Done.) Route B for Linux: layout generation and the install buttons in the host.
+3. (Done.) Turn on a layout the OS has: detect that it is not active and offer it, on all three
    systems. The Windows download check is done (above): add only the layout.
-4. Route A: firmware output sector, resolver, protocol increase; remap and Unicode cells,
+4. (Done.) Route A: firmware output sector, resolver, protocol increase; remap and Unicode cells,
    for user slots and built-in languages together.
-5. Route A: dead keys and the `compose.plyc` bundle (resource layout version 7, 8 KB
+5. (Built, in review.) Route A: dead keys and the `compose.plyc` bundle (resource layout version 7, 8 KB
    from `fantasy`), the mark-glyph table.
 6. Generated layouts for built-in languages (the table above comes first), and route B for
    macOS and Windows.
