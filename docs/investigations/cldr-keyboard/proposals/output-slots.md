@@ -395,8 +395,8 @@ Open points:
    macOS and Windows.
 7. (Done.) CLDR import of outputs: a button in the User languages window
    (`polyhost/services/cldr_keyboard.py`). It takes four levels and one-accent dead keys.
-   It counts what it leaves out. The variables of a file may not add more characters than
-   the file has: a chain of variables that double could fill the memory. The 12 hardware
+   It counts what it leaves out. What the variables of a file add (characters of strings,
+   elements of sets) may not be more than the file has bytes: a chain of variables that double could fill the memory. The 12 hardware
    layouts of `keyboards/3.0` use at most 0.5% of that.
 
 State of phase 6 (2026-12-22):
@@ -407,8 +407,10 @@ State of phase 6 (2026-12-22):
   method and are left out.
 - Open: ha-NG and ks-IN on Linux have a related system layout that lacks some letters of
   the legends. The host offers the system layout and does not say which letters are missing.
-- Tested in CI: a Windows runner installs a generated DLL, types with it and removes it.
-  An Intel Mac runner loads a generated layout and types every key, dead keys included.
+- Tested in CI with one test layout (la-VA): a Windows runner installs the DLL and removes
+  it, an Intel Mac runner loads the `.bundle`. Both ask the system for the character of every
+  key and level (`ToUnicodeEx`, `UCKeyTranslate`) and for four dead-key sequences. No key is
+  pressed: `tests/input/win_install_test.py`, `mac_install_test.py` in PolyKybdHost.
 - On Windows, an update of a layout keeps the old version when the computer has more than
   one user account: another account can have it in its language list. A process of 32 bits
   (Python for x86) cannot install a layout.
