@@ -60,13 +60,14 @@ against firmware 1.25.0 / host 1.41.0 (16 slots).
 
 0. **Two ways, the user chooses per slot** (decided 2026-12-22): *try it* in Unicode
    mode (route A, firmware types Unicode, nothing installed) or *install it* as a native
-   OS layout (route B: `.keylayout` macOS, XKB symbols Linux, `.klc` → DLL Windows).
+   OS layout (route B: `.bundle` macOS, XKB symbols Linux, DLL Windows).
    Installation is always the user's action in the PolyHost GUI; MCP only defines the
    slot and tells the user which action to run, it never installs (a Windows layout is a
-   DLL in `System32`). Feasibility test
-   (`proposals/route-b-feasibility.md`): Linux passed on 2026-12-22 (GNOME 46, KWin
-   5.27). **Next: Windows and macOS** on real systems. If the host cannot install on
-   Windows: route A plus a `.klc` export there.
+   DLL in `System32`). Feasibility test (`proposals/route-b-feasibility.md`): passed on
+   2026-12-22 on Linux, Windows (x64 and ARM64) and macOS. PolyHost writes the Windows DLL
+   itself, without a compiler. **Next: phase 1**, the slot format with outputs in the host.
+   Before the Windows part ships, test on a real Windows 11 x64 computer (UAC prompt,
+   memory integrity, Smart App Control).
 
 1. **Slot output section.** Decided 2026-12-22: 8 KB per user language, the legend
    sector plus one output sector in a new block of 16 sectors below the user languages

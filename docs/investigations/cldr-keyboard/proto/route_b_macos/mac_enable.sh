@@ -20,9 +20,14 @@ sleep 3
 t "after the restart of the menu agent" ./tis find polykybd
 t "select" ./tis select $ID
 t "typed" ./tis type $ID tap
-defaults read com.apple.HIToolbox | head -60
+python3 mkbundle.py "$B" v2
+t "update while in use: register" ./tis register "$B"
+t "update: still enabled?" ./tis find polykybd
+t "update: typed (Q must give U+0292)" ./tis type $ID tap
 defaults delete com.apple.HIToolbox AppleEnabledInputSources
+t "removed while enabled: current" ./tis current
 rm -r "$B"
+t "removed" ./tis find polykybd
 sudo mkdir -p "/Library/Keyboard Layouts"; sudo python3 mkbundle.py "/Library/Keyboard Layouts/PolyKybd.bundle" v1
 t "system folder: register" ./tis register "/Library/Keyboard Layouts/PolyKybd.bundle"
 t "system folder: enable" ./tis enablewait $ID

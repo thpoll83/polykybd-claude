@@ -2,7 +2,7 @@
 
 Status: draft, 2026-12-22. Written against firmware 1.25.0 (16 slots, #563). Decided:
 composition as the `compose.plyc` bundle; mark glyphs type their mark; Caps repeats the
-base output; 8 KB per user language (legend sector + output sector). All four decisions at the end are made; open is the feasibility test of route B.
+base output; 8 KB per user language (legend sector + output sector). All four decisions at the end are made; route B passed its feasibility test on all three systems.
 
 ## Goal
 
@@ -43,34 +43,16 @@ compiled DLL in `System32` with an `HKLM` registry entry, loaded by the kernel c
 
 | OS | installed file | location | rights |
 |---|---|---|---|
-| macOS | `.keylayout` (XML data) | `~/Library/Keyboard Layouts/` | user |
+| macOS | `.bundle` with a `.keylayout` (XML data) | `~/Library/Keyboard Layouts/` | user; the user enables it once in System Settings |
 | Linux | XKB `symbols` (text data) | `~/.config/xkb/` (libxkbcommon) | user |
-| Windows | `kbdXXXX.dll` built from a `.klc` | `System32`, `SysWOW64`, `HKLM\SYSTEM\CurrentControlSet\Control\Keyboard Layouts\<id>` | admin (UAC) |
+| Windows | DLL written by PolyHost, no compiler | `System32`, `SysWOW64`, `HKLM\SYSTEM\CurrentControlSet\Control\Keyboard Layouts\<id>` | admin (UAC) |
 
 After installation the host's existing switching selects the layout when the user
 picks the slot's language (`input/macos_input_source.py` `TISSelectInputSource`, GNOME
-`gsettings` `org.gnome.desktop.input-sources`, `input/win_helper.py`). If Windows
-installation turns out not to be possible from the host, Windows offers route A and a
-`.klc` export the user builds and installs with Microsoft's tool.
+`gsettings` `org.gnome.desktop.input-sources`, `input/win_helper.py`).
 
-**Results so far: [`route-b-feasibility.md`](route-b-feasibility.md).** Linux works on GNOME
-and KDE under Wayland without root or logout. Windows and macOS are not tested yet.
-
-**Verify first** (feasibility test, one small hand-written layout per OS):
-
-- macOS: copy the file, enable it with `TISRegisterInputSource` / `TISEnableInputSource`
-  without the Settings app; does it need a logout?
-- Linux: does a layout in `~/.config/xkb/` appear and work on GNOME and on KDE under
-  Wayland, and under X11?
-- Windows:
-  1. build: may PolyHost ship `kbdutool.exe` (MSKLC 1.4), or build with the WDK
-     keyboard layout sample?
-  2. ARM64: MSKLC has no ARM64 output;
-  3. install: DLL + registry with one UAC prompt; does a standard user account see it?
-  4. activate without the Settings app (`Set-WinUserLanguageList`);
-  5. update: replace a DLL that running programs have loaded, or a new file name, or a
-     logoff?
-  6. uninstall leaves nothing behind.
+**Feasibility: passed on Linux, Windows and macOS (2026-12-22).** Results, limits and what
+the host must do per system: [`route-b-feasibility.md`](route-b-feasibility.md).
 
 ## Design
 

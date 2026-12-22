@@ -1,14 +1,15 @@
 # Route B feasibility: installing a generated OS layout
 
-Phase 0 of [`output-slots.md`](output-slots.md). Tested 2026-12-22 in an Ubuntu 24.04
-container. Test files and scripts: `proto/route_b_linux/`.
+Phase 0 of [`output-slots.md`](output-slots.md). Tested 2026-12-22: Linux in an Ubuntu
+24.04 container, Windows and macOS on GitHub's runners. Test files and scripts:
+`proto/route_b_linux/`, `proto/route_b_windows/`, `proto/route_b_macos/`.
 
 | OS | result |
 |---|---|
 | Linux, Wayland | **works** on GNOME Shell 46 and KWin 5.27, no root, no logout |
 | Linux, X11 | the layout compiles with `xkbcomp -I<dir>`; loading it into an X session is not tested |
-| Windows | not tested; the build tool is the open problem (below) |
-| macOS | not tested; reports say a logout may be needed (below) |
+| Windows | **works** on Server 2022, Server 2025 (x64) and Windows 11 (ARM64), no restart; PolyHost writes the DLL itself, no compiler; installation needs administrator rights |
+| macOS | **works** on 15.8 (Intel); 26.7 (Apple chip) passes up to the enable step; no logout; the user enables the layout once in System Settings |
 
 ## Linux (tested)
 
@@ -35,38 +36,72 @@ What follows for the host:
   `polykybd` with variant `slotN` (`linux_gnome_helper.py`, `linux_kde_helper.py`).
 - Not tested: GNOME 47+, Plasma 6, other compositors, Xwayland programs.
 
-## Windows (sources only)
+## Windows (tested)
 
-| question | answer |
-|---|---|
-| Is the DLL loaded by the kernel? | **Yes.** Microsoft: `win32k.sys` is the kernel-mode component that loads keyboard layouts ([KB 2686509](https://support.microsoft.com/en-us/kb/2686509)). Crafted layout files allowed privilege escalation (CVE-2012-0181). Since Vista a layout loads only from `System32`; the fix brought that rule to XP ([MSRC](https://www.microsoft.com/en-us/msrc/blog/2012/05/ms12-034-duqu-ten-cves-and-removing-keyboard-layout-file-attack-surface)) |
-| May PolyHost ship `kbdutool.exe`? | Not found in writing. License text quoted on the [Unicode list](https://corp.unicode.org/pipermail/unicode/2015-August/002612.html) forbids transferring the software to third parties. Assume **no**; read the license in the MSKLC download to be sure |
-| Another build path? | Microsoft's [layout sample](https://github.com/microsoft/Windows-driver-samples/tree/main/input/layout) (MS-PL) builds x64 and ARM64 with Visual Studio and the WDK. MS-PL is not compatible with the host's GPLv3, so its code must not be copied into the host. The DLL holds only tables and one function that returns their address, so PolyHost could write the file itself without a compiler (idea, not tried) |
-| ARM64 | MSKLC builds x86, x64 and ia64 only ([Microsoft Q&A](https://learn.microsoft.com/en-us/answers/questions/1239908/developed-a-keyboard-layout-dll-from-source-but-is)) |
-| Update while loaded | Microsoft's sample says a reboot may be needed to use a changed DLL. A new file name per version avoids it (to test) |
-| One UAC prompt, standard user, activation, uninstall | open, need a Windows machine |
+`mkdll.py` writes the DLL with the Python standard library: 3 KB, tables plus one
+function that returns their address. No MSKLC, Visual Studio or WDK, and no Microsoft
+file in the host, so their licenses do not matter. The code is our own; Microsoft's
+sample (MS-PL) was not copied.
 
-## macOS (sources only)
+| check | x64 (Server 2022, 2025) | ARM64 (Windows 11, 26200) |
+|---|---|---|
+| 17 results from `ToUnicodeEx`: Shift, AltGr, Shift+AltGr, Caps with its own legend, dead key, combining mark, two to four characters on a key, emoji | 17 of 17 | 17 of 17 |
+| real key events into an edit control | correct | not tested (another window kept the focus) |
+| use from a process without administrator rights | yes; it cannot write `System32` | same |
+| in the user's language list (`Set-WinUserLanguageList`, no administrator rights needed by design; the test ran as administrator) | yes | yes |
+| programs of another architecture | 32-bit programs use the loaded layout; to load it themselves they need the `x86` file in `SysWOW64` (tested, works) | x64 programs use the loaded layout, but cannot load the ARM64 file themselves (error 193) |
+| Defender scan of the DLL | no threats | no threats |
+| new version: new file, **same** layout number | old content, even after unloading | new content only after unloading |
+| new version: new file **and** new layout number | at once | at once |
+| removal: unload, delete files and registry keys | nothing left, no restart | same |
 
-- `~/Library/Keyboard Layouts/` works for one user
-  ([Kalamine](https://pypi.org/project/kalamine/)).
-- Users report a logout and login before the layout appears, some on macOS 15 that it
-  never appears, and one that macOS 26 accepts only layouts inside a `.bundle`
-  ([logout](https://groups.google.com/g/ukelele-users/c/fQ7ap-RyOsU),
-  [15.6.1](https://groups.google.com/g/ukelele-users/c/_xt941ojENo),
-  [26](https://groups.google.com/g/ukelele-users/c/_LU8RxJzOvg)).
-  Generate a `.bundle`.
-- Open: whether `TISRegisterInputSource` makes the logout unnecessary.
+What follows for the host:
+
+- Installation is one elevated step: write the DLL to `System32` (and the `x86` one to
+  `SysWOW64` on x64) and the registry key under `Keyboard Layouts`.
+- Every version gets a new file name and a new layout number. The elevated step removes
+  the old one. A loaded file can be locked: then delete it at the next installation.
+- `input/win_helper.py` must select a layout that is already loaded by its handle, because
+  an x64 PolyHost on an ARM64 computer cannot load it by number.
+- Not tested: Windows 10 and Windows 11 on x64 (the runners are Server editions), the UAC
+  prompt, a real sign-out, a separate user account, the sign-in screen, and computers with
+  memory integrity (HVCI) or Smart App Control on. The DLL is not signed: test these two
+  before a release.
+
+Background: `win32k.sys` is the kernel component that loads keyboard layouts
+([KB 2686509](https://support.microsoft.com/en-us/kb/2686509)), and only from `System32`
+([MSRC](https://www.microsoft.com/en-us/msrc/blog/2012/05/ms12-034-duqu-ten-cves-and-removing-keyboard-layout-file-attack-surface)).
+So the generator needs strict limits on its input and tests of its output.
+
+## macOS (tested)
+
+| check | 15.8.3 (Intel) | 26.7.3 (Apple chip) |
+|---|---|---|
+| bundle copied to `~/Library/Keyboard Layouts/` | not listed until `TISRegisterInputSource` | listed at once |
+| running programs see it, no logout | yes | yes |
+| 12 results from the layout data (`UCKeyTranslate`): Shift, Option, Caps with its own legend, dead key, two to four characters, emoji | 12 of 12 | 12 of 12 |
+| `TISEnableInputSource` | answers 0, opens System Settings → Keyboard, the layout stays disabled; Apple's own layouts are enabled directly | answers 0, the layout stays disabled |
+| after it is enabled: select and type real key events | correct | not tested yet |
+| changed file | after `TISRegisterInputSource` | same |
+| removed file | still listed at first | gone at once |
+
+What follows for the host:
+
+- Install: write the bundle, register it, call `TISEnableInputSource`. macOS opens System
+  Settings, and the user adds the layout there once. The dialog says so.
+- The test enabled the layout with an entry in `com.apple.HIToolbox`. The host must not:
+  it is undocumented and bypasses the user's consent.
+- Leave `TISInputSourceID` out of the `Info.plist`: with it, macOS 15 reported two ids for
+  one layout. The id is then `<bundle id>.keylayout.<name without spaces>`.
+- Not tested: the click in System Settings itself, and a real logout.
 
 ## Reuse: Kalamine
 
-[Kalamine](https://github.com/OneDeadKey/kalamine) (Python, MIT) generates `.klc`,
-`.keylayout` and XKB files and installs XKB layouts per user. Its license allows use in
-the host. On Windows it calls MSKLC, so it does not solve the build.
+[Kalamine](https://github.com/OneDeadKey/kalamine) (Python, MIT) generates `.keylayout` and
+XKB files and installs XKB layouts per user. Its license allows use in the host. On Windows
+it calls MSKLC; `mkdll.py` replaces that.
 
 ## Next
 
-1. Windows and macOS on real systems. GitHub's `windows-latest` and `macos-latest`
-   runners can answer build, install, activation, update, uninstall and the TIS
-   question; a real login session (logout, UAC prompt) needs a person.
-2. Then phase 1 (slot format with outputs).
+Phase 1 (slot format with outputs). Before the Windows part ships: the *not tested* list
+above, on a real Windows 11 x64 computer.
