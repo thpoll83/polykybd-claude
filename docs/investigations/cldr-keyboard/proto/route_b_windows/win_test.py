@@ -262,10 +262,10 @@ def main():
     say("6 delete v2 file", attempt(lambda: os.remove(os.path.join(SYS32, "pkbd0v2.dll"))))
     wow = os.path.join(os.environ["WINDIR"], "SysWOW64", "pkbd0v1.dll")
     say("6 delete SysWOW64 file", attempt(lambda: os.remove(wow)))
-    say("6 delete pkwrite.tmp", attempt(lambda: os.remove(os.path.join(SYS32, "pkwrite.tmp"))))
     for i in (A, B):
         winreg.DeleteKey(winreg.HKEY_LOCAL_MACHINE, KEY + "\\" + i)
     step("6 load after removal", lambda: child(A))
+    say("6 delete pkwrite.tmp", attempt(lambda: os.remove(os.path.join(SYS32, "pkwrite.tmp"))))
 
 
 def OPEN():
