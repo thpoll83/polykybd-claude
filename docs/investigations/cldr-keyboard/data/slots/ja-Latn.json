@@ -1,0 +1,198 @@
+{
+ "source": "cldr/keyboards/3.0/ja-Latn.xml",
+ "locale": "ja-Latn",
+ "keys": {
+  "KC_GRAVE": {
+   "normal": "1",
+   "shift": "!"
+  },
+  "KC_1": {
+   "normal": "2",
+   "shift": "\""
+  },
+  "KC_2": {
+   "normal": "3",
+   "shift": "#"
+  },
+  "KC_3": {
+   "normal": "4",
+   "shift": "$"
+  },
+  "KC_4": {
+   "normal": "5",
+   "shift": "%"
+  },
+  "KC_5": {
+   "normal": "6",
+   "shift": "&"
+  },
+  "KC_6": {
+   "normal": "7",
+   "shift": "'"
+  },
+  "KC_7": {
+   "normal": "8",
+   "shift": "("
+  },
+  "KC_8": {
+   "normal": "9",
+   "shift": ")"
+  },
+  "KC_9": {
+   "normal": "0",
+   "shift": "0"
+  },
+  "KC_0": {
+   "normal": "-",
+   "shift": "="
+  },
+  "KC_MINUS": {
+   "normal": "^",
+   "shift": "~"
+  },
+  "KC_EQUAL": {
+   "normal": "¥",
+   "shift": "|"
+  },
+  "KC_Q": {
+   "normal": "q",
+   "shift": "Q"
+  },
+  "KC_W": {
+   "normal": "w",
+   "shift": "W"
+  },
+  "KC_E": {
+   "normal": "e",
+   "shift": "E"
+  },
+  "KC_R": {
+   "normal": "r",
+   "shift": "R"
+  },
+  "KC_T": {
+   "normal": "t",
+   "shift": "T"
+  },
+  "KC_Y": {
+   "normal": "y",
+   "shift": "Y"
+  },
+  "KC_U": {
+   "normal": "u",
+   "shift": "U"
+  },
+  "KC_I": {
+   "normal": "i",
+   "shift": "I"
+  },
+  "KC_O": {
+   "normal": "o",
+   "shift": "O"
+  },
+  "KC_P": {
+   "normal": "p",
+   "shift": "P"
+  },
+  "KC_LEFT_BRACKET": {
+   "normal": "@",
+   "shift": "`"
+  },
+  "KC_RIGHT_BRACKET": {
+   "normal": "[",
+   "shift": "{"
+  },
+  "KC_A": {
+   "normal": "a",
+   "shift": "A"
+  },
+  "KC_S": {
+   "normal": "s",
+   "shift": "S"
+  },
+  "KC_D": {
+   "normal": "d",
+   "shift": "D"
+  },
+  "KC_F": {
+   "normal": "f",
+   "shift": "F"
+  },
+  "KC_G": {
+   "normal": "g",
+   "shift": "G"
+  },
+  "KC_H": {
+   "normal": "h",
+   "shift": "H"
+  },
+  "KC_J": {
+   "normal": "j",
+   "shift": "J"
+  },
+  "KC_K": {
+   "normal": "k",
+   "shift": "K"
+  },
+  "KC_L": {
+   "normal": "l",
+   "shift": "L"
+  },
+  "KC_SEMICOLON": {
+   "normal": ";",
+   "shift": "+"
+  },
+  "KC_QUOTE": {
+   "normal": ":",
+   "shift": "*"
+  },
+  "KC_BACKSLASH": {
+   "normal": "]",
+   "shift": "}"
+  },
+  "KC_NONUS_HASH": {
+   "normal": "]",
+   "shift": "}"
+  },
+  "KC_Z": {
+   "normal": "z",
+   "shift": "Z"
+  },
+  "KC_X": {
+   "normal": "x",
+   "shift": "X"
+  },
+  "KC_C": {
+   "normal": "c",
+   "shift": "C"
+  },
+  "KC_V": {
+   "normal": "v",
+   "shift": "V"
+  },
+  "KC_B": {
+   "normal": "b",
+   "shift": "B"
+  },
+  "KC_N": {
+   "normal": "n",
+   "shift": "N"
+  },
+  "KC_M": {
+   "normal": "m",
+   "shift": "M"
+  },
+  "KC_COMMA": {
+   "normal": ",",
+   "shift": "<"
+  },
+  "KC_DOT": {
+   "normal": ".",
+   "shift": ">"
+  },
+  "KC_SLASH": {
+   "normal": "/",
+   "shift": "?"
+  }
+ }
+}
