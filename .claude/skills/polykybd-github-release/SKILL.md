@@ -208,6 +208,20 @@ include them in what you show the user at the review gate.
    `releases/latest` — so this breaks only for people who already have it installed.)
 3. **Stage `PK-<version>.md`** on the `release-notes` branch, as for the other repos.
 
+## 2d. Host only: a note about firmware behaviour needs a published firmware
+
+⚠️ Host notes often name what the keyboard does (a legend, a key). Before a line claims
+it, check that a published firmware contains the change:
+
+```bash
+gh api "repos/thpoll83/qmk_firmware/compare/<fw tag>...<merge sha of the qmk PR>" \
+  --jq '"\(.status) ahead=\(.ahead_by) behind=\(.behind_by)"'
+```
+
+`behind` or `identical` means the tag contains it; `ahead` means it is not released yet.
+For v1.41.5 (2026-12-22) this showed qmk#564 (₢ on Option+C for pt-BR) merged after
+firmware 1.25.3, and the claim came out of the notes.
+
 ## 2c. Host only: check the translations BEFORE the review gate
 
 ⚠️ `tests/i18n_test.py` passes with EMPTY translations, so a green `main` can
