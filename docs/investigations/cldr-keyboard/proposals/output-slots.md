@@ -43,7 +43,7 @@ compiled DLL in `System32` with an `HKLM` registry entry, loaded by the kernel c
 
 | OS | installed file | location | rights |
 |---|---|---|---|
-| macOS | `.bundle` with a `.keylayout` (XML data) | `~/Library/Keyboard Layouts/` | user; the user enables it once in System Settings |
+| macOS | `.bundle` with a `.keylayout` (XML data) | `~/Library/Keyboard Layouts/` | user; the user confirms it once |
 | Linux | XKB `symbols` (text data) | `~/.config/xkb/` (libxkbcommon) | user |
 | Windows | DLL written by PolyHost, no compiler | `System32`, `SysWOW64`, `HKLM\SYSTEM\CurrentControlSet\Control\Keyboard Layouts\<id>` | admin (UAC) |
 

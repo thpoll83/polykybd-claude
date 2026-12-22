@@ -9,7 +9,7 @@ Phase 0 of [`output-slots.md`](output-slots.md). Tested 2026-12-22: Linux in an 
 | Linux, Wayland | **works** on GNOME Shell 46 and KWin 5.27, no root, no logout |
 | Linux, X11 | the layout compiles with `xkbcomp -I<dir>`; loading it into an X session is not tested |
 | Windows | **works** on Server 2022, Server 2025 (x64) and Windows 11 (ARM64), no restart; PolyHost writes the DLL itself, no compiler; installation needs administrator rights |
-| macOS | **works** on 15.8 (Intel); 26.7 (Apple chip) passes up to the enable step; no logout; the user enables the layout once in System Settings |
+| macOS | **works** on 13.7 (a real Mac, with the user's click) and 15.8 (Intel); 26.7 (Apple chip) passes up to the enable step; no logout; the user confirms the layout once |
 
 ## Linux (tested)
 
@@ -86,15 +86,22 @@ So the generator needs strict limits on its input and tests of its output.
 | update of an enabled, selected layout | stays enabled and selected; types the new characters after `TISRegisterInputSource` | not tested yet (no free runner; `mac_local.sh` checks it) |
 | removed file | still listed at first | gone at once |
 
+**On a real Mac** (13.7.8, Intel, `mac_local.sh`, 2026-12-22): `TISEnableInputSource` opened a
+window that asks to add the keyboard. After the maintainer's click on OK the layout was
+enabled, typed all test keys correctly, and stayed enabled and selected across an update.
+No logout, no `sudo`.
+
 What follows for the host:
 
-- Install: write the bundle, register it, call `TISEnableInputSource`. macOS opens System
-  Settings, and the user adds the layout there once. The dialog says so.
+- Install: write the bundle, register it, call `TISEnableInputSource`. macOS asks the user
+  to confirm (a window with OK on 13.7; on 15.8 System Settings → Keyboard opens). The
+  PolyHost dialog says so, then waits until the layout reports `enabled`.
 - The test enabled the layout with an entry in `com.apple.HIToolbox`. The host must not:
   it is undocumented and bypasses the user's consent.
 - Leave `TISInputSourceID` out of the `Info.plist`: with it, macOS 15 reported two ids for
   one layout. The id is then `<bundle id>.keylayout.<name without spaces>`.
-- Not tested: the click in System Settings itself, and a real logout.
+- Not tested: the confirmation on macOS 14 and later, Apple chips after the enable step,
+  and a real logout.
 
 ## Reuse: Kalamine
 
