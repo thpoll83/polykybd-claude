@@ -89,9 +89,21 @@ for that language in the settings.
 
 To check first:
 
-1. Windows: does adding a language with `Set-WinUserLanguageList` start the download of the
-   language package? If it does, add the layout to a language the user already has; the
-   host must then select by layout, because Windows reports the other language.
+1. Windows: measured 2026-12-22 on Windows 11 (build 26200) and Server 2025 runners.
+   **Add only the layout** (`0409:00000407` in `InputMethodTips` of a language the user
+   already has), not a language.
+   - Both ways: the layout is in `GetKeyboardLayoutList` at the first check (1 to 2
+     minutes), without a new sign-in.
+   - `Set-WinUserLanguageList` with `fr-FR` added: the scheduled task
+     `LanguageComponentsInstaller\Installation` downloads `Language.Basic~fr-fr` and
+     `Language.OCR~fr-fr`. The task runs about 16 minutes after the start of the computer,
+     so the download is not immediate.
+   - Layout only: no language feature was requested. The task did not run again after the
+     change in these runs. That it finds nothing to do is an inference: the list of
+     languages is unchanged.
+   - The host must select by layout (KLID), because Windows reports the language the
+     layout was added to. `input/win_helper.py` does this for Polish (214).
+   - Not measured: a user without administrator rights (the runner's user has them).
 2. Which of the related layouts lack characters of the language: a table of language,
    missing characters and OS. Known on Linux: `ha-NG` (no ɓ, ƙ) and `ks-IN`
    (`input/xkb_variants.py`).
@@ -348,7 +360,7 @@ Open points:
 1. Slot format with outputs (host), MCP `define_language` with outputs, host editor.
 2. Route B for Linux: layout generation and the install buttons in the host.
 3. Turn on a layout the OS has: detect that it is not active and offer it, on all three
-   systems. The first task is the Windows download check above.
+   systems. The Windows download check is done (above): add only the layout.
 4. Route A: firmware output sector, resolver, protocol increase; remap and Unicode cells,
    for user slots and built-in languages together.
 5. Route A: dead keys and the `compose.plyc` bundle (resource layout version 7, 8 KB
