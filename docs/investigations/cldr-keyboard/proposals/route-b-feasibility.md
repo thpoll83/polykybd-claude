@@ -83,6 +83,7 @@ So the generator needs strict limits on its input and tests of its output.
 | `TISEnableInputSource` | answers 0, opens System Settings → Keyboard, the layout stays disabled; Apple's own layouts are enabled directly | answers 0, the layout stays disabled |
 | after it is enabled: select and type real key events | correct | not tested yet |
 | changed file | after `TISRegisterInputSource` | same |
+| update of an enabled, selected layout | stays enabled and selected; types the new characters after `TISRegisterInputSource` | not tested yet (no free runner; `mac_local.sh` checks it) |
 | removed file | still listed at first | gone at once |
 
 What follows for the host:
