@@ -229,9 +229,9 @@ It changes together with firmware `PROTOCOL_VERSION`. [`docs/protocol-gate.md`](
   commit of another merge lands**, because both edit `polyhost/_version.py`. A PR with a
   merge conflict runs no `pull_request` workflows: when a PR shows no CI runs at all, read
   `mergeable_state` (`dirty`). Merge `main` in and keep `main`'s version with the PR's
-  protocol (host #1266, 2026-12-22). `_version.py` has a comment line between
-  `__patch__` and `__protocol__` that prevents this conflict: git merges two edits when an
-  unchanged line is between them. Keep that line.
+  protocol (host #1266, 2026-12-22). This happens only while `__patch__` and
+  `__protocol__` are on neighbouring lines. Since PolyKybdHost#1340 a comment line
+  separates them, and git merges both edits. Keep that line.
 
 ## Font pack, icon library and overlays
 

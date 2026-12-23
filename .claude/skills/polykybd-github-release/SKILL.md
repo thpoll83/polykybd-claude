@@ -311,7 +311,8 @@ label" is a PR-time action that decides which version the release carries.
   label of that PR then sets it (`bump:minor`). When the PR has already merged as a patch,
   the number needs its own PR:
   - Firmware: `FW_VERSION` in `config.h`, label `bump:none`, with a full build and HIL run,
-    as qmk#576 did for 1.28.0 (2026-12-23).
+    as qmk#576 did for 1.28.0 (2026-12-23). Its subject was "Firmware version 1.28.0", so
+    the `version to` search of step 2 does not find it: add such a version by hand.
   - Host: `polyhost/_version.py`, from a branch whose name starts with `bump/host-`.
     `bump-version.yml` counts such a PR as a version increase and adds none of its own.
     `bump:none` does not work here: the host workflow ignores it and increases the patch.

@@ -264,9 +264,10 @@ CI check compares them with the published firmware.
    firmware checkout beside the host. The host CI has no checkout and reads the exported
    data, so it fails once the export is in and the expectation is old.
 3. **Docs site.** With the released tag still checked out, run
-   `python3 scripts/gen_language_list.py --firmware X.Y.Z` in polykybd-docs. The script
-   reads the languages from the firmware checkout, and `--firmware` only sets the version
-   that it prints. It writes `using/languages/language-list.mdx` and the key images. Then
+   `../PolyKybdHost/.venv/bin/python scripts/gen_language_list.py --firmware X.Y.Z` in
+   polykybd-docs (it needs the packages of the host's venv). The script reads the
+   languages from the firmware checkout, and `--firmware` only sets the version that it
+   prints. It writes `using/languages/language-list.mdx` and the key images. Then
    correct the number of languages in `using/languages/index.mdx`,
    `beyond-qmk/overview.mdx` and the keycode range in
    `reference/hid-protocol/message-formats.mdx`.

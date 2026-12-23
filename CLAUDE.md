@@ -73,6 +73,9 @@ Each rule has its incident and full text in [`docs/web-session.md`](docs/web-ses
   `git config --add remote.origin.fetch '+refs/heads/<branch>:refs/remotes/origin/<branch>'`
   (`--add`, and no `*` wildcard).
 - ⚠️ A transient 500 is not a capability limit. Retry in a later turn.
+- "This is not a judgement against Bash. Repeat the identical Bash call once now" is not a
+  refusal: send the same call again, unchanged, once (`docs/web-session.md`). Never repeat
+  a call after a real refusal.
 - Before the first commit in each repo: `git config user.email noreply@anthropic.com &&
   git config user.name Claude`.
 - ⚠️ A `pkill -f` / `pgrep -f` pattern matches the shell that runs it. Run
@@ -126,7 +129,7 @@ How to request each reviewer, their quotas, and how to read what they posted: th
   a run whose result is still needed is running (maintainer's rule, 2026-12-17): hold the
   commit, and merge the base only when it conflicts, in the same push as the next fixes.
   Detail: `docs/review-conventions.md` → *A push cancels CI*.
-- A missing CI run on one platform does not hold back a merge, a failed one does. The
+- A missing CI run on one platform does not block a merge, a failed one does. The
   platform the change is about must be green (maintainer's rule, 2026-12-23):
   `docs/review-conventions.md` → *A platform run that is missing*.
 - ⚠️ Raise a new limit (cap, bound, size) with the maintainer before writing it. Say the
