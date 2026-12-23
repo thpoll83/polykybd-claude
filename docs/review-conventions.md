@@ -528,6 +528,20 @@ and relative links were adjusted to suit a standalone file.
   Sourcery marked the thread addressed and approved the PR.
 
 
+## A platform run that is missing
+
+Maintainer's rule, 2026-12-23. The macOS runners are often not available for a long time,
+and a host PR then waits with every other check green.
+
+- A **missing** run on one platform (queued, cancelled with 0 steps, or still running) does
+  not hold back a merge.
+- A **failed** run holds back the merge, on every platform.
+- The platform the change is mainly about must be green, plus one other platform. A change
+  to the Windows layout install needs the Windows run, a change to a macOS input path needs
+  the macOS run.
+- After the last merge of a series, read the result of the missing platform on the default
+  branch. Report a failure there and fix it.
+
 ## A push cancels CI
 
 Maintainer's rule, 2026-12-17. Each push to a PR branch starts a new CI run and

@@ -229,7 +229,9 @@ It changes together with firmware `PROTOCOL_VERSION`. [`docs/protocol-gate.md`](
   commit of another merge lands**, because both edit `polyhost/_version.py`. A PR with a
   merge conflict runs no `pull_request` workflows: when a PR shows no CI runs at all, read
   `mergeable_state` (`dirty`). Merge `main` in and keep `main`'s version with the PR's
-  protocol (host #1266, 2026-12-22).
+  protocol (host #1266, 2026-12-22). `_version.py` has a comment line between
+  `__patch__` and `__protocol__` that prevents this conflict: git merges two edits when an
+  unchanged line is between them. Keep that line.
 
 ## Font pack, icon library and overlays
 
@@ -311,6 +313,21 @@ per-application ESC mark has a rule of **no per-application configuration**:
   merged PR can ship English strings: the 8 Clear Logs strings of #391 reached 1.17.20
   untranslated. Before a release, `translate-ui-catalogs`' `list_untranslated.py` must
   report 0.
+- **Texts and controls in a window** (maintainer's test rounds, 2026-12-23):
+  - A message names the thing, never only a count. "Rules that are not followed: 1" told
+    the tester nothing. List the rules.
+  - A question about unsaved work says what is not saved. "Discard changes that are not
+    saved?" came up when the tester thought everything was saved.
+  - A button says what it does: "Install Windows Layout", not "Turn on".
+  - A name says whose thing it is. "User languages" also fits the user's own system
+    language, so the menu entry is "Custom Languages".
+  - With few choices and enough room, show them all as a button group, not as a
+    drop-down list.
+  - Show the save state and the next step where the user looks first. A status line at the
+    bottom of the window was not seen.
+  - Render every changed window in the light and the dark theme, and look at selected and
+    pressed controls, before you ask for a test. White text on a white selection and
+    green icons on blue both reached the tester.
 - **Developer mode adds a submenu and rearranges nothing.** It is a persisted setting,
   separate from log verbosity.
 - ⚠️ **`managed_connection_status` disables every top-level action first.** Re-enable a
@@ -392,6 +409,12 @@ Logs, crash reporting, the problem report and forwarding's silent failures:
 Test recipes, fixture traps and the deadlock post-mortem: [`docs/testing.md`](../../../PolyKybdHost/docs/testing.md);
 the mock keyboard (`dev_mock_primary`): [`docs/mock-device.md`](../../../PolyKybdHost/docs/mock-device.md).
 Tests are unittest, not pytest; GUI tests need `xvfb-run -a`.
+
+- ⚠️ **GUI test groups that run at the same time each need their own X server number**:
+  `xvfb-run -n <N> -s "-screen 0 1280x1024x24 -noreset" .venv/bin/python -m unittest <module>`
+  with `QT_QPA_PLATFORM=offscreen` and a different `<N>` per group. Without
+  the numbers and `-noreset`, correct tests failed with "Connection reset by peer"
+  (2026-12-23).
 
 - **A real AT-SPI walk runs in the container** (2026-12-17): `apt-get install -y
   at-spi2-core mousepad`, then under `xvfb-run -a dbus-run-session -- bash script.sh`

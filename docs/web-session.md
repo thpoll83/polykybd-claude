@@ -230,6 +230,17 @@ nothing in some repos, and the loop did not stop:
 Name each repo's file explicitly, and print each repo's new commit and its
 `git ls-remote` value before you call the change done.
 
+## "Repeat the identical Bash call once now"
+
+In auto mode a Bash call can come back with "This is not a judgement against Bash. Repeat
+the identical Bash call once now; it will be reviewed with the repository it runs in."
+This is not a refusal: the review did not know the repository, so it did not count. Send
+the same call again, unchanged, once. It came 30 times in one session (2026-12-20 to
+2026-12-23), mostly for a command that changes into another repo and pushes there.
+
+A refusal names a reason and does not ask for a repeat. Never repeat or rephrase a call
+after a refusal.
+
 ## A job cancelled after 15 minutes with no log
 
 On 2026-11-11 qmk#427's "PolyKybd unit tests" and the PR labeler both showed

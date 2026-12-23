@@ -248,6 +248,25 @@ urllib.request.build_opener(urllib.request.ProxyHandler({})).open(
 Unfixed as of 2026-11-08. The fix must be applied to all three copies in one change,
 because nothing in CI compares them (see *Files kept byte-identical across repos*).
 
+## After a firmware release that adds or changes languages
+
+Three places keep a copy of the firmware's languages. None of them updates itself, and no
+CI check compares them with the published firmware.
+
+1. **Host preview data.** Check out the released tag in the `qmk_firmware` checkout beside
+   the host, then run `scripts/export_preview_data.py` in PolyKybdHost. The host shows the
+   languages of the last export in its dialogs. Do not export from the `PolyKybd` branch
+   when it is ahead of the release: the preview must show what users have on the keyboard.
+2. **Host tests that name languages.** A new language can make a search find one more
+   result. `tests/gui/language_picker_test.py` expects "turkce" to find only `tr-TR`; with
+   firmware 1.28.0 it also finds `tf-TR`. ⚠️ These tests fail only in a container that has
+   a newer firmware checkout beside the host. The host CI has none and stays green.
+3. **Docs site.** Run `python3 scripts/gen_language_list.py --firmware X.Y.Z` in
+   polykybd-docs: it writes `using/languages/language-list.mdx` and the key images. Then
+   correct the number of languages in `using/languages/index.mdx`,
+   `beyond-qmk/overview.mdx` and the keycode range in
+   `reference/hid-protocol/message-formats.mdx`.
+
 ## The full rules, moved from CLAUDE.md on 2026-11-12
 
 `CLAUDE.md` keeps a one-line version of each rule below and links here.

@@ -307,6 +307,10 @@ label" is a PR-time action that decides which version the release carries.
   In this repo, protocol PRs frequently bump `PROTOCOL_VERSION` **in-source** and
   *deliberately omit* `bump:protocol` (the label would double-bump). Don't second-guess
   a version that's already correct in-tree.
+- **Ask the user for the version number before the last PR of the release merges.** The
+  label of that PR then sets it (`bump:minor`). When the PR has already merged as a patch,
+  the number needs its own PR (`FW_VERSION`, label `bump:none`) with a full build and HIL
+  run, as qmk#576 did for 1.28.0 (2026-12-23).
 - If a protocol-breaking change appears to have shipped **without** the version
   reflecting it, **flag it to the user before cutting the release** — a wrong version
   can't be retro-fixed by relabeling after merge.

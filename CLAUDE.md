@@ -126,6 +126,9 @@ How to request each reviewer, their quotas, and how to read what they posted: th
   a run whose result is still needed is running (maintainer's rule, 2026-12-17): hold the
   commit, and merge the base only when it conflicts, in the same push as the next fixes.
   Detail: `docs/review-conventions.md` → *A push cancels CI*.
+- A missing CI run on one platform does not hold back a merge, a failed one does. The
+  platform the change is about must be green (maintainer's rule, 2026-12-23):
+  `docs/review-conventions.md` → *A platform run that is missing*.
 - ⚠️ Raise a new limit (cap, bound, size) with the maintainer before writing it. Say the
   number, what it counts and what it is measured against. Prefer a value the system
   already defines.
@@ -143,6 +146,9 @@ English that a non-native reader can follow (maintainer's rule, 2026-10-15).
   has. The full word list is in [`docs/repos/polykybd-docs.md`](docs/repos/polykybd-docs.md)
   → *Writing style*.
 - **No rhetorical questions.** State the point.
+- **Explain with one small example first** when you answer the maintainer: one key in all
+  its states, or a before/after table of a few rows. Then give the general rule, short.
+  Long technical answers without an example had to be asked again (2026-12-23).
 - **Cut what the reader does not act on**: design rationale, older-version history, how a
   render was made, and text that repeats the same page.
 - Real technical terms (CRC, magic number, backpressure) and product names stay.
