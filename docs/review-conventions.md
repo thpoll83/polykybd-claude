@@ -528,6 +528,20 @@ and relative links were adjusted to suit a standalone file.
   Sourcery marked the thread addressed and approved the PR.
 
 
+## A platform run that is missing
+
+Maintainer's rule, 2026-12-23. The macOS runners are often not available for a long time,
+and a host PR then waits with every other check green.
+
+- A **missing** run on one platform (queued, cancelled with 0 steps, or still running) does
+  not block a merge.
+- A **failed** run blocks the merge, on every platform.
+- The platform the change is mainly about must be green, plus one other platform. A change
+  to the Windows layout install needs the Windows run, a change to a macOS input path needs
+  the macOS run.
+- After the last merge of a series, read the result of the missing platform on the default
+  branch. Report a failure there and fix it.
+
 ## A push cancels CI
 
 Maintainer's rule, 2026-12-17. Each push to a PR branch starts a new CI run and
@@ -554,8 +568,9 @@ head got a full result.
   that conflicts with its base, so a head with a conflict gets no unit suites at all
   (CodeRabbit on polykybd-claude#87). Merge the base branch only when it conflicts,
   not after every base commit, and put the merge in the same push as the next batch
-  of fixes. On PolyKybdHost a PR that changes `__protocol__` conflicts with every
-  automatic version increase on `main`, because `__patch__` is on the line above.
+  of fixes. On PolyKybdHost a PR that changes `__protocol__` conflicted with every
+  automatic version increase on `main` until PolyKybdHost#1340, because `__patch__` was on
+  the line above. A comment line now separates the two numbers.
 
 ## A correction's claim is wider than its behaviour
 

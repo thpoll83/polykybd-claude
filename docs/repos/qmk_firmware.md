@@ -112,7 +112,10 @@ red rig check; `debug-firmware-on-rig` runs a one-off probe.
   `FW_VERSION` PR labelled `bump:none` (#367).
 - **`cppcheck` gates and is the only non-LLM reviewer.** A bare `#` line in
   `.cppcheck-suppressions` kills the run before it checks anything. Every suppression
-  has a written reason.
+  has a written reason. Run it before a push, with the command in `cppcheck.yml`. ⚠️ Read
+  `cppcheck --version` first: the maintainer's environment builds 2.23.1 from source (it
+  reports itself as 2.23.0), CI has 2.19, and the Ubuntu 24.04 package is 2.13. Version
+  2.13 did not report the uninitialized variable that failed CI on 2026-12-23.
 - ⚠️ **Applying N labels in one API call fires N workflow runs.**
 - ⚠️ **A `run:` step in a `container:` job with no `shell:` runs as `sh -e {0}`**: no
   pipefail. A failure left of `&&` does not stop the step: put such commands on

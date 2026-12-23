@@ -307,6 +307,16 @@ label" is a PR-time action that decides which version the release carries.
   In this repo, protocol PRs frequently bump `PROTOCOL_VERSION` **in-source** and
   *deliberately omit* `bump:protocol` (the label would double-bump). Don't second-guess
   a version that's already correct in-tree.
+- **Ask the user for the version number before the last PR of the release merges.** The
+  label of that PR then sets it: no label for a patch, which is the default, and
+  `bump:minor` only for a feature an owner would call new. When the user wants a minor
+  version and the PR has already merged as a patch, the number needs its own PR:
+  - Firmware: `FW_VERSION` in `config.h`, label `bump:none`, with a full build and HIL run,
+    as qmk#576 did for 1.28.0 (2026-12-23). Its subject was "Firmware version 1.28.0", so
+    the `version to` search of step 2 does not find it: add such a version by hand.
+  - Host: `polyhost/_version.py`, from a branch whose name starts with `bump/host-`.
+    `bump-version.yml` counts such a PR as a version increase and adds none of its own.
+    `bump:none` does not work here: the host workflow ignores it and increases the patch.
 - If a protocol-breaking change appears to have shipped **without** the version
   reflecting it, **flag it to the user before cutting the release** — a wrong version
   can't be retro-fixed by relabeling after merge.
