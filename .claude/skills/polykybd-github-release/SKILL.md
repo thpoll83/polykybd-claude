@@ -308,8 +308,9 @@ label" is a PR-time action that decides which version the release carries.
   *deliberately omit* `bump:protocol` (the label would double-bump). Don't second-guess
   a version that's already correct in-tree.
 - **Ask the user for the version number before the last PR of the release merges.** The
-  label of that PR then sets it (`bump:minor`). When the PR has already merged as a patch,
-  the number needs its own PR:
+  label of that PR then sets it: no label for a patch, which is the default, and
+  `bump:minor` only for a feature an owner would call new. When the user wants a minor
+  version and the PR has already merged as a patch, the number needs its own PR:
   - Firmware: `FW_VERSION` in `config.h`, label `bump:none`, with a full build and HIL run,
     as qmk#576 did for 1.28.0 (2026-12-23). Its subject was "Firmware version 1.28.0", so
     the `version to` search of step 2 does not find it: add such a version by hand.
