@@ -259,10 +259,14 @@ CI check compares them with the published firmware.
    when it is ahead of the release: the preview must show what users have on the keyboard.
 2. **Host tests that name languages.** A new language can make a search find one more
    result. `tests/gui/language_picker_test.py` expects "turkce" to find only `tr-TR`; with
-   firmware 1.28.0 it also finds `tf-TR`. ⚠️ These tests fail only in a container that has
-   a newer firmware checkout beside the host. The host CI has none and stays green.
-3. **Docs site.** Run `python3 scripts/gen_language_list.py --firmware X.Y.Z` in
-   polykybd-docs: it writes `using/languages/language-list.mdx` and the key images. Then
+   firmware 1.28.0 it also finds `tf-TR`. Change the expectation in the same PR as the
+   export. ⚠️ Before the export these tests fail only in a container that has a newer
+   firmware checkout beside the host. The host CI has no checkout and reads the exported
+   data, so it fails once the export is in and the expectation is old.
+3. **Docs site.** With the released tag still checked out, run
+   `python3 scripts/gen_language_list.py --firmware X.Y.Z` in polykybd-docs. The script
+   reads the languages from the firmware checkout, and `--firmware` only sets the version
+   that it prints. It writes `using/languages/language-list.mdx` and the key images. Then
    correct the number of languages in `using/languages/index.mdx`,
    `beyond-qmk/overview.mdx` and the keycode range in
    `reference/hid-protocol/message-formats.mdx`.

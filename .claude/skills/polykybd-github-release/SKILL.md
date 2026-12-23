@@ -309,8 +309,12 @@ label" is a PR-time action that decides which version the release carries.
   a version that's already correct in-tree.
 - **Ask the user for the version number before the last PR of the release merges.** The
   label of that PR then sets it (`bump:minor`). When the PR has already merged as a patch,
-  the number needs its own PR (`FW_VERSION`, label `bump:none`) with a full build and HIL
-  run, as qmk#576 did for 1.28.0 (2026-12-23).
+  the number needs its own PR:
+  - Firmware: `FW_VERSION` in `config.h`, label `bump:none`, with a full build and HIL run,
+    as qmk#576 did for 1.28.0 (2026-12-23).
+  - Host: `polyhost/_version.py`, from a branch whose name starts with `bump/host-`.
+    `bump-version.yml` counts such a PR as a version increase and adds none of its own.
+    `bump:none` does not work here: the host workflow ignores it and increases the patch.
 - If a protocol-breaking change appears to have shipped **without** the version
   reflecting it, **flag it to the user before cutting the release** — a wrong version
   can't be retro-fixed by relabeling after merge.
