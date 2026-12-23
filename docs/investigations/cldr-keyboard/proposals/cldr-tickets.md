@@ -62,3 +62,26 @@ cannot type á, ã, ç, ê and so on. Windows Portuguese (Brazil ABNT) and xkb `
 type them.
 
 **Fix:** add the dead-key transforms, as `fr.xml` does.
+
+## 5. kbd: pcm.xml Shift layer has the home row twice
+
+**File:** `keyboards/3.0/pcm.xml` (form `iso`). Checked on 2026-12-23: the bug is in tags
+`release-48` and `release-49` and in `main`.
+
+The Shift layer has the letters of the home row in row 2 and in row 3:
+
+```xml
+<row keys="A S D F G H J K L Odot Edot question" />
+<row keys="A S D F G H J K L Odot Edot" />
+```
+
+Row 2 of the base layer is `acute w e r t y u i o p open-square close-square`. So Shift+T
+types `G`, and `W E R T Y U I O P` have no key in the Shift layer. The caps layer has them
+in row 2: `Q W E R T Y U I O P open-square close-square`.
+
+**Evidence:** the file was imported into a keyboard on 2026-12-23, and Shift+G and Shift+T
+both typed `G`.
+
+**Fix:** give row 2 of the Shift layer the capitals `W E R T Y U I O P` in the positions of
+the base layer. What Shift does on the first key (`acute` in the base layer, `Q` in the caps
+layer) and on the last two is a decision for the author of the layout.
