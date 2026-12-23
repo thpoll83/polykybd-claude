@@ -176,6 +176,7 @@ Nothing in CI compares these copies. Change one, copy it to the others, and run
 | `noto-fonts.yaml`, `fontpack_render_settings.json`, `lang_flags.json` | qmk (canonical) → host | the host's font dialogs pre-fill wrong values |
 | `quantum/keycodes.h` | qmk → host `polyhost/res/` | the layout editor shows wrong keycode names |
 | `lang_sets.json` (append-only) | qmk `keyboards/polykybd/lang/` → host `polyhost/res/` | the host shows the wrong language names for a set it thinks it knows |
+| `os_layouts.yaml` | qmk `keyboards/polykybd/lang/` → host `tests/input/data/` | the host selects another layout than the one the legends are checked against |
 | `regional_flags.py` (flag designs) | qmk `keyboards/polykybd/fonts/` → host `polyhost/services/regional_flag_designs.py` | the tray draws other flags than the keyboard; then run host `scripts/build_flag_icons.py` |
 
 ⚠️ A generated file whose generator input no longer exists fails silently. Re-run the

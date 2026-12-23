@@ -61,6 +61,9 @@ check "regional_flags.py (flag designs)" \
 check "lang_sets.json" \
       "$QMK" keyboards/polykybd/lang/lang_sets.json \
       "$HOST" polyhost/res/lang_sets.json
+check "os_layouts.yaml" \
+      "$QMK" keyboards/polykybd/lang/os_layouts.yaml \
+      "$HOST" tests/input/data/os_layouts.yaml
 
 echo "--- QMK keycode table (qmk -> host layout editor) ---"
 check "keycodes.h" \
