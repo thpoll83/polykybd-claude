@@ -9,6 +9,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+import unittest.mock
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -256,7 +257,10 @@ SLOT_FIXTURE = {
            "int (*cond_b)(int) = f2;\n"
            "int pick(int k) { return (k ? cond_a : cond_b)(0); }\n"
            "struct cell { int (*h)(int); };\n"
-           "struct cell arr[2] = { [1].h = f3 };\n",
+           "struct cell arr[2] = { [1].h = f3 };\n"
+           "union leaf { int n; int (*u)(int); };\n"
+           "struct tree { int n; union leaf leaves[2]; };\n"
+           "struct tree trees[1] = { { 1, { { 0 }, { .u = f4 } } } };\n",
 }
 
 
@@ -297,6 +301,22 @@ class SlotSourcesTest(unittest.TestCase):
 
     def test_designated_array_element_field(self):
         self.assertEqual(self.targets.get("field:cell.h"), {"f3"})
+
+    def test_a_function_pointer_in_an_array_and_a_union_inside_a_table(self):
+        self.assertEqual(self.targets.get("field:leaf.u"), {"f4"})
+
+    def test_a_table_without_function_pointers_is_not_read(self):
+        text = ("struct row { int a; const char *s; };\n"
+                "struct row data[2][2] = { { { 1, \"x\" }, { .a = 2 } } };\n"
+                "struct op { int a; int (*fn)(int); };\n"
+                "int f(int x) { return x; }\n"
+                "struct op ops[2] = { { 1, f }, { .fn = f } };\n")
+        with tempfile.TemporaryDirectory() as tmp:
+            (Path(tmp) / "t.c").write_text(text)
+            entry = {"directory": tmp, "file": "t.c", "arguments": ["gcc", "-c", "t.c"]}
+            with unittest.mock.patch.object(fnptr, "_designator", wraps=fnptr._designator) as read:
+                fnptr.parse_tu(entry, tmp, "")
+        self.assertEqual({call.args[0].extent.start.line for call in read.call_args_list}, {5})
 
     def test_site_has_the_lines_of_the_outermost_expression(self):
         # return sum(1,\n 2 +\n walk(f3));  walk is on line 26, sum starts on 24.
