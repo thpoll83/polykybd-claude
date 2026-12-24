@@ -171,6 +171,9 @@ English that a non-native reader can follow (maintainer's rule, 2026-10-15).
   pixels, edges on pixel boundaries, checked at 8x. A large render scaled down and
   thresholded is never the shipped bitmap (maintainer's rule, 2026-12-17). Steps:
   [`docs/display-artwork.md`](docs/display-artwork.md).
+- ⚠️ Before you change what a keycap shows, or what the host previews, selects or imports for
+  a layout, read [`docs/glyph-decisions.md`](docs/glyph-decisions.md): the decisions, the
+  reasons, the CLDR sources and the checks. Record a new decision there.
 
 ## Files kept byte-identical across repos
 
