@@ -47,9 +47,11 @@ hint only where AltGr types it.
 |---|---|---|---|
 | Kurdish `ku-IQ` | `١` | `١`, hint `1` | `١`, hint `1` on 1 to 7 |
 | Persian `fa-IR` | `1`, hint `۱` | `۱` | `۱` |
+| Bengali `bn-BD` | `1`, hint `১` | `১`, hint `1` | `১`, hint `1` |
 | Vietnamese `vi-VN` | accent or letter, hint `1` | accent or letter, no hint | accent or letter, hint `1` |
 
-(Maintainer, 2026-12-24, qmk_firmware#583.) On Persian Linux the Shift and AltGr legends of
+(Maintainer, 2026-12-24, qmk_firmware#583 and #584.) The hint `1` of Bengali on Linux and macOS is
+older than the rule and open, see the last section. On Persian Linux the Shift and AltGr legends of
 the row follow xkb too, otherwise one key would mix two layouts.
 
 **Caps Lock on the number row:** Czech shows the capitals `Ě Š Č` on every system. Slovak
@@ -154,14 +156,19 @@ Each rule above that a program can test has a test. Firmware paths are relative 
 | `lang/tests/typed_legends_test.py` | the keyboard types something else than it shows, when it types the legend itself | firmware CI |
 | `dev/tools/check_glyph_coverage.py` | a character that no font has | firmware CI |
 | `cog --check` | generated tables that do not match their YAML files | firmware CI |
-| host `tests/tools/oled_preview_hint_pair_test.py` | legends that overlap or leave the 72x40 keycap | `scripts/run_tests.py --firmware` |
-| host `tests/input/os_layout_contract_test.py` | the host selects another layout than the reference | host CI |
+| host `tests/tools/oled_preview_hint_pair_test.py` | legends that overlap, on every key, layout and system; a Shift preview that leaves the keycap, on 11 keys only | `scripts/run_tests.py --firmware` |
+| host `tests/input/os_layout_contract_test.py` | the host selects another layout than the reference: on Linux every language, on Windows only the languages with a fixed layout in `win_helper.py` | host CI |
 | `check_mirrors.sh` (skill `check-mirrored-artifacts`) | different copies of a file that both repos have | by hand |
 
 **What no check covers:**
 
 - macOS legends: there is no snapshot of its layouts. Compare them by hand with CLDR 42
   `keyboards/osx`.
+- Windows and Linux layouts marked `none` or `not_compared` in `lang/os_layouts.yaml` (for
+  example `hr-HR` on Windows). The check passes whatever their keycaps show. Read the entry's
+  reason, and compare by hand where a layout exists.
+- The layout that the host offers to turn on (`polyhost/res/os_layouts.json`). No test compares
+  it with the reference.
 - The cells under `unreviewed` in `lang/legend_os_accept.yaml`. They are not errors and not
   decisions. Ask about a pattern, then record the answer as a reason.
 - Whether a legend is readable. Render it (`PolyKybdHost/tools/oled_preview.py`) and look at it.
@@ -172,15 +179,23 @@ Each rule above that a program can test has a test. Firmware paths are relative 
 2. Change `key_lut` (Windows) or `os_legends.yaml` (Linux, macOS), and run
    `dev/scripts/run_cog.sh`.
 3. Remove the solved differences from `legend_os_accept.yaml`, or record a decision with
-   `--accept <reason> --only <language> --why "<text>"`.
+   `--accept <reason> --only <language> --why "<text>"`. `--accept` takes only differences that
+   are not listed yet: delete a cell from `unreviewed` or `caps-unreviewed` first.
 4. Run the checks above, render the keycaps on all three systems, and look at them.
 5. Add the decision here when it answers a question that somebody will ask again.
 
 ## Open
 
-- **Bengali `bn-BD` number row on Windows.** Windows Bangla (`00000445`, the layout Microsoft
-  installs) types `1` and has `১` on AltGr. The keycap shows the reverse. The letters and
-  their AltGr hints match this layout. The host turns on another one, `00010445`, when no
-  Bangla layout is installed (`polyhost/res/os_layouts.json`): it types `১`, and nothing with
-  AltGr. Not decided yet.
+- **Bengali `bn-BD` on Linux.** The keycap letters are those of xkb `in(ben)`, but the host
+  prefers xkb `bd`, which types another character on 32 keys: the J key shows `র` and types
+  `ক`. Either the host selects `in(ben)`, as it does for Assamese, or the keycaps get Linux
+  legends of their own, as Sinhala has. The number key hints depend on the answer. Not decided
+  yet.
+- **Bengali `bn-BD` on macOS.** The number keys show `1` as the Option hint. In CLDR 42 Option
+  types it; on macOS 15 Caps Lock does, and Option+1 types an invisible joiner. Not decided yet.
+- **The Windows layout that the host offers to turn on** (`polyhost/res/os_layouts.json`)
+  differs from the reference for 19 languages, for example Dutch, Ukrainian and Maltese. For
+  Dutch the keycaps show the Dutch layout and the reference is US-International, so the
+  mistake is not always on the host's side. PolyKybdHost#1360 corrects Bengali. The others are
+  not looked into yet.
 - **`bo-CN` J and K:** the Shift letters are 42 px tall on a 40 px keycap. Not decided yet.
