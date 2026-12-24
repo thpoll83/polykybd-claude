@@ -13,7 +13,7 @@ computer and imports CLDR files, so the page is for both repos.
 
 | System | Main | Shift preview | AltGr hint | Why |
 |---|---|---|---|---|
-| Windows | `4` | `$` | `۴` | Windows Persian types the Latin digit, and `۴` with AltGr |
+| Windows | `4` | `$` | `۴` | Windows Persian types the Latin digit. AltGr types nothing there, so the hint is wrong (see *Open*) |
 | Linux | `۴` | `﷼` | `$` | xkb `ir` types these three |
 | macOS | `۴` | `$` | none | Option types `۴` again, and a hint does not repeat a legend |
 
@@ -46,15 +46,24 @@ hint only where AltGr types it.
 | Language | Windows | Linux | macOS |
 |---|---|---|---|
 | Kurdish `ku-IQ` | `١` | `١`, hint `1` | `١`, hint `1` on 1 to 7 |
+| Hindi `hi-IN` | `1`, hint `१` | `१`, hint `1` | `१`, and `1` with Caps Lock |
+| Telugu, Gujarati, Punjabi, Kannada, Malayalam, Odia | `1`, hint: the native digit | the native digit | the native digit, and `1` with Caps Lock |
+| Tamil `ta-IN` | `1`, hint `௧` | `1` | `1` |
+| Mongolian `mn-MN` | `№`, and `1` with Shift | `1` | `№`, and `1` with Shift or Caps Lock |
+| Amharic, Tigrinya | `1`, hint `፩` (no Windows layout) | `፩` | `1`, hint `፩` (not compared) |
+| Arabic (101), 15 layouts | `1` | `1`, hint `١` | `١`, and `1` with Caps Lock |
+| Urdu `ur-PK` | `1`, hint `۱` | `1`, hint `۱` | `۱` |
+| Sindhi `sd-PK` | `1` | `1` | `۱` |
 | Persian `fa-IR` | `1`, hint `۱` | `۱` | `۱` |
 | Bengali `bn-BD` | `1`, hint `১` | `১` | `১`, and `1` with Caps Lock |
 | Vietnamese `vi-VN` | accent or letter, hint `1` | accent or letter, no hint | accent or letter, hint `1` |
 
-(Maintainer, 2026-12-24, qmk_firmware#583, #584 and #585.) On Persian Linux the Shift and AltGr
+(Maintainer, 2026-12-24, qmk_firmware#583 to #586.) On Persian Linux the Shift and AltGr
 legends of the row follow xkb too, otherwise one key would mix two layouts.
 
 **Bengali `bn-BD` on Linux** follows xkb `in(ben)`, Bengali InScript, and the host selects that
-layout (`polyhost/input/xkb_variants.py`, PolyKybdHost#1361). The keycap letters are those of
+layout (`polyhost/input/xkb_variants.py`, PolyKybdHost#1361) when it is in the user's list of
+layouts. Otherwise it uses `bd`, if the list has that one. The keycap letters are those of
 `in(ben)`. The default `bd` layout types another character on 32 keys: the J key shows `র` and
 types `ক` there. On macOS the reference is a measurement on macOS 15.8, not CLDR 42: CLDR has
 Option for the digits `1` to `0`, macOS 15 has Caps Lock.
@@ -164,7 +173,7 @@ Each rule above that a program can test has a test. Firmware paths are relative 
 | `dev/tools/check_glyph_coverage.py` | a character that no font has | firmware CI |
 | `cog --check` | generated tables that do not match their YAML files | firmware CI |
 | host `tests/tools/oled_preview_hint_pair_test.py` | legends that overlap, on every key, layout and system; a Shift preview that leaves the keycap, on 11 keys only | `scripts/run_tests.py --firmware` |
-| host `tests/input/os_layout_contract_test.py` | the host selects another layout than the reference: on Linux every language, on Windows only the languages with a fixed layout in `win_helper.py` | host CI |
+| host `tests/input/os_layout_contract_test.py` | the host's layout tables name another layout than the reference: on Linux every language, on Windows only the languages with a fixed layout in `win_helper.py`. It does not run the selection | host CI |
 | `check_mirrors.sh` (skill `check-mirrored-artifacts`) | different copies of a file that both repos have | by hand |
 
 **What no check covers:**
@@ -194,8 +203,20 @@ Each rule above that a program can test has a test. Firmware paths are relative 
 ## Open
 
 - **The Windows layout that the host offers to turn on** (`polyhost/res/os_layouts.json`)
-  differs from the reference for 19 languages, for example Dutch, Ukrainian and Maltese. For
+  differs from the reference for 18 languages, for example Dutch, Ukrainian and Maltese. For
   Dutch the keycaps show the Dutch layout and the reference is US-International, so the
-  mistake is not always on the host's side. PolyKybdHost#1360 corrects Bengali. The others are
-  not looked into yet.
+  mistake is not always on the host's side. For Tamil the keycaps show `00000449`, which the
+  host offers, and the reference names `00020449`. Bengali is corrected (PolyKybdHost#1360).
+  The others are not looked into yet.
+- **AltGr hints with a digit that no key types:** Persian, Urdu and Kashmiri on Windows, Urdu and
+  Kashmiri on Linux, Thai on every system, Armenian on Linux, Lithuanian (1 to 8) on macOS. With
+  **Use Unicode input** the keyboard types these hints itself.
+- **Apple Urdu differs between macOS versions:** on macOS 15.8 no key types `1` to `0`. The newer
+  dump in `lang/altgr_levels.yaml` has `1` and `5` to `9` on Option. A hint needs a new dump of
+  the whole row first (qmk_firmware#586).
+- **No `1` to `0` on the main keys:** for example Kazakh on Windows and Linux, Bashkir on Windows,
+  Vietnamese on Linux. The Num layer types them. Planned for a later release: AltGr with a number
+  key types the digit (maintainer, 2026-12-24).
+- **Shift on the number row of the Indic languages:** Windows types conjuncts, the keycaps show
+  `# $ %`.
 - **`bo-CN` J and K:** the Shift letters are 42 px tall on a 40 px keycap. Not decided yet.
