@@ -286,6 +286,9 @@ Key geometry, the case plate, preview modes and their data:
 
 - **Key geometry comes from the KLE** (`polyhost/res/polykybd-split72.json`), not QMK's
   `layouts` grid. The plate is the case SVG, not `Edge.Cuts`.
+- Why a keycap shows what it shows, and which layout the host must select for it:
+  [`../glyph-decisions.md`](../glyph-decisions.md). Read it before changing the preview, the
+  layout selection or the CLDR import.
 - ⚠️ **For a wrong preview, run `python tools/preview_doctor.py` first.** Three
   reports were one stale clone.
 
