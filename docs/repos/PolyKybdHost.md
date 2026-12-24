@@ -41,6 +41,10 @@ xvfb-run -a .venv/bin/python scripts/run_tests.py --timeout 600   # whole suite:
 - ⚠️ **Never run the whole suite with `unittest discover -s ./tests`.** It puts
   `tests/` first on `sys.path`, `tests/tools/` shadows the repo's `tools/`, and you get
   ~26 failures and errors that do not exist.
+- ⚠️ **A test for a named key first checks that the key draws what the test compares.** Six
+  of nine keys in `oled_preview_hint_pair_test.py` had lost their AltGr hint in the
+  firmware, and "the two hints do not overlap" still passed (#1349). With the check, the
+  test fails and somebody chooses another key.
 - ⚠️ **A missing dependency deletes tests silently.** A module that fails to import
   adds one error and zero tests. `scripts/run_tests.py` installs `requirements-test.txt`
   into the venv before it runs; still read the `Ran N` line.

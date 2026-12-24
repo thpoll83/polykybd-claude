@@ -359,6 +359,17 @@ placement: [`docs/display/legend-layout.md`](../../../qmk_firmware/keyboards/pol
 
 - ⚠️ **A new display-list op needs three walkers**: the draw dispatch, the measurement,
   and the host's `oled_preview.py`. A missing one fails silently.
+- ⚠️ **A drawing constant of `render_key.c` has two copies**: `PolyKybdHost/tools/oled_preview.py`
+  and `.claude/skills/keycap-layout-preview/keycap_preview.py`. Change all three:
+  `git grep <NAME>` in both repos, without a path. `ALTGR_HALF_MIN_INK_H` went from 7 to 8
+  in #578, and the copy in the skill stayed at 7 until #580 (2026-12-24).
+- ⚠️ **After a change to `lang/lut/` or `render_key.c`, run the host tests that read the
+  firmware**, with both checkouts side by side:
+  `xvfb-run -a .venv/bin/python scripts/run_tests.py --firmware --timeout 600` in
+  PolyKybdHost (about a minute; `--firmware all` adds the layout editor, about 9 minutes).
+  No pull request runs them: they skip in `host-tests.yml`, and `firmware-tests.yml` runs
+  only after a merge to the host's `main`. After the legend changes of 1.28.0, 6 of the 16
+  tests in one file failed and nobody saw it (host#1349).
 - ⚠️ **Render every legend you touched with `PolyKybdHost/tools/oled_preview.py`** and
   require 0 pixels outside the 72×40 window. No test here checks nudge arithmetic.
 - ⚠️ **Keep every glyph of one legend in one font**, or two faces sit on two baselines.
