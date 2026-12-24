@@ -297,6 +297,11 @@ and relative links were adjusted to suit a standalone file.
     no J-Bot review. That is not a skip. The `review` job log says "Review complete:
     0 main + 0 lens + 0 compliance finding(s)" and "No new findings on a re-run;
     skipping the review comment (reacting instead)" (wincompose#36, 2026-11-21).
+    ⚠️ **J-Bot cannot review a diff with a very long line** ("one diff line in
+    `lang_lut.json` exceeds the assembled prompt budget", red `review` check). A
+    generated data file has one entry per line, so that a diff shows only the changed
+    entries. The file was one line of about 720,000 characters, and host#1342 and #1345
+    were merged without a review for that reason (2026-12-23).
   - ⚠️ **On a busy day every free quota runs out, and each bot says so in its
     own way.** On 2026-11-05 seven host PRs in four hours hit all of them:
     Revix posted a review with a "free quota reached" badge (it resumes at
@@ -539,6 +544,9 @@ and a host PR then waits with every other check green.
 - The platform the change is mainly about must be green, plus one other platform. A change
   to the Windows layout install needs the Windows run, a change to a macOS input path needs
   the macOS run.
+- A change to `tools/`, tests or docs only is about no platform: any two green platforms
+  are enough. Merge then and do not wait for macOS. On host#1349, a change to one test
+  file, the maintainer had to ask "do we really need macos for that?".
 - After the last merge of a series, read the result of the missing platform on the default
   branch. Report a failure there and fix it.
 
