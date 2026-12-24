@@ -545,8 +545,9 @@ and a host PR then waits with every other check green.
   to the Windows layout install needs the Windows run, a change to a macOS input path needs
   the macOS run.
 - A change to `tools/`, tests or docs only is about no platform: any two green platforms
-  are enough. Merge then and do not wait for macOS. On host#1349, a change to one test
-  file, the maintainer had to ask "do we really need macos for that?".
+  are enough while the third run is **missing**. Merge then and do not wait for macOS. A
+  macOS run that failed still blocks the merge. On host#1349, a change to one test file,
+  the maintainer had to ask "do we really need macos for that?".
 - After the last merge of a series, read the result of the missing platform on the default
   branch. Report a failure there and fix it.
 
