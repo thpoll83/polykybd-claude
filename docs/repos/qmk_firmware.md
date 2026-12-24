@@ -365,10 +365,11 @@ placement: [`docs/display/legend-layout.md`](../../../qmk_firmware/keyboards/pol
   in #578, and the copy in the skill stayed at 7 until #580 (2026-12-24).
 - ⚠️ **After a change to `lang/lut/` or `render_key.c`, run the host tests that read the
   firmware**, with both checkouts side by side:
-  `xvfb-run -a .venv/bin/python scripts/run_tests.py --firmware` in PolyKybdHost (about a
-  minute). No pull request runs them: they skip in `host-tests.yml`, and
-  `firmware-tests.yml` runs only after a merge to the host's `main`. After the legend
-  changes of 1.28.0, 6 of the 16 tests in one file failed and nobody saw it (host#1349).
+  `xvfb-run -a .venv/bin/python scripts/run_tests.py --firmware --timeout 600` in
+  PolyKybdHost (about a minute; `--firmware all` adds the layout editor, about 9 minutes).
+  No pull request runs them: they skip in `host-tests.yml`, and `firmware-tests.yml` runs
+  only after a merge to the host's `main`. After the legend changes of 1.28.0, 6 of the 16
+  tests in one file failed and nobody saw it (host#1349).
 - ⚠️ **Render every legend you touched with `PolyKybdHost/tools/oled_preview.py`** and
   require 0 pixels outside the 72×40 window. No test here checks nudge arithmetic.
 - ⚠️ **Keep every glyph of one legend in one font**, or two faces sit on two baselines.
