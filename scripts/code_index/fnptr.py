@@ -173,6 +173,16 @@ def _is_fnptr(t):
                                                  ci.TypeKind.FUNCTIONNOPROTO)
 
 
+def _holds_fnptr(t):
+    """Whether a value of type `t` can hold a function pointer, at any depth."""
+    t = t.get_canonical()
+    if t.kind in (ci.TypeKind.CONSTANTARRAY, ci.TypeKind.INCOMPLETEARRAY):
+        return _holds_fnptr(t.element_type)
+    if t.kind == ci.TypeKind.RECORD:
+        return any(_holds_fnptr(f.type) for f in t.get_fields())
+    return _is_fnptr(t)
+
+
 class Collector:
     def __init__(self, root):
         self.root = root.rstrip("/") + "/"
@@ -209,6 +219,8 @@ class Collector:
     def init_list(self, il, slot_prefix_type=None, var_slot=None):
         """Walk an initializer list; record functions stored in fields or array cells."""
         t = il.type.get_canonical()
+        if not _holds_fnptr(t):
+            return   # a data table: reading the tokens of thousands of rows takes minutes
         kids = list(il.get_children())
         if t.kind == ci.TypeKind.RECORD:
             fields = list(t.get_fields())
