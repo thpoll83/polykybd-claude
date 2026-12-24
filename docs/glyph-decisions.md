@@ -47,12 +47,17 @@ hint only where AltGr types it.
 |---|---|---|---|
 | Kurdish `ku-IQ` | `١` | `١`, hint `1` | `١`, hint `1` on 1 to 7 |
 | Persian `fa-IR` | `1`, hint `۱` | `۱` | `۱` |
-| Bengali `bn-BD` | `1`, hint `১` | `১`, hint `1` | `১`, hint `1` |
+| Bengali `bn-BD` | `1`, hint `১` | `১` | `১`, and `1` with Caps Lock |
 | Vietnamese `vi-VN` | accent or letter, hint `1` | accent or letter, no hint | accent or letter, hint `1` |
 
-(Maintainer, 2026-12-24, qmk_firmware#583 and #584.) The hint `1` of Bengali on Linux and macOS is
-older than the rule and open, see the last section. On Persian Linux the Shift and AltGr legends of
-the row follow xkb too, otherwise one key would mix two layouts.
+(Maintainer, 2026-12-24, qmk_firmware#583, #584 and #585.) On Persian Linux the Shift and AltGr
+legends of the row follow xkb too, otherwise one key would mix two layouts.
+
+**Bengali `bn-BD` on Linux** follows xkb `in(ben)`, Bengali InScript, and the host selects that
+layout (`polyhost/input/xkb_variants.py`, PolyKybdHost#1361). The keycap letters are those of
+`in(ben)`. The default `bd` layout types another character on 32 keys: the J key shows `র` and
+types `ক` there. On macOS the reference is a measurement on macOS 15.8, not CLDR 42: CLDR has
+Option for the digits `1` to `0`, macOS 15 has Caps Lock.
 
 **Caps Lock on the number row:** Czech shows the capitals `Ě Š Č` on every system. Slovak
 shows them on Linux and macOS, and lower case on Windows, where Caps Lock does not change
@@ -69,7 +74,9 @@ At rest a keycap shows the Shift character small beside the main legend.
    **[**, and Sinhala on Linux **W** and **Z**.
 3. **Only while Shift is held** (`\x19`) when the preview does not help at rest: the Latin
    capitals on Hebrew and Yiddish, the subjoined consonants on Dzongkha, and Sinhala on Linux
-   **Q**.
+   **Q**. The same for a Shift key that types the main legend again (the digits of Bengali
+   `bn-BD` on Linux): the firmware leaves out such a preview by itself only for the cells of
+   `key_lut`, not for those of `os_legends.yaml`.
 
 **Sinhala, the example for 2 and 3** (maintainer, 2026-12-24). The question was whether the
 preview can go when the Shift letter looks almost like the main letter. The research:
@@ -186,13 +193,6 @@ Each rule above that a program can test has a test. Firmware paths are relative 
 
 ## Open
 
-- **Bengali `bn-BD` on Linux.** The keycap letters are those of xkb `in(ben)`, but the host
-  prefers xkb `bd`, which types another character on 32 keys: the J key shows `র` and types
-  `ক`. Either the host selects `in(ben)`, as it does for Assamese, or the keycaps get Linux
-  legends of their own, as Sinhala has. The number key hints depend on the answer. Not decided
-  yet.
-- **Bengali `bn-BD` on macOS.** The number keys show `1` as the Option hint. In CLDR 42 Option
-  types it; on macOS 15 Caps Lock does, and Option+1 types an invisible joiner. Not decided yet.
 - **The Windows layout that the host offers to turn on** (`polyhost/res/os_layouts.json`)
   differs from the reference for 19 languages, for example Dutch, Ukrainian and Maltese. For
   Dutch the keycaps show the Dutch layout and the reference is US-International, so the
