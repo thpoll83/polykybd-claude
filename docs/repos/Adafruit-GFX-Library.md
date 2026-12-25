@@ -37,19 +37,6 @@ cmake .. && cmake --build . && cmake --install .   # -> ~/.local/bin/fontconvert
       cli.c dither.c font_render.c fontconvert.c \
       $(pkg-config --libs freetype2 harfbuzz) -lm -o /tmp/fontconvert
   ```
-- **To check that a test fails on old code, compile the old commit against the libraries
-  of a finished pinned build.** It takes about 3 s, a new pinned build takes minutes. From the
-  repo root:
-  ```bash
-  I=$PWD/fontconvert/cmake-build-debug/freetype-hb/ep/Install
-  OLD=$(mktemp -d) && git archive <sha> fontconvert/src gfxfont.h | tar x -C "$OLD"
-  mkdir "$OLD/fontconvert/cmake-build-debug" && cp -r fontconvert/tests "$OLD/fontconvert/"
-  (cd "$OLD/fontconvert/src" && gcc -O2 -I"$I/freetype_with_harfbuzz/include/freetype2" \
-      -I"$I/harfbuzz/include/harfbuzz" fontconvert.c cli.c dither.c font_render.c \
-      "$I/freetype_with_harfbuzz/lib/libfreetype.a" "$I/harfbuzz/lib/libharfbuzz.a" \
-      -lpng -lz -lm -o ../cmake-build-debug/fontconvert)
-  cd "$OLD/fontconvert/tests" && pytest -v -k <test>
-  ```
 - ⚠️ **Keep the `.gitignore` entry a glob (`fontconvert/cmake-build-*/`).** It once
   listed one name, and `cmake-build-pinned/` was committed by accident: 5,224 files,
   11 MB of FreeType and HarfBuzz sources, found only because a scanner flagged an
@@ -69,13 +56,6 @@ cmake .. && cmake --build . && cmake --install .   # -> ~/.local/bin/fontconvert
   size.
 - ⚠️ **`-o` ADDS its offset since 2026-08-20; before that it subtracted.** An older
   binary silently emits the wrong range.
-- ⚠️ **A fontconvert built before #21 (2026-12-20) wraps glyph offsets at 65536.** The
-  flags font is above that, so `gen-lang-fonts.sh` stops in `regional_flags.py` `paint()`
-  with `ValueError: min() iterable argument is empty`. Rebuild from `master`. A tool from
-  #22 or later prints `Info: glyph bitmap offsets go above 65535` for such a font.
-- **`GFXglyph.bitmapOffset` in `gfxfont.h` is `uint32_t`, on purpose.** Upstream has
-  `uint16_t`. #21 changed it for font pack ABI 4 and made `drawChar` read 32 bits, and the
-  maintainer kept it on 2026-12-25 (#22). Keep it in a merge from upstream.
 - **Colour (BGRA) glyphs composite over black** (`gray = a*lum`), so a dark emoji needs
   `-N` to read.
 - **Variable fonts render their default instance** (often Thin) unless `-w<N>` pins
@@ -96,16 +76,6 @@ python visualize_font.py path/to/Font.h --out-dir out/   # contact sheet of ever
   from the URL in `../qmk_firmware/keyboards/polykybd/fonts/noto-fonts.yaml` to its `dest`.
 - `test_firmware_paths_exist` fails when the firmware moves its fonts. Then update the
   paths at the top of `test_gfx_fonts.py` and `_DEFAULT_SCAN_DIR` in `visualize_font.py`.
-
-## CI
-
-- ⚠️ **`build` is red on every push to `master`, also when the change is good.** Its
-  `doxygen` step pushes the docs to `gh-pages`, and this repo has no `GH_REPO_TOKEN` secret
-  (exit 128 after `Git pushing`; aa93230, 3c9a6b5 and 19fe005, 2026-12). Before #21 the
-  `clang` step failed first. PR runs push no docs and can be green. Read the name of the
-  failed step: a failure in any other step is real.
-- ⚠️ **CI does not run the fontconvert tests.** It builds the Arduino library only. Run
-  them with the pinned build and write the result in the PR body.
 
 ## The firmware side
 
