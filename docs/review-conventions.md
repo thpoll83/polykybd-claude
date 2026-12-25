@@ -340,7 +340,10 @@ and relative links were adjusted to suit a standalone file.
     - **Sourcery:** a budget of 250,000 diff characters per 7 days. Over it, it
       comments *"you've used your own review budget"* with the wait time, and its
       check is `skipped` (docs#145 to #149). A later push can still get a real
-      Sourcery review once the budget frees (docs#149 was approved at 15:10).
+      Sourcery review once the budget frees (docs#149 was approved at 15:10). A second
+      limit is monthly: *"You've used all 10,000 of your free open source reviewed
+      lines for this month … or wait until 1 January"* (qmk#590, qmk#591, 2026-12-25).
+      Waiting for a day does not help then; ask Revix and J-Bot.
     - **Qodo:** *"reviews are paused because the subscription is no longer active"*
       on every PR. It reviews nothing.
     When they are out, CodeRabbit's one review per hour is the only one left, for all
