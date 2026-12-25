@@ -38,12 +38,15 @@ newer version of the system, a wrong reference with a source, or a decision by t
 3. **A picture of a printed keyboard is orientation, not the reference.** Slovak keyboards
    print the digits on the number row, and the keycap shows `ľ š č` as the main legend with
    the digit on Shift, because that is what the key types (maintainer, 2026-12-22).
-4. **A pattern over many keys is a decision until the maintainer says otherwise.** Three
+4. **A private character of a layout is shown as the one of Unicode** (maintainer, 2026-12-25).
+   Shift+4 of Pashto on Linux types U+E60B, which no font shows. The keycap shows `؋` U+060B,
+   and the keyboard types that one with Unicode input.
+5. **A pattern over many keys is a decision until the maintainer says otherwise.** Three
    patterns show characters that AltGr does not type, for orientation:
    - the kana on `ja-JP` and `ja-US` (maintainer, 2026-12-22);
    - the Latin letters on Cherokee `ck-US` (maintainer, 2026-12-22);
    - the syllables on Cree `cr-CA`: no system has a Cree layout (maintainer, 2026-12-24).
-5. **A legend changed twice in two days needs a written reason.** `ar-MA`, `ar-DZ` and `ar-TN`
+6. **A legend changed twice in two days needs a written reason.** `ar-MA`, `ar-DZ` and `ar-TN`
    went back and forth, because no file said that they follow Arabic (102) AZERTY. The file is
    `lang/layout_log.yaml` now.
 
@@ -65,6 +68,8 @@ that GitHub has, and the xkb of the current Ubuntu LTS.
 | Hebrew on macOS | Hebrew-PC | the PC variant, as everywhere. It has the same main and Shift characters as Windows |
 | Faroese on Windows | Faeroese, not the Danish layout Windows installs | Danish has no `ð` |
 | Bengali (India) on Linux | `in(ben)` | see *Digits* |
+| Inuktitut `iu-CA` | the syllables on every system; no layout of Windows | Windows types them only with Caps Lock. The host offers to install a layout, or the keyboard types Unicode (maintainer, 2026-12-25) |
+| Inuktitut (Latin) `il-CA` | Naqittaut on Windows, none on Linux and macOS | the layout Windows installs: Latin letters, and the syllables with Caps Lock and AltGr (maintainer, 2026-12-25) |
 | Sindhi and Navajo on Windows, Tatar on macOS, and others (`none` in the file) | none | no layout of that system types the letters. The keycaps show the layout that the host installs |
 | Kashmiri | Urdu on Windows and Linux, none on macOS | no layout has the Kashmiri letters |
 

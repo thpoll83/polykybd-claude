@@ -142,7 +142,8 @@ in the firmware.
 
 ### Windows
 
-Tested on Windows 11 25H2, build 26200.10251, 2026-12-25. 1053 legends in 105 languages.
+Tested on Windows 11 25H2, build 26200.10251, 2026-12-25. 968 legends in 104 languages, and
+Inuktitut, which has its own section below.
 
 | Language | Keys | Examples: before → what the system types |
 |---|---|---|
@@ -150,7 +151,6 @@ Tested on Windows 11 25H2, build 26200.10251, 2026-12-25. 1053 legends in 105 la
 | `nq-GN` | 48 | A: `◌߫` → `ߏ`, B: `ߓ` → `◌߬`, C: `ߗ` → `ߵ` |
 | `hy-AM` | 46 | A: `ջ` → `ա`, B: `զ` → `բ`, C: `չ` → `ց` |
 | `ta-IN` | 46 | A: `◌ோ` → `அ`, B: `வ` → `ங`, C: `ம` → `ஒ` |
-| `iu-CA` | 43 | A: `ᖑ` → `a`, B: `ᑕ` → `b`, C: `ᖃ` → `c` |
 | `fa-IR` | 35 | M: `پ` → `ئ`, \\: `\` → `پ`, `` ` ``: `` ` `` → `÷` |
 | `my-MM` | 26 | Caps Lock+A: `ဗ` → `◌ေ`, Caps Lock+B: `ယ` → `ဘ`, Caps Lock+C: `ဃ` → `ခ` |
 | `se-NO` | 24 | -: `-` → `+`, =: `=` → `\`, /: `/` → `-` |
@@ -396,7 +396,6 @@ the 92 main and Shift characters are the same as on Windows.
 | macOS | `gp-GR` | `GreekPolytonic` (80) | `Greek` (92) | only this one has the accents |
 | macOS | `yo-NG` | `Yoruba` (87) | `USExtended` (92) | the layout of the language |
 | macOS | `fa-IR`, `ur-PK` | `Persian` (44), `Urdu` (21) | none that types the language | Apple has other key positions than Windows |
-| macOS | `iu-CA` | `Inuktitut-Nunavut` (13) | US layouts | Windows types Latin letters at rest, Apple types syllables |
 
 **A character of another script on one key.** The systems type exactly this:
 
@@ -419,32 +418,44 @@ the 92 main and Shift characters are the same as on Windows.
 **Letters that a reference layout cannot type** are in `lang/layout_lacks.yaml`, each under a
 reason. `check_layout_letters.py` finds a new one.
 
-## Not decided yet
+## Three questions the maintainer decided on 2026-12-25
 
-| Language | Question | Today on the keycap |
-|---|---|---|
-| Pashto `ps-AF`, Linux | Shift+4 types the private code U+E60B, which no font shows | `؋`, the Afghani sign that is meant |
-| Inuktitut `iu-CA`, Windows | Windows types Latin letters, and the syllables with Caps Lock | the same |
+**Inuktitut has two entries now.** Key A:
 
-**Pashto, researched on 2026-12-25.** `؋` is the currency sign of Afghanistan. Unicode has it as
-U+060B since version 4.1 (2005). The
-[UN report of 2003](https://www.unicode.org/L2/L2003/03148-af-locales.pdf) that the Linux table
-is based on recommended a private code until then: U+E0B4 for the Afghani sign, U+E659 for the
-Pashto mark zwarakay, now U+0659. The Linux table came in February 2006
+| Entry | Main | Shift | Caps Lock | AltGr | Computer needs |
+|---|---|---|---|---|---|
+| Inuktitut `iu-CA` | `ᖑ` | `ᒍ` | `ᖑ` | `ᖒ` | Linux and macOS: their own layout. Windows: **Install PolyKybd layout** or **Use Unicode input** |
+| Inuktitut (Latin) `il-CA` | `a` | `A` | `ᖑ` | `ᖒ` | Windows: its own layout, Naqittaut `0001045d`. Linux and macOS: **Install PolyKybd layout** or **Use Unicode input** |
+
+Naqittaut is the layout Windows installs for Inuktitut (Windows 11 25H2). It types Latin letters,
+and the syllables with Caps Lock and AltGr. This is by design: the layout for Vista kept the Latin
+letters of the older one
+([Michael Kaplan, 2007](https://archives.miloush.net/michkap/archive/2007/02/04/1600427.html)). It
+is the only layout we use that types two scripts this way. The keycaps show the syllables on every
+system, because a keycap can show the script even where the computer needs help to type it. On
+Windows they are the characters of Naqittaut with Caps Lock on. That changed four keys against
+firmware 1.28.10: `` ` `` shows `` ` `` `~`, \] shows `]` `[`, and \\ and the key beside Shift show
+`/` `\`. AltGr hints for `!` `@` `#` `$` `%` `&` are new on the number row.
+`il-CA` is a private code, its tag is `iu-Latn-CA` (language set 6).
+
+**Pashto on Linux shows `؋`, U+060B.** `؋` is the currency sign of Afghanistan. Unicode
+has it since version 4.1 (2005). The Linux table (xkb 2.46, still in 2.48) types the private code
+U+E60B on Shift+4, which no font shows. Windows and macOS type U+060B. With **Use Unicode input**
+the keyboard types U+060B on every system, and a test checks it. With the Linux layout the
+computer still types U+E60B.
+
+Where U+E60B comes from: the
+[UN report of 2003](https://www.unicode.org/L2/L2003/03148-af-locales.pdf) recommended a private
+code until Unicode has the sign. It says U+E0B4 for the Afghani sign and U+E659 for the Pashto mark
+zwarakay, now U+0659. The Linux table came in February 2006
 ([bug 6013](https://bugs.freedesktop.org/show_bug.cgi?id=6013)) and has U+E60B, in the default
 Afghan layout, in `ps` and in `uz`. The variants `ps-olpc`, `fa-olpc` and `uz-olpc` type U+060B on
 the same key, with the comment "Afghani sign". No source names U+E60B. That it is 060B moved into
-the private area, as E659 is 0659, is a guess. xkeyboard-config 2.48 still has it.
+the private area, as E659 is 0659, is a guess.
 
-**Inuktitut.** Key A: Windows types `a`, Shift `A`, and `ᖑ` with Caps Lock. Linux and macOS type
-`ᖑ` at rest. Firmware 1.28.10 shows `ᖑ` on all three. It is the only language whose Windows
-layout types Latin letters at rest and another script with Caps Lock. This is by design: the
-layout for Vista kept the Latin letters of the older one and put the syllables on Caps Lock and
-AltGr ([Michael Kaplan, 2007](https://archives.miloush.net/michkap/archive/2007/02/04/1600427.html)).
-
-**Faroese on Windows is decided:** the layout "Faeroese". Host 1.43.13 stays on Danish and says
-nothing. The next one says that Danish cannot type `ð` and offers the Faeroese layout or Unicode
-input; the user can also keep Danish.
+**Faroese on Windows uses the layout "Faeroese".** Windows installs Danish for the language, which
+has no `ð`. Host 1.43.13 stays on Danish and says nothing. The next one says that Danish cannot
+type `ð` and offers the Faeroese layout or Unicode input; the user can also keep Danish.
 
 ## Measure again
 
