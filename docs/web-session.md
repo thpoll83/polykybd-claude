@@ -211,6 +211,13 @@ origin/<branch>` as destructive (2026-11-28, polykybd-claude). What worked: `git
 push`, then `git merge --ff-only origin/<branch>`. Compare the stash with
 `git diff stash@{0} origin/<branch>` before you drop it.
 
+## A task that names an old commit
+
+On 2026-12-25 a task named a commit of Adafruit-GFX-Library, and #21 had merged the change
+five days before, in another way than the task asked for. Compare the named commit with
+the default branch first. Then tell the user what is already merged and where it differs
+from the request. Do not revert merged work because the task describes another design: ask.
+
 ## The GraphQL API is refused
 
 `gh api graphql` returns HTTP 403 ("GitHub GraphQL is not available from Claude Code

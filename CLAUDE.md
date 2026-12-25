@@ -68,6 +68,9 @@ Each rule has its incident and full text in [`docs/web-session.md`](docs/web-ses
   This holds for this repo too: `git -C /home/user/polykybd-claude fetch origin main`
   before you call a rule out of date, then `git merge --ff-only origin/main`. ⚠️ Never
   `git checkout origin/main -- .` (`docs/web-session.md` → *Updating a checkout*).
+- ⚠️ A task that names a commit can be out of date. Before you start, list what the
+  default branch has since then (works in a shallow clone):
+  `gh api repos/<o>/<r>/compare/<sha>...<default> --jq '.commits[].commit.message'`.
 - ⚠️ An `add_repo` clone fetches only the default branch, so a pushed branch reads as
   unpushed. Check `git ls-remote origin refs/heads/<branch>`, then
   `git config --add remote.origin.fetch '+refs/heads/<branch>:refs/remotes/origin/<branch>'`
