@@ -61,6 +61,7 @@ that GitHub has, and the xkb of the current Ubuntu LTS.
 | Dutch | US-International on Windows, `nl` on Linux, Dutch on macOS | each is what the system installs for Dutch. Most keyboards sold in the Netherlands have US keycaps |
 | Japanese `ja-JP` on Windows | xkb `jp`, the 106/109-key type | Windows types the symbols of the hardware keyboard type. Our machines have the 101-key type, and `ja-US` is for that one |
 | Luxembourgish | the Luxembourgish layout on Windows, Swiss French on Linux and macOS | Swiss French has the same main and Shift characters as the Windows layout. Swiss German differs on three keys |
+| The key left of `1` and the key beside Shift on macOS | the keyboard type (ANSI or ISO) that agrees better with the Windows layout | macOS swaps the two keys for an ISO keyboard, and the user chooses the type |
 | Hebrew on macOS | Hebrew-PC | the PC variant, as everywhere. It has the same main and Shift characters as Windows |
 | Faroese on Windows | Faeroese, not the Danish layout Windows installs | Danish has no `ð` |
 | Bengali (India) on Linux | `in(ben)` | see *Digits* |
@@ -111,7 +112,8 @@ hint only where AltGr types it.
 | Mongolian `mn-MN` | `№`, and `1` with Shift | `1` | `№`, and `1` with Shift or Caps Lock |
 | Amharic, Tigrinya | `1`, hint `፩` (no Windows layout) | `፩`, hint `1` (K) | `1` |
 | Arabic (101), 15 layouts | `1` | `1`, hint `١` | `١`, and `1` with Caps Lock |
-| Urdu `ur-PK`, Sindhi `sd-PK` | `1` | `1` | `۱` |
+| Urdu `ur-PK` | `1` | `1` | `۱`, hint `1` |
+| Sindhi `sd-PK` | `1` | `1` | `۱` |
 | Persian `fa-IR` | `1` | `۱` | `۱` |
 | Bengali `bn-BD` | `1`, hint `১` | `১`, hint `1` (K) | `১`, and `1` with Caps Lock |
 | Vietnamese `vi-VN` | accent or letter, hint `1` | accent or letter, hint `1` (K) | accent or letter, hint `1` |
@@ -126,8 +128,8 @@ key would mix two layouts.
 layout (`polyhost/input/xkb_variants.py`, PolyKybdHost#1361) when it is in the user's list of
 layouts. Otherwise it uses `bd`, if the list has that one. The keycap letters are those of
 `in(ben)`. The default `bd` layout types another character on 32 keys: the J key shows `র` and
-types `ক` there. On macOS the reference is a measurement on macOS 15.8, not CLDR 42: CLDR has
-Option for the digits `1` to `0`, macOS 15 has Caps Lock.
+types `ক` there. On macOS the reference is a measurement on macOS 26.7, not CLDR 42: CLDR has
+Option for the digits `1` to `0`, macOS 15 and 26 have Caps Lock.
 
 **The keyboard types `1` to `0` with AltGr where the layout has no key for them** (maintainer,
 2026-12-25, qmk_firmware#587, in the first firmware release after 1.28.10). Example: the 4 key of
@@ -257,7 +259,7 @@ CLDR is the Unicode project's locale data. Two parts of it matter here.
 | CLDR **49**, alphabets, quotation marks, currency | which AltGr characters a language uses (`lang/cldr_writing.yaml`) | current data |
 | CLDR **Keyboard 3.0** (13 files in release 49) | import into a custom language in the host | one layout per language, not per system: it cannot be the reference for our legends |
 | `ToUnicodeEx` on Windows 11 (GitHub's ARM machine; the same as a Windows 11 PC on 2026-12-25) | what Windows types | the system itself. CLDR 42 is wrong where Caps Lock acts on AltGr only |
-| `UCKeyTranslate` on macOS 15 | what macOS types | the system itself. CLDR 42 has older layouts |
+| `UCKeyTranslate` on macOS 26.7.3 (GitHub's Intel machine, 2026-12-25) | what macOS types | the system itself. CLDR 42 has older layouts |
 | xkb through libxkbcommon | what Linux types | the library that Linux itself uses |
 
 - **CLDR is not the truth by itself.** When CLDR, the DLL and xkb disagree, the system's own

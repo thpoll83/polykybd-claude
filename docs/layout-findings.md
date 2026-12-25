@@ -11,7 +11,7 @@ measurement of 2026-12-25 says:
 |---|---|---|---|
 | Windows | Nepali `00000461` | Windows 11 25H2 | `ब` |
 | Linux | `np` | xkeyboard-config 2.46 | `ा` |
-| macOS | `Nepali` | macOS 15.8.3 | `ब` |
+| macOS | `Nepali` | macOS 26.7.3 | `ब` |
 
 So the keycap now shows `ब`, `ा` and `ब`.
 
@@ -34,19 +34,19 @@ version of the system or a dated decision by the maintainer.
 
 ## What was measured
 
-All measurements are of 2026-12-25.
+All measurements are of 2026-12-25. The keycaps follow the systems in bold, the newest version of
+each that we could measure.
 
 | System | Version | Read with | Layouts |
 |---|---|---|---|
-| Windows 11 | 25H2, build 26200.10251, GitHub runner `windows-11-arm` | `ToUnicodeEx` | 218 |
+| **Windows 11** | 25H2, build 26200.10251, GitHub runner `windows-11-arm` | `ToUnicodeEx` | 218 |
 | Windows 11 | the maintainer's PC | the same script | 218, no difference to the runner |
 | Windows Server 2025 | 24H2, build 26100.34034, GitHub runner `windows-2025` | the same script | 217 |
-| macOS | 15.8.3, build 24H241, GitHub runner `macos-15` | `UCKeyTranslate` | 242 |
-| Linux | xkeyboard-config 2.46, the package of Ubuntu 26.04 LTS | libxkbcommon 1.6.0 | the 142 that we use |
-| Linux | xkeyboard-config 2.41 (Ubuntu 24.04 LTS) and 2.48 (Ubuntu 26.10) | the same | the same 142 |
+| **macOS 26** | 26.7.3, build 25G342, GitHub runner `macos-26-intel` | `UCKeyTranslate` | 249 |
+| macOS 15 | 15.8.3, build 24H241, GitHub runner `macos-15` | the same script | 242 |
+| **Linux** | xkeyboard-config 2.46, GitHub runner `ubuntu-26.04` | libxkbcommon 1.13.1 | the 142 that we use |
+| Linux | xkeyboard-config 2.41 (Ubuntu 24.04 LTS) and 2.48 (Ubuntu 26.10) | libxkbcommon 1.6.0 | the same 142 |
 | Microsoft's list of the layout per language | read on 2026-12-25 | [the page](https://learn.microsoft.com/en-us/windows-hardware/manufacture/desktop/default-input-locales-for-windows-language-packs) | |
-
-macOS 26 is not measured yet. GitHub's `macos-26` job was still in the queue on 2026-12-25.
 
 **What differs between the versions:**
 
@@ -56,6 +56,13 @@ macOS 26 is not measured yet. GitHub's `macos-26` job was still in the queue on 
 | Windows Server 2025 → Windows 11 | none | new layout `00030401` Arabic (101, Legacy). Arabic (101) types the Riyal sign U+20C1 with AltGr+S, the Legacy one does not. No font of the keyboard has the sign |
 | xkb 2.41 → 2.46 | Ukrainian `uk-UA` | AltGr+U types `ґ` |
 | xkb 2.41 → 2.46 | Greek `el-GR`, `gp-GR` | AltGr+9 types `¦`, AltGr+\\ types `¬`; Shift+AltGr types other characters on seven keys |
+| libxkbcommon 1.6 → 1.13 | Georgian `ka-GE` | Caps Lock types the Latin capital that Shift types, and a Georgian capital on the seven keys without one: `Ც` `Ჯ` `Რ` `Ს` `Ტ` `Წ` `Ზ`. Programs on X11 ignore Caps Lock there |
+| libxkbcommon 1.6 → 1.13 | `az-AZ`, `el-GR`, `gp-GR`, Belgian, Senegalese | Caps Lock types `İ` for `i`, `I` for `ı`, `Σ` for `ς`, `Μ` for `µ` |
+| macOS 15 → 26 | Urdu `ur-PK` | a new layout: 45 keys differ. It types the same as Windows on 21 of 92 characters, before on 10 |
+| macOS 15 → 26 | Lithuanian `lt-LT` | Option types the digits, before accents that Lithuanian does not use. `0` types `“` |
+| macOS 15 → 26 | Kazakh `kk-KZ` | `[` and `]` changed places, Option+N types `₸`, Option+T types `€` |
+| macOS 15 → 26 | `hi-IN` `mr-IN` `bn-IN` `bn-BD` `gu-IN` `pa-IN` `as-IN` `or-IN` `ta-IN` `en-IN` | the `` ` `` key types `₹`. Kannada, Malayalam and Telugu type it with Option |
+| macOS 15 → 26 | English (New Zealand) `en-NZ` | the layout `NewZealand` is new. macOS 15 has none |
 | xkb 2.46 → 2.48 | Spanish `es-ES`, Asturian `at-ES` | Shift+AltGr on `[` `'` `;` changes. **Not in the tables yet**: it comes with the next Ubuntu LTS |
 
 ## A machine can show the wrong layout
@@ -73,9 +80,26 @@ symbols of `ja-US`. `ja-JP` is for the 106/109-key type (decided in October 2026
 column is therefore marked `not_compared`, follows xkb `jp`, and a test keeps it
 (`JapaneseTest` in `lang/tests/os_layout_rules_test.py`). CLDR 42 has the 101-key type too.
 
+**The keyboard type on macOS (2026-12-25).** macOS swaps the key left of `1` and the key beside
+left Shift when it takes a keyboard for an ISO one. The user chooses the type, so both are right.
+The keycaps have the type whose two keys agree better with the Windows layout of the language.
+Examples:
+
+| Language | Left of `1` | Beside Shift | Because Windows has |
+|---|---|---|---|
+| German `de-DE` | `^` `°` | `<` `>` | the same two keys |
+| US English `en-US` | `` ` `` `~` | `§` `±` | `` ` `` `~` left of `1` |
+| Russian `ru-RU` | `ё` `Ё` | `ё` `Ë`, with a Latin `Ë` | `ё` `Ё` left of `1` |
+| Ukrainian `uk-UA` | `\` `/` | `ґ` `Ґ` | `ґ` `Ґ` beside Shift |
+| Tamil `ta-IN` | `₹` `~` | nothing | nothing beside Shift |
+
+The check must not choose the type by the legends. It did so on the first day, and a wrong
+legend confirmed itself: `₹` of Tamil was on the key beside Shift.
+
 ## Reference layouts that changed
 
-All on 2026-12-25. The entry of each language is in `lang/layout_log.yaml`.
+All on 2026-12-25. The entry of each language is in `lang/layout_log.yaml`. The macOS choices
+were made on macOS 15.8.3 and checked again on macOS 26.7.3. Only New Zealand changed.
 
 | System | Languages | Before → now | Tested on | Reason |
 |---|---|---|---|---|
@@ -97,7 +121,8 @@ All on 2026-12-25. The entry of each language is in `lang/layout_log.yaml`.
 | macOS | `fr-FR` `ty-PF` `fr-CD` `fr-CI` `fr-CM` `fr-SN` `fr-MG` `fr-NC` `br-FR` `ar-SA` `ar-EG` `ar-IQ` `ar-AE` `ar-SY` `ar-JO` `ar-LB` `ar-YE` `ar-KW` `ar-OM` `ar-PS` `ar-QA` `ar-BH` `ar-SD` `ar-LY` | `French` → `French-PC` (`fr-FR` `ty-PF` `fr-CD` `fr-CI` `fr-CM` `fr-SN` `fr-MG` `fr-NC` `br-FR`); `Arabic` → `ArabicPC` (`ar-SA` `ar-EG` `ar-IQ` `ar-AE` `ar-SY` `ar-JO` `ar-LB` `ar-YE` `ar-KW` `ar-OM` `ar-PS` `ar-QA` `ar-BH` `ar-SD` `ar-LY`) | macOS 15.8.3 | The PC variant, as for every language where Apple has one |
 | macOS | `it-IT` | `Italian` → `Italian-Pro` | macOS 15.8.3 | The Apple layout "Italian" is QZERTY, the typewriter order; Italian-Pro is QWERTY like Windows and xkb |
 | macOS | `he-IL` | `Hebrew` → `Hebrew-PC` | macOS 15.8.3 | The PC variant, as for every language where Apple has one: 92 of 92 base and Shift characters of the Windows layout, Hebrew has 62 |
-| macOS | `en-NZ` | `NewZealand` → `US` | macOS 15.8.3 | macOS has no layout NewZealand. US and Maori type the same without Option, and English needs no macrons |
+| macOS | `en-NZ` | `NewZealand` → `US` | macOS 15.8.3 | macOS 15 has no layout NewZealand. US and Maori type the same without Option, and English needs no macrons |
+| macOS | `en-NZ` | `US` → `NewZealand` | macOS 26.7.3 | The layout of the country |
 | macOS | `cr-CA` `tt-RU` `ba-RU` `wo-SN` | `US` → none (`cr-CA`); `RussianWin` → none (`tt-RU` `ba-RU`); `French` → none (`wo-SN`) | macOS 15.8.3 | No Apple layout types the letters of the language; the host installs one made of the keycaps |
 | macOS | `gu-IN` `Gujarati`, `pa-IN` `Gurmukhi`, `as-IN` `Assamese`, `ti-ER` `Geez-QWERTY`, `ti-ET` `Geez-QWERTY`, `sd-PK` `Sindhi`, `ug-CN` `Uyghur`, `yi-IL` `Hebrew-PC`, `kn-IN` `Kannada`, `ml-IN` `Malayalam`, `or-IN` `Oriya`, `si-LK` `Sinhala`, `km-KH` `Khmer`, `lo-LA` `Lao`, `my-MM` `Myanmar`, `bo-CN` `Tibetan-QWERTY`, `dz-BT` `Dzongkha`, `dv-MV` `Dhivehi-QWERTY`, `zg-MA` `Tifinagh-AZERTY`, `nq-GN` `NKo`, `kl-GL` `Danish`, `gd-GB` `British-PC`, `se-SE` `Sami-PC`, `se-FI` `Sami-PC`, `ak-GH` `Akan`, `tn-BW` `US`, `kb-DZ` `Kabyle-AZERTY`, `om-ET` `US`, `mg-MG` `French-PC`, `ny-MW` `US`, `sn-ZW` `US`, `rn-BI` `US`, `st-LS` `US`, `lg-UG` `US`, `ln-CD` `French-PC`, `tp-PG` `US`, `bi-VU` `US`, `ch-GU` `US`, `mh-MH` `US`, `rr-CK` `Maori`, `cv-RU` `Chuvash`, `fy-NL` `Dutch`, `co-FR` `French-PC`, `sc-IT` `Italian-Pro`, `kw-GB` `British-PC`, `gv-IM` `British-PC` | none → the layout named here | macOS 15.8.3 | First choice: the Apple layout of the language, else the one of the country |
 
@@ -173,13 +198,13 @@ Tested on Windows 11 25H2, build 26200.10251, 2026-12-25. 1053 legends in 105 la
 
 ### Linux
 
-Tested on xkeyboard-config 2.46, 2026-12-25. 565 legends in 84 languages.
+Tested on xkeyboard-config 2.46 with libxkbcommon 1.13.1, 2026-12-25. 596 legends in 87 languages.
 
 | Language | Keys | Examples: before → what the system types |
 |---|---|---|
 | `ne-NP` | 38 | A: `◌ो` → `◌ा`, B: `व` → `ब`, C: `म` → `च` |
 | `fa-IR` | 28 | `` ` ``: `` ` `` → ZWJ, Shift+A: nothing → `ؤ`, Shift+B: nothing → ZWNJ |
-| `ka-GE` | 20 | Shift+A: nothing → `A`, Shift+B: nothing → `B`, Shift+D: nothing → `D` |
+| `ka-GE` | 27 | Shift+A: nothing → `A`, Shift+B: nothing → `B`, Shift+D: nothing → `D` |
 | `ta-IN` | 16 | I: `i` → nothing, O: `o` → nothing, Y: `y` → nothing |
 | `ks-IN` | 15 | Shift+M: nothing → RLM, Shift+V: nothing → LRM, Shift+X: nothing → ZWNJ |
 | `ur-PK` | 15 | Shift+M: nothing → RLM, Shift+V: nothing → LRM, Shift+X: nothing → ZWNJ |
@@ -201,18 +226,19 @@ Tested on xkeyboard-config 2.46, 2026-12-25. 565 legends in 84 languages.
 | `en-CA` | 5 | AltGr+E: `€` → `e`, AltGr+1: `±` → `1`, AltGr+3: `£` → `3` |
 | `zg-MA` | 5 | 2: `2` → nothing, 7: `7` → nothing, 9: `9` → nothing |
 | `cr-CA` | 4 | AltGr+1: `±` → `1`, AltGr+3: `£` → `3`, AltGr+4: `¢` → `4` |
+| `gp-GR` | 4 | \]: `ͺ` → nothing, Shift+;: `᾿` → nothing, Shift+': `῾` → nothing |
 | `ml-IN` | 4 | \]: `ർ` → ZWJ, \\: `\` → ZWNJ, Shift+X: nothing → ZWSP |
 | `te-IN` | 4 | -: `-` → `◌ః`, \]: `◌఼` → `ఞ`, Shift+B: `ఴ` → `వ` |
 | `ar-SA` `ar-EG` `ar-MA` `ar-IQ` `ar-AE` `ar-SY` `ar-JO` `ar-LB` `ar-YE` `ar-KW` `ar-OM` `ar-PS` `ar-QA` `ar-BH` `ar-DZ` `ar-SD` `ar-TN` `ar-LY` | 3 | Shift+M: `’` → `'`, Shift+U: `‘` → `` ` ``, ISO key: `\` → `\|` |
 | `el-GR` | 3 | Shift+W: `΅` → `Σ`, Shift+Z: nothing → `Ζ`, ISO key: `<` → `«` |
-| `gp-GR` | 3 | \]: `ͺ` → nothing, Shift+;: `᾿` → nothing, Shift+': `῾` → nothing |
 | `lb-LU` | 3 | \[: `ü` → `è`, ;: `ö` → `é`, ': `ä` → `à` |
 | `lt-LT` | 3 | 9: `9` → `„`, 0: `0` → `“`, ISO key: `<` → `–` |
-| `fr-SN` | 2 | Shift+`` ` ``: nothing → `%`, Caps Lock+\\: `£` → `µ` |
+| `fr-SN` | 2 | Shift+`` ` ``: nothing → `%`, Caps Lock+\\: `£` → `Μ` |
 | `ug-CN` | 2 | Shift+\[: nothing → `»`, Shift+\]: nothing → `«` |
 | `bn-BD` | 1 | `` ` ``: `` ` `` → nothing |
 | `bo-CN` | 1 | M: `◌྄` → nothing |
 | `dz-BT` | 1 | space bar: space → `་` |
+| `fr-BE` `nl-BE` `wa-BE` | 1 | Caps Lock+\\: `µ` → `Μ` |
 | `fr-FR` `ty-PF` `fr-CD` `fr-CI` `fr-CM` `fr-MG` `fr-NC` `br-FR` `bm-ML` `mg-MG` `ln-CD` `co-FR` | 1 | Shift+`` ` ``: nothing → `~` |
 | `ha-NG` `ig-NG` `tn-BW` | 1 | ISO key: `\` → `<` |
 | `iu-CA` | 1 | \]: `]` → `◌̇` |
@@ -226,7 +252,7 @@ Tested on xkeyboard-config 2.46, 2026-12-25. 565 legends in 84 languages.
 
 ### macOS
 
-Tested on macOS 15.8.3, build 24H241, 2026-12-25. 3327 legends in 218 languages.
+Tested on macOS 26.7.3, build 25G342, 2026-12-25. 3320 legends in 218 languages.
 
 | Language | Keys | Examples: before → what the system types |
 |---|---|---|
@@ -238,13 +264,13 @@ Tested on macOS 15.8.3, build 24H241, 2026-12-25. 3327 legends in 218 languages.
 | `nq-GN` | 48 | A: `◌߫` → `ߏ`, B: `ߓ` → `◌߬`, C: `ߗ` → `ߵ` |
 | `hy-AM` | 46 | A: `ջ` → `ա`, B: `զ` → `բ`, C: `չ` → `ծ` |
 | `ck-US` | 44 | 1: `1` → `ᏣᎳᎩ`, 2: `2` → `ᎣᏏᏲ`, 3: `3` → `ᏩᏙ` |
-| `ur-PK` | 44 | A: `م` → `ا`, B: `ش` → `ب`, C: `ے` → `چ` |
 | `my-MM` | 43 | Shift+space bar: nothing → ZWSP, AltGr+A: `a` → nothing, AltGr+B: `b` → nothing |
-| `iu-CA` | 42 | \]: `]` → `◌̇`, `` ` ``: `ᕻ` → `◌̇`, Shift+R: `ᖖ` → `ᖕ` |
-| `hi-IN` | 41 | Z: `◌ॆ` → nothing, `` ` ``: `◌ॊ` → nothing, Shift+B: `ऴ` → nothing |
+| `iu-CA` | 42 | \]: `]` → `◌̇`, `` ` ``: `ᕻ` → `§`, Shift+R: `ᖖ` → `ᖕ` |
+| `hi-IN` | 41 | Z: `◌ॆ` → nothing, `` ` ``: `◌ॊ` → `₹`, Shift+B: `ऴ` → nothing |
 | `am-ET` `ti-ER` `ti-ET` | 38 | B: `በ` → `ብ`, C: `ቸ` → `ች`, D: `ደ` → `ድ` |
 | `ta-IN` | 38 | A: `◌ோ` → `அ`, B: `வ` → `ங`, C: `ம` → `ஒ` |
 | `zg-MA` | 38 | 1: `&` → `1`, 3: `"` → `3`, 4: `'` → `4` |
+| `ur-PK` | 36 | A: `م` → `ا`, B: `ش` → `ب`, C: `ے` → `چ` |
 | `si-LK` | 35 | \\: `\` → `◌්`, `` ` ``: `` ` `` → `◌්ර`, Shift+H: nothing → `◌්ය` |
 | `tn-BW` | 34 | AltGr+A: `á` → `å`, AltGr+C: `©` → `ç`, AltGr+D: `ð` → `∂` |
 | `fy-NL` | 33 | -: `/` → `-`, =: `°` → `=`, \[: `◌̈` → `[` |
@@ -257,7 +283,7 @@ Tested on macOS 15.8.3, build 24H241, 2026-12-25. 3327 legends in 218 languages.
 | `fr-FR` `fr-CD` `fr-CI` `fr-CM` `fr-SN` `fr-MG` `fr-NC` | 24 | Shift+`` ` ``: nothing → `>`, AltGr+E: `ê` → `€`, AltGr+Q: `æ` → `◌́` |
 | `br-FR` | 23 | Shift+`` ` ``: nothing → `>`, AltGr+E: `ê` → `€`, AltGr+3: `“` → `#` |
 | `mg-MG` `ln-CD` `co-FR` | 22 | Shift+`` ` ``: nothing → `>`, Caps Lock+M: `?` → `,`, Caps Lock+1: `1` → `&` |
-| `mr-IN` | 22 | Z: `◌ॆ` → nothing, `` ` ``: `◌ॊ` → nothing, Shift+B: `ऴ` → nothing |
+| `mr-IN` | 22 | Z: `◌ॆ` → nothing, `` ` ``: `◌ॊ` → `₹`, Shift+B: `ऴ` → nothing |
 | `ty-PF` | 22 | ': `Ù` → `ù`, Shift+`` ` ``: nothing → `>`, AltGr+5: `{` → `[` |
 | `pz-PL` | 21 | -: `+` → `ż`, =: `'` → `[`, \[: `ż` → `ó` |
 | `sd-PK` | 21 | `` ` ``: `’` → ZWJ, Shift+G: nothing → `◌ً`, Shift+J: nothing → `◌ٍ` |
@@ -271,7 +297,7 @@ Tested on macOS 15.8.3, build 24H241, 2026-12-25. 3327 legends in 218 languages.
 | `kn-IN` | 15 | Shift+X: `◌ಁ` → nothing, Shift+1: nothing → `!`, Shift+2: nothing → `@` |
 | `se-SE` `se-FI` | 15 | ;: `ö` → `ø`, ': `ä` → `æ`, `` ` ``: `§` → `'` |
 | `kl-GL` | 14 | `` ` ``: `½` → `$`, Shift+4: `¤` → `€`, AltGr+D: `ð` → `∂` |
-| `or-IN` | 14 | Z: `ୟ` → nothing, \\: `\` → `/`, `` ` ``: `` ` `` → nothing |
+| `or-IN` | 14 | Z: `ୟ` → nothing, \\: `\` → `/`, `` ` ``: `` ` `` → `₹` |
 | `nv-US` | 13 | \[: `[` → `◌̨`, \]: `]` → `˛´`, ;: `;` → `ł` |
 | `ps-AF` | 13 | `` ` ``: `` ` `` → ZWJ, Shift+B: nothing → ZWNJ, Shift+E: nothing → `◌ٍ` |
 | `te-IN` | 13 | \]: `◌఼` → `◌ఀ`, Shift+B: `ఴ` → nothing, Shift+1: nothing → `!` |
@@ -280,15 +306,14 @@ Tested on macOS 15.8.3, build 24H241, 2026-12-25. 3327 legends in 218 languages.
 | `ml-IN` | 12 | Q: `◌ൌ` → `◌ൗ`, \]: `ർ` → nothing, \\: `\` → `ർ` |
 | `se-NO` | 12 | -: `-` → `+`, =: `=` → `◌́`, /: `/` → `-` |
 | `be-BY` | 11 | \\: `\` → `ё`, /: `.` → `/`, `` ` ``: `ё` → `“` |
-| `lt-LT` | 11 | AltGr+E: `€` → `ę`, AltGr+1: `1` → `Ń`, AltGr+2: `2` → `™` |
 | `cv-RU` | 10 | \\: `\` → `ё`, /: `.` → `/`, `` ` ``: `ё` → `]` |
 | `dv-MV` | 10 | X: `×` → `ޱ`, Shift+B: `ޞ` → `ޝ`, Shift+C: `ޝ` → `ޘ` |
-| `gu-IN` | 10 | Z: `z` → nothing, `` ` ``: `` ` `` → nothing, Shift+3: `#` → `◌્ર` |
+| `gu-IN` | 10 | Z: `z` → `૰`, `` ` ``: `` ` `` → `₹`, Shift+3: `#` → `◌્ર` |
 | `gd-GB` | 9 | Shift+`` ` ``: `` ` `` → `¬`, AltGr+A: `á` → `å`, AltGr+E: `é` → `◌́` |
 | `it-IT` | 9 | AltGr+I: `€` → `œ`, AltGr+4: `{` → `¥`, AltGr+7: `}` → `÷` |
 | `ko-KR` | 9 | `` ` ``: `` ` `` → `₩`, Caps Lock+E: `ᄄ` → `ᄃ`, Caps Lock+O: `ᅤ` → `ᅢ` |
 | `ku-TR` | 9 | \[: `x` → `ê`, ,: `ê` → `◌̈`, AltGr+E: `€` → `◌́` |
-| `pa-IN` | 9 | Z: `z` → nothing, `` ` ``: `` ` `` → nothing, Shift+B: `ੲ` → nothing |
+| `pa-IN` | 9 | Z: `z` → nothing, `` ` ``: `` ` `` → `₹`, Shift+B: `ੲ` → nothing |
 | `gp-GR` | 8 | ': `᾿` → `᾽`, Shift+\[: `ͺ` → `ι`, Caps Lock+W: `ς` → `Σ` |
 | `fo-FO` | 7 | \]: `◌̈` → `ð`, `` ` ``: `½` → `$`, Shift+4: `¤` → `€` |
 | `gn-PY` | 7 | AltGr+A: `ã` → nothing, AltGr+E: `ẽ` → `€`, AltGr+U: `ũ` → `◌̈` |
@@ -298,16 +323,16 @@ Tested on macOS 15.8.3, build 24H241, 2026-12-25. 3327 legends in 218 languages.
 | `bg-BG` | 6 | \\: `„` → `(`, `` ` ``: `(` → `` ` ``, Shift+9: `–` → `_` |
 | `sc-IT` | 6 | AltGr+5: `€` → `~`, Caps Lock+=: `Ì` → `ì`, Caps Lock+\[: `È` → `è` |
 | `sq-AL` | 6 | Caps Lock+\[: `Ç` → `[`, Caps Lock+\]: `@` → `]`, Caps Lock+\\: `]` → `\` |
-| `uk-UA` | 6 | \\: `\` → `’`, `` ` ``: `ё` → `ґ`, AltGr+L: `ђ` → `∆` |
+| `uk-UA` | 6 | \\: `\` → `’`, `` ` ``: `ё` → `\`, AltGr+L: `ђ` → `∆` |
 | `cy-GB` | 5 | \\: `#` → `\`, Shift+2: `"` → `@`, Shift+': `@` → `"` |
 | `en-IE` `ga-IE` | 5 | \\: `#` → `\`, Shift+2: `"` → `@`, Shift+': `@` → `"` |
-| `kk-KZ` | 5 | \\: `\` → `ё`, /: `№` → `/`, `` ` ``: `(` → `]` |
 | `mt-MT` | 5 | \\: `#` → `\`, Shift+2: `"` → `@`, Shift+3: `€` → `£` |
 | `pt-PT` `pt-AO` `pt-MZ` | 5 | =: `«` → `+`, \[: `+` → `º`, \\: `~` → `\` |
 | `sl-SI` | 5 | Y: `z` → `y`, Z: `y` → `z`, -: `'` → `/` |
 | `ug-CN` | 5 | ': `'` → `»`, Shift+-: `_` → `—`, Shift+\[: `«` → `}` |
 | `ak-GH` | 4 | Q: `ɛ` → `ɔ`, X: `ɔ` → `ɛ`, Shift+4: `₵` → `$` |
 | `ar-SA` `ar-EG` `ar-IQ` `ar-AE` `ar-SY` `ar-JO` `ar-LB` `ar-YE` `ar-KW` `ar-OM` `ar-PS` `ar-QA` `ar-BH` `ar-SD` `ar-LY` | 4 | Shift+5: `%` → `٪`, Shift+-: `_` → `ـ`, Caps Lock+`` ` ``: `ذ` → `٫` |
+| `kk-KZ` | 4 | \\: `\` → `ё`, /: `№` → `/`, AltGr+`` ` ``: `` ` `` → `§` |
 | `nn-NO` `nb-NO` | 4 | =: `\` → `◌́`, \\: `'` → `@`, `` ` ``: `\|` → `'` |
 | `el-GR` | 3 | Shift+Z: nothing → `Ζ`, Caps Lock+W: `ς` → `Σ`, ISO key: `<` → `§` |
 | `en-GB` | 3 | Caps Lock+\\: `#` → `\`, Caps Lock+`` ` ``: `` ` `` → `§`, AltGr+ISO key: `¦` → `` ` `` |
@@ -318,24 +343,26 @@ Tested on macOS 15.8.3, build 24H241, 2026-12-25. 3327 legends in 218 languages.
 | `fr-CA` | 3 | AltGr+': `{` → `…`, Caps Lock+\\: `<` → `\`, ISO key: `«` → `#` |
 | `kw-GB` `gv-IM` | 3 | AltGr+`` ` ``: `\|` → `¦`, Caps Lock+\\: `#` → `\`, Caps Lock+ISO key: `\` → `` ` `` |
 | `lb-LU` | 3 | \[: `ü` → `è`, ;: `ö` → `é`, ': `ä` → `à` |
+| `lt-LT` | 3 | 9: `9` → `„`, 0: `0` → `“`, ISO key: `<` → `§` |
 | `lv-LV` | 3 | `` ` ``: `` ` `` → `'`, Shift+3: `#` → `£`, ISO key: `<` → `§` |
 | `mn-MN` | 3 | \\: `!` → `¥`, AltGr+J: `э` → `₽`, ISO key: `(` → `[` |
 | `sr-RS` | 3 | -: `'` → `’`, `` ` ``: `` ` `` → `§`, Shift+2: `"` → `”` |
-| `tg-TJ` | 3 | `` ` ``: `ё` → `]`, Caps Lock+\\: `/` → `\`, ISO key: `\` → `ё` |
+| `tg-TJ` | 3 | AltGr+`` ` ``: `` ` `` → `§`, Caps Lock+\\: `/` → `\`, ISO key: `\` → `]` |
 | `tk-TM` | 3 | Caps Lock+-: `-` → `*`, Caps Lock+=: `=` → `-`, Caps Lock+ISO key: `\` → `"` |
 | `yo-NG` | 3 | Shift+\[: nothing → `.´`, Shift+\]: nothing → `` .` ``, ISO key: `<` → `§` |
 | `bp-BG` | 2 | Caps Lock+X: `ѝ` → `Ь`, ISO key: `ю` → `§` |
 | `da-DK` | 2 | `` ` ``: `½` → `$`, Shift+4: `¤` → `€` |
 | `dz-BT` | 2 | space bar: space → `་`, ISO key: `<` → `§` |
 | `en-CA` | 2 | AltGr+`` ` ``: `\|` → `` ` ``, ISO key: `<` → `§` |
+| `en-IN` | 2 | `` ` ``: `` ` `` → `₹`, ISO key: `<` → `§` |
 | `en-NG` | 2 | Shift+4: `₦` → `$`, ISO key: `<` → `§` |
 | `ky-KG` | 2 | AltGr+`` ` ``: `` ` `` → `§`, ISO key: `\` → `]` |
-| `rl-RS` | 2 | AltGr+\\: `¤` → `\`, ISO key: `<` → `“` |
+| `rl-RS` | 2 | `` ` ``: `<` → `“`, AltGr+\\: `¤` → `\` |
 | `ro-RO` | 2 | Caps Lock+\[: `ă` → `Ă`, Caps Lock+`` ` ``: `„` → `”` |
-| `ru-RU` | 2 | Shift+`` ` ``: `Ё` → `Ë`, ISO key: `\` → `ё` |
+| `ru-RU` | 2 | AltGr+`` ` ``: `[` → `§`, ISO key: `\` → `ё` |
 | `sv-SE` `fi-FI` | 2 | Shift+4: `¤` → `€`, Shift+`` ` ``: `½` → `°` |
 | `uz-UZ` | 2 | ': `ʻ` → `'`, ISO key: `<` → `§` |
-| `en-US` `zh-CN` `id-ID` `en-AU` `en-NZ` `mi-NZ` `sm-WS` `fj-FJ` `tl-PH` `hw-US` `en-ZA` `af-ZA` `sw-KE` `ms-MY` `en-PG` `en-GH` `en-UG` `en-ZM` `sw-TZ` `en-IN` `en-PK` `en-PH` `en-SG` `en-LK` `en-GU` `en-SB` `en-VU` `en-FM` `ja-US` `zu-ZA` `xh-ZA` `so-SO` `rw-RW` `jv-ID` `su-ID` `om-ET` `ny-MW` `sn-ZW` `rn-BI` `st-LS` `lg-UG` `tp-PG` `bi-VU` `ch-GU` `mh-MH` `rr-CK` | 1 | ISO key: `<` → `§` |
+| `en-US` `zh-CN` `id-ID` `en-AU` `en-NZ` `mi-NZ` `sm-WS` `fj-FJ` `tl-PH` `hw-US` `en-ZA` `af-ZA` `sw-KE` `ms-MY` `en-PG` `en-GH` `en-UG` `en-ZM` `sw-TZ` `en-PK` `en-PH` `en-SG` `en-LK` `en-GU` `en-SB` `en-VU` `en-FM` `ja-US` `zu-ZA` `xh-ZA` `so-SO` `rw-RW` `jv-ID` `su-ID` `om-ET` `ny-MW` `sn-ZW` `rn-BI` `st-LS` `lg-UG` `tp-PG` `bi-VU` `ch-GU` `mh-MH` `rr-CK` | 1 | ISO key: `<` → `§` |
 | `es-ES` `ca-ES` `gl-ES` | 1 | AltGr+ISO key: `\` → `≤` |
 | `ha-NG` `ig-NG` | 1 | ISO key: `\` → `§` |
 | `hr-HR` `bs-BA` | 1 | `` ` ``: `◌̧` → `“` |
@@ -368,7 +395,7 @@ the 92 main and Shift characters are the same as on Windows.
 | macOS | `pz-PL` | `Polish` (67) | `Croatian-PC` (79) | Apple's Polish QWERTZ layout |
 | macOS | `gp-GR` | `GreekPolytonic` (80) | `Greek` (92) | only this one has the accents |
 | macOS | `yo-NG` | `Yoruba` (87) | `USExtended` (92) | the layout of the language |
-| macOS | `fa-IR`, `ur-PK` | `Persian` (44), `Urdu` (10) | none that types the language | Apple has other key positions than Windows |
+| macOS | `fa-IR`, `ur-PK` | `Persian` (44), `Urdu` (21) | none that types the language | Apple has other key positions than Windows |
 | macOS | `iu-CA` | `Inuktitut-Nunavut` (13) | US layouts | Windows types Latin letters at rest, Apple types syllables |
 
 **A character of another script on one key.** The systems type exactly this:
@@ -381,12 +408,12 @@ the 92 main and Shift characters are the same as on Windows.
 | Linux | `ku-IQ` | Shift+Q and Shift+W | Latin `X` |
 | Linux | `bn-IN`, `bn-BD`, `as-IN`, `gu-IN`, `pa-IN` | Z | Latin `z` |
 | Linux | `bn-IN`, `bn-BD`, `as-IN` | Shift+4 | nothing |
-| macOS | `ru-RU` | Shift+`` ` `` | Latin `Ë`, not the Cyrillic one |
+| macOS | `ru-RU` | Shift with the key beside left Shift | Latin `Ë`, not the Cyrillic one |
 | macOS | `mk-MK` | Shift+Y | Latin `S` |
 | macOS | `bg-BG` | Shift+- and Shift+= | Latin `I` and `V`, for Roman numbers |
 | macOS | `ta-IN` | Shift+T | Latin `X` |
 | macOS | `fr-FR` and the 11 others with French-PC | Shift+\\ | Greek `μ` U+03BC |
-| Linux | `ka-GE` | Shift with a letter | Latin capitals |
+| Linux | `ka-GE` | Shift with a letter, or Caps Lock | Latin capitals |
 | macOS | `ka-GE` | Caps Lock with a letter | Latin small letters |
 
 **Letters that a reference layout cannot type** are in `lang/layout_lacks.yaml`, each under a
