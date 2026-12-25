@@ -424,8 +424,27 @@ reason. `check_layout_letters.py` finds a new one.
 | Language | Question | Today on the keycap |
 |---|---|---|
 | Pashto `ps-AF`, Linux | Shift+4 types the private code U+E60B, which no font shows | `؋`, the Afghani sign that is meant |
-| Faroese `fo-FO`, Windows | Microsoft installs Danish, which has no `ð` | the layout "Faeroese" |
 | Inuktitut `iu-CA`, Windows | Windows types Latin letters, and the syllables with Caps Lock | the same |
+
+**Pashto, researched on 2026-12-25.** `؋` is the currency sign of Afghanistan. Unicode has it as
+U+060B since version 4.1 (2005). The
+[UN report of 2003](https://www.unicode.org/L2/L2003/03148-af-locales.pdf) that the Linux table
+is based on recommended a private code until then: U+E0B4 for the Afghani sign, U+E659 for the
+Pashto mark zwarakay, now U+0659. The Linux table came in February 2006
+([bug 6013](https://bugs.freedesktop.org/show_bug.cgi?id=6013)) and has U+E60B, in the default
+Afghan layout, in `ps` and in `uz`. The variants `ps-olpc`, `fa-olpc` and `uz-olpc` type U+060B on
+the same key, with the comment "Afghani sign". No source names U+E60B. That it is 060B moved into
+the private area, as E659 is 0659, is a guess. xkeyboard-config 2.48 still has it.
+
+**Inuktitut.** Key A: Windows types `a`, Shift `A`, and `ᖑ` with Caps Lock. Linux and macOS type
+`ᖑ` at rest. Firmware 1.28.10 shows `ᖑ` on all three. It is the only language whose Windows
+layout types Latin letters at rest and another script with Caps Lock. This is by design: the
+layout for Vista kept the Latin letters of the older one and put the syllables on Caps Lock and
+AltGr ([Michael Kaplan, 2007](https://archives.miloush.net/michkap/archive/2007/02/04/1600427.html)).
+
+**Faroese on Windows is decided:** the layout "Faeroese". Host 1.43.13 stays on Danish and says
+nothing. The next one says that Danish cannot type `ð` and offers the Faeroese layout or Unicode
+input; the user can also keep Danish.
 
 ## Measure again
 
