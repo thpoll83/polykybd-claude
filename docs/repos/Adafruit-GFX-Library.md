@@ -73,13 +73,13 @@ python visualize_font.py path/to/Font.h --out-dir out/   # contact sheet of ever
   `qmk_firmware` checkout next to this repo and the emoji font, no test skips
   (358 passed on 2026-12-25). Without the checkout, the firmware, emoji and flag tests
   skip. Without `NotoColorEmoji-Regular.ttf`, the emoji and flag tests skip: download it
-  from the URL in `qmk_firmware/keyboards/polykybd/fonts/noto-fonts.yaml` to its `dest`.
+  from the URL in `../qmk_firmware/keyboards/polykybd/fonts/noto-fonts.yaml` to its `dest`.
 - `test_firmware_paths_exist` fails when the firmware moves its fonts. Then update the
   paths at the top of `test_gfx_fonts.py` and `_DEFAULT_SCAN_DIR` in `visualize_font.py`.
 
 ## The firmware side
 
-The firmware drives generation from `qmk_firmware/keyboards/polykybd/fonts/fonts.yaml`
+The firmware drives generation from `../qmk_firmware/keyboards/polykybd/fonts/fonts.yaml`
 with `generate_fonts.py` (`--check` flags stale headers); `fontconvert` itself reads no
 config. Output goes to `keyboards/polykybd/fonts/generated/`, composed by
 `gfx_used_fonts.h` (`RESIDENT_FONTS[]`). Details: the qmk `fonts/README.md` and [`qmk_firmware.md`](qmk_firmware.md) → *Fonts*.
