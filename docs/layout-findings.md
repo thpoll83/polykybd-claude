@@ -457,6 +457,31 @@ the private area, as E659 is 0659, is a guess.
 has no `ð`. Host 1.43.13 stays on Danish and says nothing. The next one says that Danish cannot
 type `ð` and offers the Faeroese layout or Unicode input; the user can also keep Danish.
 
+**All of it was tried on real Windows on 2026-12-25**, with key presses into the window of
+another program (GitHub runners):
+
+| Step | Windows Server 2025, build 26100, x64 | Windows 11, build 26200, ARM |
+|---|---|---|
+| Only Danish turned on: the host names the missing `ð` | yes | yes |
+| Turn on Faeroese `00000438`: the key beside `å` | `ð` `Ð` | `ð` `Ð` |
+| Turn on Naqittaut: A, Shift+A, Caps Lock+A | `a` `A` `ᖑ` | selected; the typed text arrived too late to read |
+| Install the PolyKybd layout for `iu-CA`: A | `ᖑ` | not possible, see below |
+| Then the ones for `ti-ET` and `sd-PK`: A | `አ`, `ا` | not possible |
+
+Two faults of the host came out of it:
+
+- **The second new layout after a sign-in could not be selected.** It was on the list of
+  Windows, and Win+Space passed it. `ctfmon.exe`, the program of Windows that switches the
+  layouts, reads the numbers of the installed layouts once. The first new layout worked in
+  every order we tried, the second different one in none. An installation now ends
+  `ctfmon.exe`, and Windows starts it again. Host 1.43.13 has the fault: there a sign-out
+  helps.
+- **Windows on ARM:** the host offers no PolyKybd layout there any more. PolyHost is an x64
+  program, and Windows neither loads our ARM64 file for it (error 193) nor names the layout
+  to it. **Use Unicode input** works.
+
+Not tried: Windows 11 on x64. The maintainer's PC is one.
+
 ## Measure again
 
 A workflow does it every month: `.github/workflows/polykybd-os-layouts.yml` in the firmware. By

@@ -60,7 +60,7 @@ sample (MS-PL) was not copied.
 | programs of another architecture | 32-bit programs use the loaded layout; to load it themselves they need the `x86` file in `SysWOW64` (tested, works) | x64 programs use the loaded layout, but cannot load the ARM64 file themselves (error 193) |
 | Defender scan of the DLL | no threats | no threats |
 | new version: new file, **same** layout number | old content, even after unloading | new content only after unloading |
-| new version: new file **and** new layout number | at once | at once |
+| new version: new file **and** new layout number | at once for a program that loads it by number. Win+Space selects only the first new one after a sign-in, until `ctfmon.exe` starts again (measured 2026-12-25; the host does it since then) | at once for an ARM64 program. An x64 program cannot select it (2026-12-25) |
 | removal: unload, delete files and registry keys | the `System32` files and the registry keys are gone, no restart. The test did not delete its `SysWOW64` file, so that step is not tested | same, without a `SysWOW64` file |
 
 What follows for the host:
@@ -69,8 +69,9 @@ What follows for the host:
   `SysWOW64` on x64) and the registry key under `Keyboard Layouts`.
 - Every version gets a new file name and a new layout number. The elevated step removes
   the old one. A loaded file can be locked: then delete it at the next installation.
-- `input/win_helper.py` must select a layout that is already loaded by its handle, because
-  an x64 PolyHost on an ARM64 computer cannot load it by number.
+- PolyHost offers no installation on an ARM64 computer. It is an x64 program there: it
+  cannot load the layout by number, and Windows does not list the layout for it
+  (2026-12-25, `docs/layout-findings.md`).
 - Not tested: Windows 10 and Windows 11 on x64 (the runners are Server editions), the UAC
   prompt, a real sign-out, a separate user account, the sign-in screen, and computers with
   memory integrity (HVCI) or Smart App Control on. The DLL is not signed: test these two
