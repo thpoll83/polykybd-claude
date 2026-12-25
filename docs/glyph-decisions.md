@@ -19,6 +19,12 @@ computer and imports CLDR files, so the page is for both repos.
 
 The changes of 2026-12-25 on this page are in the first firmware release after 1.28.10.
 
+**What we found per language, on which system version and date, is in
+[`layout-findings.md`](layout-findings.md).** A legend or a reference layout changes only for a
+newer version of the system, a wrong reference with a source, or a decision by the maintainer
+(maintainer, 2026-12-25). The firmware's CI fails without the dated reason in
+`lang/layout_log.yaml`.
+
 ## Which layout a keycap follows
 
 1. **The keycap shows what the reference layout types** (maintainer, 2026-12-25), on Windows,
@@ -38,7 +44,8 @@ The changes of 2026-12-25 on this page are in the first firmware release after 1
    - the Latin letters on Cherokee `ck-US` (maintainer, 2026-12-22);
    - the syllables on Cree `cr-CA`: no system has a Cree layout (maintainer, 2026-12-24).
 5. **A legend changed twice in two days needs a written reason.** `ar-MA`, `ar-DZ` and `ar-TN`
-   went back and forth, because no file said that they follow Arabic (102) AZERTY.
+   went back and forth, because no file said that they follow Arabic (102) AZERTY. The file is
+   `lang/layout_log.yaml` now.
 
 Detail: `docs/lang/os-legends.md` in the firmware.
 
@@ -52,6 +59,9 @@ that GitHub has, and the xkb of the current Ubuntu LTS.
 | Language | Reference | Reason |
 |---|---|---|
 | Dutch | US-International on Windows, `nl` on Linux, Dutch on macOS | each is what the system installs for Dutch. Most keyboards sold in the Netherlands have US keycaps |
+| Japanese `ja-JP` on Windows | xkb `jp`, the 106/109-key type | Windows types the symbols of the hardware keyboard type. Our machines have the 101-key type, and `ja-US` is for that one |
+| Luxembourgish | the Luxembourgish layout on Windows, Swiss French on Linux and macOS | Swiss French has the same main and Shift characters as the Windows layout. Swiss German differs on three keys |
+| Hebrew on macOS | Hebrew-PC | the PC variant, as everywhere. It has the same main and Shift characters as Windows |
 | Faroese on Windows | Faeroese, not the Danish layout Windows installs | Danish has no `ð` |
 | Bengali (India) on Linux | `in(ben)` | see *Digits* |
 | Sindhi and Navajo on Windows, Tatar on macOS, and others (`none` in the file) | none | no layout of that system types the letters. The keycaps show the layout that the host installs |
@@ -270,6 +280,8 @@ Each rule above that a program can test has a test. Firmware paths are relative 
 |---|---|---|
 | `lang/scripts/check_legends_os.py` | a legend that the reference layout does not type, on Windows, Linux and macOS; an exception that is gone or has no date | firmware CI |
 | `lang/tests/os_layout_rules_test.py` | a missing legend, a cell in a row that is never drawn | firmware CI |
+| `lang/scripts/check_layout_log.py` | a reference layout that changed, or types something else, without a dated reason and the tested version; a return to an earlier layout | firmware CI |
+| `lang/scripts/snapshot_os_layouts.py` | a layout that is not the one Microsoft installs, the host selects, or Apple's PC variant, without a `why` | with the workflow below |
 | `lang/scripts/check_layout_letters.py` | a reference layout that cannot type a letter of its language | firmware CI |
 | `.github/workflows/polykybd-os-layouts.yml` | a stored layout that differs from what Windows, macOS, xkb or Microsoft's list have today | every month |
 | `lang/tests/check_legends_test.py` | a check that no longer reports a mistake | firmware CI |
@@ -287,10 +299,12 @@ Each rule above that a program can test has a test. Firmware paths are relative 
 
 **What no check covers:**
 
-- The 52 entries marked `none` or `not_compared` in `lang/os_layouts.yaml`. 43 of them are
+- The 53 entries marked `none` or `not_compared` in `lang/os_layouts.yaml`. 43 of them are
   languages whose letters no layout of that system types: there the host installs a layout made
-  of the keycaps, so the two agree. The other 9 are input methods (Korean, Chinese, Japanese on
-  macOS).
+  of the keycaps, so the two agree. The other 10 are input methods (Korean, Chinese, Japanese
+  on macOS) and Japanese on Windows.
+- A setting of the machine that is measured, such as the hardware keyboard type. It changed what
+  Windows types in Japanese, and only the older decision for `ja-JP` showed the mistake.
 - AltGr with the space bar.
 - An older version of a system than the one that was measured: a legend can be there that this
   version does not type.
@@ -298,11 +312,13 @@ Each rule above that a program can test has a test. Firmware paths are relative 
 
 ## Changing a legend
 
-1. Read the reference in `os_layouts.yaml`, and `check_legends_os.py --history` for the cell.
+1. Read the language in [`layout-findings.md`](layout-findings.md) and `lang/layout_log.yaml`,
+   the reference in `os_layouts.yaml`, and `check_legends_os.py --history` for the cell.
 2. Never write a legend by hand because "the OS types something else". Correct
    `os_layouts.yaml` when the layout there is wrong, then let `gen_os_legends.py --write` and
    `gen_altgr_hints.py` write the cells, and run `dev/scripts/run_cog.sh`. Steps:
-   `docs/lang/os-legends.md`.
+   `docs/lang/os-legends.md`. Add the entry with the date, the tested version and the reason to
+   `layout_log.yaml`.
 3. For a cell that must differ, ask the maintainer, then record it with
    `check_legends_os.py --accept <reason> --only <language> --why "<text>"` and write the date in
    `confirmed`.
