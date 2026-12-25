@@ -126,8 +126,10 @@ How to request each reviewer, their quotas, and how to read what they posted: th
 - ⚠️ Verify your own correction as hard as the finding: its claim is often wider than its
   behaviour. Re-derive any tally from the API before writing it down.
 - ⚠️ A push cancels the PR's running CI and CodeRabbit's running review. Do not push while
-  a run whose result is still needed is running (maintainer's rule, 2026-12-17): hold the
-  commit, and merge the base only when it conflicts, in the same push as the next fixes.
+  a run whose result is still needed is running (maintainer's rule, 2026-12-17): keep the
+  fix uncommitted (`git stash push -u -m <why> -- <files>`), because the stop hook asks to
+  push a committed one at every turn end. Merge the base only when it conflicts, in the
+  same push as the next fixes.
   Detail: `docs/review-conventions.md` → *A push cancels CI*.
 - A missing CI run on one platform does not block a merge, a failed one does. The
   platform the change is about must be green (maintainer's rule, 2026-12-23):
