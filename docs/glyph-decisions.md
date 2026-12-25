@@ -42,6 +42,11 @@ The changes of 2026-12-25 on this page are in the first firmware release after 1
 
 Detail: `docs/lang/os-legends.md` in the firmware.
 
+**The newest version of a system decides** (maintainer, 2026-12-25). A legend that an older
+version does not type does little harm. Example: AltGr+Y types the Khmer letter `ឲ` on Windows
+11, not on Windows Server 2025. The monthly run therefore reads Windows 11, the newest macOS
+that GitHub has, and the xkb of the current Ubuntu LTS.
+
 **Which layout, where a system has several:**
 
 | Language | Reference | Reason |
@@ -241,7 +246,7 @@ CLDR is the Unicode project's locale data. Two parts of it matter here.
 | CLDR **42**, `keyboards/windows` and `keyboards/osx` | the accents that a dead key makes, for the host's list of letters | the last release with one file per system |
 | CLDR **49**, alphabets, quotation marks, currency | which AltGr characters a language uses (`lang/cldr_writing.yaml`) | current data |
 | CLDR **Keyboard 3.0** (13 files in release 49) | import into a custom language in the host | one layout per language, not per system: it cannot be the reference for our legends |
-| `ToUnicodeEx` on Windows Server 2025 | what Windows types | the system itself. CLDR 42 is wrong where Caps Lock acts on AltGr only |
+| `ToUnicodeEx` on Windows 11 (GitHub's ARM machine; the same as a Windows 11 PC on 2026-12-25) | what Windows types | the system itself. CLDR 42 is wrong where Caps Lock acts on AltGr only |
 | `UCKeyTranslate` on macOS 15 | what macOS types | the system itself. CLDR 42 has older layouts |
 | xkb through libxkbcommon | what Linux types | the library that Linux itself uses |
 
@@ -287,8 +292,8 @@ Each rule above that a program can test has a test. Firmware paths are relative 
   of the keycaps, so the two agree. The other 9 are input methods (Korean, Chinese, Japanese on
   macOS).
 - AltGr with the space bar.
-- Another version of a system than the one that was measured (Windows Server 2025, the macOS
-  and xkb versions in `os_typed.yaml`).
+- An older version of a system than the one that was measured: a legend can be there that this
+  version does not type.
 - Whether a legend is readable. Render it (`PolyKybdHost/tools/oled_preview.py`) and look at it.
 
 ## Changing a legend
