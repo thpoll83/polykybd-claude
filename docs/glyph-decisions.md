@@ -41,22 +41,25 @@ Detail: `docs/lang/os-legends.md` in the firmware.
 ## Digits
 
 The main legend is the digit that the key types without a modifier. The other digit is a
-hint only where AltGr types it.
+hint only where AltGr types it. A few languages still have a hint that no key types, for example
+Urdu on Windows and Linux: see *Open*.
 
 | Language | Windows | Linux | macOS |
 |---|---|---|---|
-| Kurdish `ku-IQ` | `١` | `١`, hint `1` | `١`, hint `1` on 1 to 7 |
+| Kurdish `ku-IQ` | `١`, hint `1` (K) | `١`, hint `1` | `١`, hint `1` on 1 to 7 |
 | Hindi `hi-IN` | `1`, hint `१` | `१`, hint `1` | `१`, and `1` with Caps Lock |
-| Telugu, Gujarati, Punjabi, Kannada, Malayalam, Odia | `1`, hint: the native digit | the native digit | the native digit, and `1` with Caps Lock |
+| Telugu, Gujarati, Punjabi, Kannada, Malayalam, Odia | `1`, hint: the native digit | the native digit, hint `1` (K) | the native digit, and `1` with Caps Lock |
 | Tamil `ta-IN` | `1`, hint `௧` | `1` | `1` |
 | Mongolian `mn-MN` | `№`, and `1` with Shift | `1` | `№`, and `1` with Shift or Caps Lock |
-| Amharic, Tigrinya | `1`, hint `፩` (no Windows layout) | `፩` | `1`, hint `፩` (not compared) |
+| Amharic, Tigrinya | `1`, hint `፩` (no Windows layout) | `፩`, hint `1` (K) | `1`, hint `፩` (not compared) |
 | Arabic (101), 15 layouts | `1` | `1`, hint `١` | `١`, and `1` with Caps Lock |
 | Urdu `ur-PK` | `1`, hint `۱` | `1`, hint `۱` | `۱` |
 | Sindhi `sd-PK` | `1` | `1` | `۱` |
 | Persian `fa-IR` | `1`, hint `۱` | `۱` | `۱` |
-| Bengali `bn-BD` | `1`, hint `১` | `১` | `১`, and `1` with Caps Lock |
-| Vietnamese `vi-VN` | accent or letter, hint `1` | accent or letter, no hint | accent or letter, hint `1` |
+| Bengali `bn-BD` | `1`, hint `১` | `১`, hint `1` (K) | `১`, and `1` with Caps Lock |
+| Vietnamese `vi-VN` | accent or letter, hint `1` | accent or letter, hint `1` (K) | accent or letter, hint `1` |
+
+(K): the keyboard types this digit itself, see below.
 
 (Maintainer, 2026-12-24, qmk_firmware#583 to #586.) On Persian Linux the Shift and AltGr
 legends of the row follow xkb too, otherwise one key would mix two layouts.
@@ -67,6 +70,24 @@ layouts. Otherwise it uses `bd`, if the list has that one. The keycap letters ar
 `in(ben)`. The default `bd` layout types another character on 32 keys: the J key shows `র` and
 types `ক` there. On macOS the reference is a measurement on macOS 15.8, not CLDR 42: CLDR has
 Option for the digits `1` to `0`, macOS 15 has Caps Lock.
+
+**The keyboard types `1` to `0` with AltGr where the layout has no key for them** (maintainer,
+2026-12-25, qmk_firmware#587, in the first firmware release after 1.28.10). Example: the 4 key of
+Bengali (India) on Linux.
+
+| | before | after |
+|---|---|---|
+| the key | `৪` | `৪` |
+| AltGr | `₹` | `4` |
+| Shift+AltGr | nothing | `₹` |
+
+| Decision | Reason |
+|---|---|
+| The digits get AltGr | Every layout must type numbers (maintainer, 2026-12-24). Before, these layouts typed them only on the Num layer |
+| The keyboard sends the keypad digit | Nothing has to be installed. We checked 217 Windows layouts and 142 xkb layouts: all type `1` to `0` on the keypad |
+| `₹`, `₽` and the Vietnamese `` ` `` `~` `´` move to Shift+AltGr | One rule for the whole number row. The character stays on its key |
+| Pashto, and Tibetan, N'Ko and Khmer on Linux keep their number row | More than three characters would move, or a key uses AltGr and Shift+AltGr already |
+| Not on macOS | Only Persian fits the rule there, and its keypad types `۱` to `۰` too |
 
 **Caps Lock on the number row:** Czech shows the capitals `Ě Š Č` on every system. Slovak
 shows them on Linux and macOS, and lower case on Windows, where Caps Lock does not change
@@ -114,6 +135,38 @@ So **Q** loses the preview, and **[**, **W** and **Z** keep it.
 4. **Small marks stay at full size.** Some layouts draw the hints at half size. A hint up to
    8 px tall is not halved, because it would become a dot (limit raised from 7 to 8 by the
    maintainer, 2026-12-23).
+5. **A key without an AltGr hint shows its Shift+AltGr character with every other line dark**
+   (maintainer, 2026-12-25, qmk_firmware#588, in the first firmware release after 1.28.10).
+
+**Example for 5: the 0 key in Russian on macOS.** AltGr types nothing there, and
+Shift+AltGr types `}`.
+
+| | before | after |
+|---|---|---|
+| at rest | `0` `)` | `0` `)` and a striped `}` |
+| Shift held | `)` and a solid `}` | the same |
+
+| Decision | Reason |
+|---|---|
+| The hint is there at rest | Before, a user saw it only while Shift was held, so nobody could find the character |
+| Striped, not solid | A solid hint means AltGr. The user must see that this one needs Shift too |
+| Solid while Shift is held | Then AltGr is the only key that is missing, as for each other hint |
+| Only for everyday characters, the same rule as for AltGr hints | A hint makes the keycap fuller. That is worth it only for a character that people use |
+| The top line of the character is always lit | *Default.* A `—` that is one pixel thick would disappear on a dark line |
+| Built-in languages only, no custom languages | *Default.* The list is made when the firmware is built, and it needs usage data that a custom language does not have |
+
+72 keys in 21 languages have such a hint: 53 on macOS, 11 on Linux, 8 on Windows. For 16 other
+keys we decided against it. They show the character only while Shift is held:
+
+| Character | Language | Reason |
+|---|---|---|
+| `ॐ` `ૐ` `ੴ` | Hindi, Marathi, Gujarati, Punjabi | religious text only |
+| `ऽ` `ಌ` `ೡ` `ఌ` `ౡ` | Marathi, Kannada, Telugu | Sanskrit only |
+| `৴` `৸` | Bengali (Bangladesh), macOS | signs for the old currency |
+| `¦` | English, Welsh and Scottish Gaelic, Linux | printed on British keyboards, but not used in text |
+
+How often a letter is used is in `lang/altgr_usage.yaml` of the firmware, one hand-written
+sentence per language. `python3 lang/shift_altgr.py --rest` prints the keys.
 
 ## Accents, marks and glyph shapes
 
@@ -166,8 +219,9 @@ Each rule above that a program can test has a test. Firmware paths are relative 
 |---|---|---|
 | `lang/scripts/check_legends_os.py` | a legend that the reference layout does not type, and a listed difference that is gone | firmware CI |
 | `lang/tests/check_legends_test.py` | a check that no longer reports a mistake | firmware CI |
-| `lang/tests/altgr_use_test.py` | a hint that repeats a legend, a decision without a reason | firmware CI |
-| `lang/tests/shift_altgr_test.py` | a wrong hint while Shift is held | firmware CI |
+| `lang/tests/altgr_use_test.py` | a hint that repeats a legend, a decision without a reason, a rare character shown at rest | firmware CI |
+| `lang/tests/shift_altgr_test.py` | a wrong hint while Shift is held, a striped hint on a key that has an AltGr hint | firmware CI |
+| `lang/tests/altgr_digits_test.py` | a digit that the keyboard types where the layout has one, and the reverse | firmware CI |
 | `lang/tests/shift_preview_test.py` | a preview dropped or kept by mistake | firmware CI |
 | `lang/tests/typed_legends_test.py` | the keyboard types something else than it shows, when it types the legend itself | firmware CI |
 | `dev/tools/check_glyph_coverage.py` | a character that no font has | firmware CI |
@@ -209,14 +263,11 @@ Each rule above that a program can test has a test. Firmware paths are relative 
   host offers, and the reference names `00020449`. Bengali is corrected (PolyKybdHost#1360).
   The others are not looked into yet.
 - **AltGr hints with a digit that no key types:** Persian, Urdu and Kashmiri on Windows, Urdu and
-  Kashmiri on Linux, Thai on every system, Armenian on Linux, Lithuanian (1 to 8) on macOS. With
+  Kashmiri on Linux, Thai on macOS, Lithuanian (1 to 8) on macOS. With
   **Use Unicode input** the keyboard types these hints itself.
 - **Apple Urdu differs between macOS versions:** on macOS 15.8 no key types `1` to `0`. The newer
   dump in `lang/altgr_levels.yaml` has `1` and `5` to `9` on Option. A hint needs a new dump of
   the whole row first (qmk_firmware#586).
-- **No `1` to `0` on the main keys:** for example Kazakh on Windows and Linux, Bashkir on Windows,
-  Vietnamese on Linux. The Num layer types them. Planned for a later release: AltGr with a number
-  key types the digit (maintainer, 2026-12-24).
 - **Shift on the number row of the Indic languages:** Windows types conjuncts, the keycaps show
   `# $ %`.
 - **`bo-CN` J and K:** the Shift letters are 42 px tall on a 40 px keycap. Not decided yet.
