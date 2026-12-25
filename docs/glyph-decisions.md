@@ -13,16 +13,20 @@ computer and imports CLDR files, so the page is for both repos.
 
 | System | Main | Shift preview | AltGr hint | Why |
 |---|---|---|---|---|
-| Windows | `4` | `$` | `۴` | Windows Persian types the Latin digit. AltGr types nothing there, so the hint is wrong (see *Open*) |
+| Windows | `4` | `$` | none | Windows Persian types the Latin digit, and nothing with AltGr |
 | Linux | `۴` | `﷼` | `$` | xkb `ir` types these three |
 | macOS | `۴` | `$` | none | Option types `۴` again, and a hint does not repeat a legend |
 
+The changes of 2026-12-25 on this page are in the first firmware release after 1.28.10.
+
 ## Which layout a keycap follows
 
-1. **The keycap shows what the computer types.** The reference is one layout per language and
-   system, in `lang/os_layouts.yaml`: on Windows the layout Microsoft installs for the
-   language, on Linux the layout the host selects. Another Windows layout needs a `why`
-   there. (Default; a check in CI since 2026-12-22.)
+1. **The keycap shows what the reference layout types** (maintainer, 2026-12-25), on Windows,
+   Linux and macOS: the main, Shift and Caps Lock legend of every key, and what AltGr types
+   where a key has a hint. `lang/os_layouts.yaml` names one layout per language and system: on
+   Windows the layout Microsoft installs for the language, on Linux the one the host selects,
+   on macOS the Apple layout, the PC variant where there is one. An exception needs a written
+   reason with the date the maintainer agreed (`lang/legend_os_accept.yaml`), or CI fails.
 2. **The column in `key_lut` is Windows, `os_legends.yaml` has the differences** on Linux and
    macOS. One table cannot be right on three systems.
 3. **A picture of a printed keyboard is orientation, not the reference.** Slovak keyboards
@@ -38,31 +42,70 @@ computer and imports CLDR files, so the page is for both repos.
 
 Detail: `docs/lang/os-legends.md` in the firmware.
 
+**Which layout, where a system has several:**
+
+| Language | Reference | Reason |
+|---|---|---|
+| Dutch | US-International on Windows, `nl` on Linux, Dutch on macOS | each is what the system installs for Dutch. Most keyboards sold in the Netherlands have US keycaps |
+| Faroese on Windows | Faeroese, not the Danish layout Windows installs | Danish has no `ð` |
+| Bengali (India) on Linux | `in(ben)` | see *Digits* |
+| Sindhi and Navajo on Windows, Tatar on macOS, and others (`none` in the file) | none | no layout of that system types the letters. The keycaps show the layout that the host installs |
+| Kashmiri | Urdu on Windows and Linux, none on macOS | no layout has the Kashmiri letters |
+
+## Brackets in right-to-left languages
+
+**The tables have the character that the key types, and the keyboard draws it mirrored**
+(maintainer, 2026-12-25). Example: Shift+9 in Arabic on Windows.
+
+| | |
+|---|---|
+| the key types | `)` |
+| the text shows | `(`, because right-to-left text mirrors a bracket |
+| the table has | `)` |
+| the keycap shows | `(` |
+
+| Decision | Reason |
+|---|---|
+| Not the mirrored character in the table | With **Use Unicode input** the keyboard types what the table has. It typed the wrong bracket |
+| One rule for all brackets of a language, no list of keys | The tables had both orders, and nobody could say which one was meant |
+| A custom language counts as right-to-left when most of its letter keys have a letter of such a script | *Default.* A custom language has no setting for the direction yet |
+
+`base/bidi_mirror.h` has the pairs. The host's previews and the keycap tuner draw the same.
+
+## Characters that cannot be seen, and the space bar
+
+- A key that types an invisible character shows its short name: `ZWNJ`, `ZWJ`, `ZWSP`, `NBSP`,
+  `LRM`, `RLM`. (*Default.*) An AltGr hint does not show one.
+- The space bar shows a sign where the layout types something else than a space (*Default*):
+  Khmer `ZWSP`, Tibetan and Dzongkha `་`, Persian `ZWNJ` with Shift. AltGr with the space bar
+  is not compared.
+- A character that no font has gets no legend. Today these are U+20C1 and U+0310.
+
 ## Digits
 
 The main legend is the digit that the key types without a modifier. The other digit is a
-hint only where AltGr types it. A few languages still have a hint that no key types, for example
-Urdu on Windows and Linux: see *Open*.
+hint only where AltGr types it.
 
 | Language | Windows | Linux | macOS |
 |---|---|---|---|
-| Kurdish `ku-IQ` | `١`, hint `1` (K) | `١`, hint `1` | `١`, hint `1` on 1 to 7 |
+| Kurdish `ku-IQ` | `١`, hint `1` (K) | `١`, hint `1` | `١`, hint `1`, and `1` with Caps Lock |
 | Hindi `hi-IN` | `1`, hint `१` | `१`, hint `1` | `१`, and `1` with Caps Lock |
 | Telugu, Gujarati, Punjabi, Kannada, Malayalam, Odia | `1`, hint: the native digit | the native digit, hint `1` (K) | the native digit, and `1` with Caps Lock |
-| Tamil `ta-IN` | `1`, hint `௧` | `1` | `1` |
+| Marathi, Bengali (India), Assamese | the native digit, hint `1` ((K) for the last two) | the native digit, hint `1` ((K) for the last two) | the native digit, and `1` with Caps Lock |
+| Tamil `ta-IN` | `1` | `1` | `1` |
 | Mongolian `mn-MN` | `№`, and `1` with Shift | `1` | `№`, and `1` with Shift or Caps Lock |
-| Amharic, Tigrinya | `1`, hint `፩` (no Windows layout) | `፩`, hint `1` (K) | `1`, hint `፩` (not compared) |
+| Amharic, Tigrinya | `1`, hint `፩` (no Windows layout) | `፩`, hint `1` (K) | `1` |
 | Arabic (101), 15 layouts | `1` | `1`, hint `١` | `١`, and `1` with Caps Lock |
-| Urdu `ur-PK` | `1`, hint `۱` | `1`, hint `۱` | `۱` |
-| Sindhi `sd-PK` | `1` | `1` | `۱` |
-| Persian `fa-IR` | `1`, hint `۱` | `۱` | `۱` |
+| Urdu `ur-PK`, Sindhi `sd-PK` | `1` | `1` | `۱` |
+| Persian `fa-IR` | `1` | `۱` | `۱` |
 | Bengali `bn-BD` | `1`, hint `১` | `১`, hint `1` (K) | `১`, and `1` with Caps Lock |
 | Vietnamese `vi-VN` | accent or letter, hint `1` | accent or letter, hint `1` (K) | accent or letter, hint `1` |
 
 (K): the keyboard types this digit itself, see below.
 
-(Maintainer, 2026-12-24, qmk_firmware#583 to #586.) On Persian Linux the Shift and AltGr
-legends of the row follow xkb too, otherwise one key would mix two layouts.
+(Maintainer, 2026-12-24, qmk_firmware#583 to #586, and 2026-12-25 for the hints that no key
+typed.) On Persian Linux the Shift and AltGr legends of the row follow xkb too, otherwise one
+key would mix two layouts.
 
 **Bengali `bn-BD` on Linux** follows xkb `in(ben)`, Bengali InScript, and the host selects that
 layout (`polyhost/input/xkb_variants.py`, PolyKybdHost#1361) when it is in the user's list of
@@ -101,11 +144,13 @@ At rest a keycap shows the Shift character small beside the main legend.
    cell still has the capital for the moment Shift is held: do not empty the cell.
    `lang/shift_preview.py` decides it when the firmware is generated.
 2. **Half size when two wide letters do not fit** (`\x10`): Khmer on Linux **[**, Sinhala
-   **[**, and Sinhala on Linux **W** and **Z**.
+   **[**, Sinhala on Linux **W** and **Z**, and Tamil on macOS **R**.
 3. **Only while Shift is held** (`\x19`) when the preview does not help at rest: the Latin
-   capitals on Hebrew and Yiddish, the subjoined consonants on Dzongkha, and Sinhala on Linux
-   **Q**. The same for a Shift key that types the main legend again (the digits of Bengali
-   `bn-BD` on Linux): the firmware leaves out such a preview by itself only for the cells of
+   capitals on Hebrew and Yiddish, the subjoined consonants on Dzongkha, Sinhala on Linux
+   **Q**, the joined letters that the Indic layouts type with Shift and a digit (`र्`), and a
+   key where the preview would touch the AltGr hint (Tamil on macOS **C**, **E**, **Z**).
+   The same for a Shift key that types the main legend again (the digits of Bengali `bn-BD`
+   on Linux): the firmware leaves out such a preview by itself only for the cells of
    `key_lut`, not for those of `os_legends.yaml`.
 
 **Sinhala, the example for 2 and 3** (maintainer, 2026-12-24). The question was whether the
@@ -155,8 +200,8 @@ Shift+AltGr types `}`.
 | The top line of the character is always lit | *Default.* A `—` that is one pixel thick would disappear on a dark line |
 | Built-in languages only, no custom languages | *Default.* The list is made when the firmware is built, and it needs usage data that a custom language does not have |
 
-72 keys in 21 languages have such a hint: 53 on macOS, 11 on Linux, 8 on Windows. For 16 other
-keys we decided against it. They show the character only while Shift is held:
+`python3 lang/shift_altgr.py --rest` prints the keys: 136 in 35 languages. For 16 keys we decided
+against it. They show the character only while Shift is held:
 
 | Character | Language | Reason |
 |---|---|---|
@@ -166,7 +211,7 @@ keys we decided against it. They show the character only while Shift is held:
 | `¦` | English, Welsh and Scottish Gaelic, Linux | printed on British keyboards, but not used in text |
 
 How often a letter is used is in `lang/altgr_usage.yaml` of the firmware, one hand-written
-sentence per language. `python3 lang/shift_altgr.py --rest` prints the keys.
+sentence per language.
 
 ## Accents, marks and glyph shapes
 
@@ -193,11 +238,12 @@ CLDR is the Unicode project's locale data. Two parts of it matter here.
 
 | Source | Used for | Why this one |
 |---|---|---|
-| CLDR **42**, `keyboards/windows` and `keyboards/osx` | what Windows and macOS layouts type | the last release with one file per system |
+| CLDR **42**, `keyboards/windows` and `keyboards/osx` | the accents that a dead key makes, for the host's list of letters | the last release with one file per system |
 | CLDR **49**, alphabets, quotation marks, currency | which AltGr characters a language uses (`lang/cldr_writing.yaml`) | current data |
 | CLDR **Keyboard 3.0** (13 files in release 49) | import into a custom language in the host | one layout per language, not per system: it cannot be the reference for our legends |
+| `ToUnicodeEx` on Windows Server 2025 | what Windows types | the system itself. CLDR 42 is wrong where Caps Lock acts on AltGr only |
+| `UCKeyTranslate` on macOS 15 | what macOS types | the system itself. CLDR 42 has older layouts |
 | xkb through libxkbcommon | what Linux types | the library that Linux itself uses |
-| Microsoft's layout DLLs through kbdlayout.info | Caps Lock on Windows | CLDR 42 is wrong where Caps Lock acts on AltGr only |
 
 - **CLDR is not the truth by itself.** When CLDR, the DLL and xkb disagree, the system's own
   file decides. CLDR's `fr` is the new AFNOR layout, not the AZERTY that Windows and xkb type.
@@ -217,57 +263,48 @@ Each rule above that a program can test has a test. Firmware paths are relative 
 
 | Check | What it finds | Runs |
 |---|---|---|
-| `lang/scripts/check_legends_os.py` | a legend that the reference layout does not type, and a listed difference that is gone | firmware CI |
+| `lang/scripts/check_legends_os.py` | a legend that the reference layout does not type, on Windows, Linux and macOS; an exception that is gone or has no date | firmware CI |
+| `lang/tests/os_layout_rules_test.py` | a missing legend, a cell in a row that is never drawn | firmware CI |
+| `lang/scripts/check_layout_letters.py` | a reference layout that cannot type a letter of its language | firmware CI |
+| `.github/workflows/polykybd-os-layouts.yml` | a stored layout that differs from what Windows, macOS, xkb or Microsoft's list have today | every month |
 | `lang/tests/check_legends_test.py` | a check that no longer reports a mistake | firmware CI |
 | `lang/tests/altgr_use_test.py` | a hint that repeats a legend, a decision without a reason, a rare character shown at rest | firmware CI |
 | `lang/tests/shift_altgr_test.py` | a wrong hint while Shift is held, a striped hint on a key that has an AltGr hint | firmware CI |
 | `lang/tests/altgr_digits_test.py` | a digit that the keyboard types where the layout has one, and the reverse | firmware CI |
 | `lang/tests/shift_preview_test.py` | a preview dropped or kept by mistake | firmware CI |
-| `lang/tests/typed_legends_test.py` | the keyboard types something else than it shows, when it types the legend itself | firmware CI |
+| `lang/tests/typed_legends_test.py` | the keyboard types something else than the layout, when it types the legend itself | firmware CI |
 | `dev/tools/check_glyph_coverage.py` | a character that no font has | firmware CI |
 | `cog --check` | generated tables that do not match their YAML files | firmware CI |
-| host `tests/tools/oled_preview_hint_pair_test.py` | legends that overlap, on every key, layout and system; a Shift preview that leaves the keycap, on 11 keys only | `scripts/run_tests.py --firmware` |
-| host `tests/input/os_layout_contract_test.py` | the host's layout tables name another layout than the reference: on Linux every language, on Windows only the languages with a fixed layout in `win_helper.py`. It does not run the selection | host CI |
+| host `tests/input/os_layout_contract_test.py` | the host selects or offers another layout than the reference | host CI |
+| host `tests/services/builtin_layout_os_test.py` | the layout that the host makes of the keycaps types something else than the system's own | `scripts/run_tests.py --firmware` |
+| host `tests/tools/oled_preview_hint_pair_test.py` | legends that overlap, on every key, layout and system | `scripts/run_tests.py --firmware all` |
 | `check_mirrors.sh` (skill `check-mirrored-artifacts`) | different copies of a file that both repos have | by hand |
 
 **What no check covers:**
 
-- macOS legends: there is no snapshot of its layouts. Compare them by hand with CLDR 42
-  `keyboards/osx`.
-- Windows and Linux layouts marked `none` or `not_compared` in `lang/os_layouts.yaml` (for
-  example `hr-HR` on Windows). The check passes whatever their keycaps show. Read the entry's
-  reason, and compare by hand where a layout exists.
-- The layout that the host offers to turn on (`polyhost/res/os_layouts.json`). No test compares
-  it with the reference.
-- The cells under `unreviewed` in `lang/legend_os_accept.yaml`. They are not errors and not
-  decisions. Ask about a pattern, then record the answer as a reason.
+- The 52 entries marked `none` or `not_compared` in `lang/os_layouts.yaml`. 43 of them are
+  languages whose letters no layout of that system types: there the host installs a layout made
+  of the keycaps, so the two agree. The other 9 are input methods (Korean, Chinese, Japanese on
+  macOS).
+- AltGr with the space bar.
+- Another version of a system than the one that was measured (Windows Server 2025, the macOS
+  and xkb versions in `os_typed.yaml`).
 - Whether a legend is readable. Render it (`PolyKybdHost/tools/oled_preview.py`) and look at it.
 
 ## Changing a legend
 
 1. Read the reference in `os_layouts.yaml`, and `check_legends_os.py --history` for the cell.
-2. Change `key_lut` (Windows) or `os_legends.yaml` (Linux, macOS), and run
-   `dev/scripts/run_cog.sh`.
-3. Remove the solved differences from `legend_os_accept.yaml`, or record a decision with
-   `--accept <reason> --only <language> --why "<text>"`. `--accept` takes only differences that
-   are not listed yet: delete a cell from `unreviewed` or `caps-unreviewed` first.
+2. Never write a legend by hand because "the OS types something else". Correct
+   `os_layouts.yaml` when the layout there is wrong, then let `gen_os_legends.py --write` and
+   `gen_altgr_hints.py` write the cells, and run `dev/scripts/run_cog.sh`. Steps:
+   `docs/lang/os-legends.md`.
+3. For a cell that must differ, ask the maintainer, then record it with
+   `check_legends_os.py --accept <reason> --only <language> --why "<text>"` and write the date in
+   `confirmed`.
 4. Run the checks above, render the keycaps on all three systems, and look at them.
 5. Add the decision here when it answers a question that somebody will ask again.
 
 ## Open
 
-- **The Windows layout that the host offers to turn on** (`polyhost/res/os_layouts.json`)
-  differs from the reference for 18 languages, for example Dutch, Ukrainian and Maltese. For
-  Dutch the keycaps show the Dutch layout and the reference is US-International, so the
-  mistake is not always on the host's side. For Tamil the keycaps show `00000449`, which the
-  host offers, and the reference names `00020449`. Bengali is corrected (PolyKybdHost#1360).
-  The others are not looked into yet.
-- **AltGr hints with a digit that no key types:** Persian, Urdu and Kashmiri on Windows, Urdu and
-  Kashmiri on Linux, Thai on macOS, Lithuanian (1 to 8) on macOS. With
-  **Use Unicode input** the keyboard types these hints itself.
-- **Apple Urdu differs between macOS versions:** on macOS 15.8 no key types `1` to `0`. The newer
-  dump in `lang/altgr_levels.yaml` has `1` and `5` to `9` on Option. A hint needs a new dump of
-  the whole row first (qmk_firmware#586).
-- **Shift on the number row of the Indic languages:** Windows types conjuncts, the keycaps show
-  `# $ %`.
+- **The direction of a custom language** cannot be set yet (see *Brackets*).
 - **`bo-CN` J and K:** the Shift letters are 42 px tall on a 40 px keycap. Not decided yet.
