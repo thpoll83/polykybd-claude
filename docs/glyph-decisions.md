@@ -84,7 +84,7 @@ that GitHub has, and the xkb of the current Ubuntu LTS.
 |---|---|
 | Not the mirrored character in the table | With **Use Unicode input** the keyboard types what the table has. It typed the wrong bracket |
 | One rule for all brackets of a language, no list of keys | The tables had both orders, and nobody could say which one was meant |
-| A custom language counts as right-to-left when most of its letter keys have a letter of such a script | *Default.* A custom language has no setting for the direction yet |
+| A custom language counts as right-to-left when most of its letter keys have a letter of such a script, unless the user chooses *Writing direction* in its settings | The letters do not tell it for a layout with Latin letters without Shift (maintainer, 2026-12-25: a custom language needs a setting for it). The setting needs firmware protocol 56, which is not released yet |
 
 `base/bidi_mirror.h` has the pairs. The host's previews and the keycap tuner draw the same.
 
@@ -329,5 +329,4 @@ Each rule above that a program can test has a test. Firmware paths are relative 
 
 ## Open
 
-- **The direction of a custom language** cannot be set yet (see *Brackets*).
 - **`bo-CN` J and K:** the Shift letters are 42 px tall on a 40 px keycap. Not decided yet.
