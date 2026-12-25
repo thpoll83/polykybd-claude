@@ -69,11 +69,13 @@ cd fontconvert/tests && pytest -v
 python visualize_font.py path/to/Font.h --out-dir out/   # contact sheet of every glyph
 ```
 
-- ⚠️ **Several tests skip silently.** The colour-emoji and flag tests need
-  `fonts/Noto_CEmoji/NotoColorEmoji-Regular.ttf`. `test_gfx_fonts.py` still points at
-  the firmware's old `keyboards/handwired/polykybd/` path and a fixture
-  (`0NotoSans_Regular_Base_14pt.h`) that no longer exists, so its firmware-font tests
-  never run. Read the skip count, not the pass count.
+- ⚠️ **Read the skip count, not the pass count.** With the pinned build, a
+  `qmk_firmware` checkout next to this repo and the emoji font, no test skips
+  (358 passed on 2026-12-25). Without the checkout, the firmware, emoji and flag tests
+  skip. Without `NotoColorEmoji-Regular.ttf`, the emoji and flag tests skip: download it
+  from the URL in `qmk_firmware/keyboards/polykybd/fonts/noto-fonts.yaml` to its `dest`.
+- `test_firmware_paths_exist` fails when the firmware moves its fonts. Then update the
+  paths at the top of `test_gfx_fonts.py` and `_DEFAULT_SCAN_DIR` in `visualize_font.py`.
 
 ## The firmware side
 
