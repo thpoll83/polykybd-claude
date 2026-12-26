@@ -92,6 +92,22 @@ that GitHub has, and the xkb of the current Ubuntu LTS.
 - Caps Lock changes nothing, because the scripts have no capitals. The digits stay 1 to 0.
 - The full table with the reasons: `docs/lang/cuneiform.md` in the firmware.
 
+**Runes `fk-SE`, Gothic `gt-UA` and Ogham `og-IE`** (2026-12-27; every choice below is *Default*
+unless it says *Maintainer*). Example, the K key of the runes: ᚲ of the Elder Futhark, with Shift
+ᚴ of the Younger Futhark.
+
+- Each has the layout that is part of Windows: *Futhark*, *Gothic*, *Ogham*. Linux has
+  `ancient(got)` and `ie(ogam)`; what they type instead is in `os_legends.yaml`. The runes have no
+  layout on Linux, and macOS has none for any of the three. There the host installs the layout
+  of the keycaps, or the keyboard types Unicode.
+- Seven variants of the runes (ᚭ ᚽ ᛆ ᛌ ᛓ ᛙ ᛧ) are not on the keycaps. Windows types them with a
+  dead key.
+- Flag (*Maintainer* for the design): a white sign on a black flag, as for Ugaritic. ᚠ for the
+  runes, 𐌲 for Gothic, and for Ogham the word ᚑᚌᚐᚋ, because one letter is a line with strokes.
+- Tags `gem-SE`, `got-UA`, `sga-IE`: the country is the one CLDR gives the script or the language.
+  The keys read `gem`, `got` and `sga`.
+- All decisions and what was tested: qmk `keyboards/polykybd/docs/lang/ancient-scripts.md`.
+
 ## Brackets in right-to-left languages
 
 **The tables have the character that the key types, and the keyboard draws it mirrored**
