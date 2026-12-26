@@ -27,6 +27,9 @@ def stop(why):
 
 
 def git(repo, *args):
+    # Audit: git with a list and without a shell. The path and the tag come from the command line
+    # of the person who runs this script, the file names from "git ls-tree".
+    # nosemgrep: python.lang.security.audit.dangerous-subprocess-use-audit
     done = subprocess.run(["git", "-C", str(repo), *args], capture_output=True, check=False)
     if done.returncode:
         stop(f"git {' '.join(args)}: {done.stderr.decode(errors='replace').strip()}")

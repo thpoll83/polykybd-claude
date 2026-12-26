@@ -93,8 +93,12 @@ def foreground():
             pid = wintypes.DWORD()
             u.GetWindowThreadProcessId(ctypes.c_void_p(now), ctypes.byref(pid))
             if title(now)[0] == "Microsoft account":     # the first-run window of the runner
+                # Audit: a fixed program, a list without a shell. The only variable is the process
+                # number that Windows returned above (a DWORD, so digits only).
+                # nosemgrep: python.lang.security.audit.dangerous-subprocess-use-audit
                 print(subprocess.run(["tasklist", "/fi", f"PID eq {pid.value}", "/fo", "csv", "/nh"],
                                      capture_output=True, text=True).stdout.strip(), flush=True)
+                # nosemgrep: python.lang.security.audit.dangerous-subprocess-use-audit
                 subprocess.run(["taskkill", "/f", "/pid", str(pid.value)], check=False)
         if w:
             u.keybd_event(0x1B, 0, 0, 0)         # Esc closes a start menu or a first-run window
@@ -126,6 +130,8 @@ def typed():
 
 def start():
     """The window in another process, as in daily use. Kill it when you are done."""
+    # Audit: this Python with this file, a list without a shell. No outside value.
+    # nosemgrep: python.lang.security.audit.dangerous-subprocess-use-audit
     return subprocess.Popen([sys.executable, __file__, "window"])
 
 

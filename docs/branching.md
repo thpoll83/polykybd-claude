@@ -268,7 +268,7 @@ done
   branch that reads `NOT CHECKED`.
 - Run the list again directly before you give the commands: another session can have pushed.
 - The user is on Windows: give PowerShell, and push to the URL so that the folder does not
-  matter: `git push https://github.com/thpoll83/<repo> --delete <branch> <branch>`.
+  matter: `git push https://github.com/thpoll83/<repo> --delete <branch-1> <branch-2>`.
 
 ## Worked example: a merged PR whose work never reached `main` (2026-09-19)
 
