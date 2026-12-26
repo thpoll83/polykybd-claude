@@ -114,6 +114,19 @@ main "$@"
 exit
 ```
 
+## Editing files while a test suite reads them
+
+⚠️ **A long test run reads the files of the checkout while it runs, not a copy.** On
+2026-12-25 the reference layouts of two languages were corrected during a run of the
+firmware data tests. The run ended with 2 failures (`lb-LU`, `he-IL`) that came only from the
+mix of old and new files. The same tests passed in a repeated run (1460 tests). Run a suite that takes
+minutes in its own worktree at a commit, and keep editing in the main checkout. A result
+from a tree that changed during the run counts for nothing, also when it is green.
+
+A copy beside a data file has the same effect: `047-bn-in.yaml.bak` in `lang/lut/key_lut/`
+was read after the edited file, and a check then seemed to miss a removed legend. Put copies
+in the scratchpad.
+
 ## Heavy renders on the user's own machine
 
 A render set that takes hours here can take minutes on the user's 32-core server, in the

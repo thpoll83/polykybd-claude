@@ -224,6 +224,11 @@ and relative links were adjusted to suit a standalone file.
     `i18n_strings.py update` conflicts with main on the `POT-Creation-Date`
     header line only. Take the newer date, then check `i18n_strings.py check`
     reports the template current.
+    When both sides changed strings, the line references conflict too, in all 20 files.
+    Do not merge them by hand: keep the branch's files (`git checkout --ours -- <files>`),
+    run `i18n_strings.py update`, then `list_untranslated.py` (`translate-ui-catalogs`
+    skill), and fill the entries that came from the other side out of
+    `git show origin/main:<file>` (2026-12-25, 0 empty entries in 19 languages after it).
   - ⚠️ **Two apps on one process name are NOT addition beside addition.** Ghidra
     and Minecraft Java both run in `java`/`javaw`; each PR gave those entries its
     own `titles-startswith` map, and keeping both sides would have produced two
@@ -233,6 +238,30 @@ and relative links were adjusted to suit a standalone file.
   - After merging one PR, re-read the next PR's `mergeable_state`: it reads
     `unknown` for a few seconds, then `dirty` when the merge just made it
     conflict.
+
+## Giving the user commands that delete old branches
+
+The session cannot delete a remote branch, so the user runs the commands. Before you write
+them, list for every branch how many commits the default branch does not have, and its PRs:
+
+```bash
+r=PolyKybdHost; def=main; pat='feature/<session-branch>*'
+git ls-remote https://github.com/thpoll83/$r "refs/heads/$pat" | while read -r sha ref; do
+  b=${ref#refs/heads/}
+  echo "$b ahead=$(gh api "repos/thpoll83/$r/compare/$def...$sha" --jq .ahead_by)" \
+       "$(gh api "repos/thpoll83/$r/pulls?state=all&head=thpoll83:$b" --jq '[.[]|"#\(.number) \(.state)"]|join(" ")')"
+done
+```
+
+- `ahead=0`: everything is in the default branch, also when the PR reads "closed" (a stacked
+  PR whose commits came in with another one).
+- `ahead` above 0: read those commits (`git fetch origin <branch> && git log --oneline
+  origin/<default>..FETCH_HEAD`) and tell the user what they are. On 2026-12-26 this was 4 of
+  29 branches, all with temporary test files. A squash-merged branch is also ahead: compare
+  its content.
+- Leave out the branch the session still works on, and the branch of every open PR.
+- The user is on Windows: give PowerShell, and push to the URL so that the folder does not
+  matter: `git push https://github.com/thpoll83/<repo> --delete <branch> <branch>`.
 
 ## Worked example: a merged PR whose work never reached `main` (2026-09-19)
 
