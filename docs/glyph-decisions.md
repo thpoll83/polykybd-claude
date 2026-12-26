@@ -73,6 +73,21 @@ that GitHub has, and the xkb of the current Ubuntu LTS.
 | Sindhi and Navajo on Windows, Tatar on macOS, and others (`none` in the file) | none | no layout of that system types the letters. The keycaps show the layout that the host installs |
 | Kashmiri | Urdu on Windows and Linux, none on macOS | no layout has the Kashmiri letters |
 
+**Cuneiform: Ugaritic `ut-SY` and Old Persian `op-IR`** (a test the maintainer asked for,
+2026-12-26; every choice below is *Default*). Example, the D key of Old Persian: 𐎭 da, with Shift
+𐎮 di, with AltGr the word sign 𐏌 for *country*.
+
+- `ut-SY` follows xkb `ancient(uga)` on every key: the only layout that a system has. Windows
+  and macOS have none.
+- No system has an Old Persian layout. `op-IR` has the letters of the Keyman keyboard *Old
+  Persian* 1.0 (SIL), by sound, with these changes: Shift+M is 𐎷 mi, which the Keyman keyboard
+  lacks; the word divider 𐏐 is on the `'` key and `'` on AltGr; the 8 word signs are on AltGr of
+  their first sound; a key with one sign types it with Shift too.
+- AltGr+1 to AltGr+5 are the numbers 1, 2, 10, 20 and 100. Unicode has only these five, and no
+  zero, so AltGr+6 to AltGr+0 are empty. Other numbers repeat signs: 7 is 𐏒𐏒𐏒𐏑.
+- Caps Lock changes nothing, because the scripts have no capitals. The digits stay 1 to 0.
+- The full table with the reasons: `docs/lang/cuneiform.md` in the firmware.
+
 ## Brackets in right-to-left languages
 
 **The tables have the character that the key types, and the keyboard draws it mirrored**
