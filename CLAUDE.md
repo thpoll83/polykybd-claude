@@ -216,7 +216,8 @@ The `polykybd-github-release` skill drives a release. Detail: [`docs/releases.md
   and keeps the others; `-X PUT` replaces the whole list, `hil-extended` included), and
   read the labels back minutes later: a labeler can overwrite them.
 - ⚠️ A `PROTOCOL_VERSION` increase means both firmware and host get released. Publish
-  the host first.
+  the host first. The same holds when the firmware draws characters that the font packs of the
+  published host do not have (`pack_gaps.py`, release skill, step 2e).
 - ⚠️ A docs PR ships when it merges. A page about new behaviour waits for the release, or
   names the version that gets published.
 - ⚠️ A host change that depends on a firmware version's drawing waits until that firmware

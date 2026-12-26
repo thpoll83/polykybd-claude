@@ -222,6 +222,40 @@ gh api "repos/thpoll83/qmk_firmware/compare/<fw tag>...<merge sha of the qmk PR>
 For v1.41.5 (2026-12-22) this showed qmk#564 (₢ on Option+C for pt-BR) merged after
 firmware 1.25.3, and the claim came out of the notes.
 
+## 2e. Firmware: compare its characters with the font packs of the PUBLISHED host
+
+⚠️ Do this before you propose which release goes first. The firmware image holds only the
+resident fonts (24 of 249 in 1.29.6). The others are in the font packs of the host. A new
+firmware with an older host draws `!` for every character that is new in the packs.
+
+```bash
+HOST=$(gh api repos/thpoll83/PolyKybdHost/releases/latest --jq .tag_name)
+git -C /home/user/PolyKybdHost fetch origin "refs/tags/$HOST:refs/tags/$HOST"
+git -C /home/user/qmk_firmware fetch origin PolyKybd
+FW=$(git -C /home/user/qmk_firmware log -1 --first-parent --format=%H \
+     --grep '^chore: bump firmware version' origin/PolyKybd)
+git -C /home/user/qmk_firmware worktree add --detach <dir> "$FW"
+/home/user/PolyKybdHost/.venv/bin/python \
+  /home/user/polykybd-claude/.claude/skills/polykybd-github-release/pack_gaps.py \
+  --qmk <dir> --host-ref "$HOST"
+```
+
+`$FW` is the commit that sets the newest version. `publish_release.py` puts the tag there, not on
+the head of the branch. For an older prepared version, use the commit that sets that version.
+
+- **`0 legends … have no font`** (exit 0): the packs do not decide the order.
+- **Legends without a font** (exit 1): the host with the new packs goes first, and the firmware
+  directly after it. Users then have the new host with the published firmware for a while, so
+  check that pair too **before the host is published**: `--qmk` = a worktree at the last
+  published firmware tag, `--host-ref` = the commit that sets the host version (`chore: bump
+  host version`). If this pair also has legends without a font, publish neither. Put the
+  missing characters back into a pack first.
+- **Exit 2**: the script could not tell. Correct the cause and run it again.
+- Repeat the check when a pull request merges in either repo before the release is published.
+
+On 2026-12-26 the plan was firmware 1.29.6 first. The check finds 185 legends in 31 languages
+(Hindi, Bangla, Nepali) that the packs of host 1.43.13 did not have. Host 1.43.17 went first.
+
 ## 2c. Host only: check the translations BEFORE the review gate
 
 ⚠️ `tests/i18n_test.py` passes with EMPTY translations, so a green `main` can
@@ -456,7 +490,10 @@ Confirm with `mcp__github__get_release_by_tag` (title/body/assets) and, for firm
 the asset list must be non-empty about 5 minutes after publishing (`.bin`, `.bin.sig`,
 `.uf2`, `.plyx`). A published release with notes and `"assets": []` means `release.yml`
 refused at a gate before uploading. v1.9.1 and v1.9.2 both went out like that, and the
-host updater then shows "no flashable .bin". Read the failed step's log. For the
+host updater then shows "no flashable .bin". Read the failed step's log. **A host release never
+has attached files**: the app updates itself from the source archive of the tag. Check only its
+title, notes and release run, and do not tell the user to wait for files (2026-12-24 and
+2026-12-26, wrong both times). For the
 firmware-apply gate, follow `qmk_firmware/keyboards/polykybd/docs/build/releases.md` → *Recovery
 when it refuses*. A re-run of the release run attaches the files to the release that is
 already published. A 404 means it wasn't published yet — a **pushed tag alone never creates the release** (see the `[skip ci]`

@@ -171,6 +171,11 @@ Set by the maintainer on 2026-12-17, after a readability review of the user page
 - **Size photos ~1400 px on the long edge, quality ~82.** 2000 px was tried and reverted.
 - ⚠️ **The splash hero caps a photo at ~305 px.** Keep the badge there and put the photo
   in the body.
+- **Keycap pictures of one section show the same language and system, at the same size**
+  (maintainer's question, 2026-12-26, docs#288: a German 7 key stood beside a Russian 0 key).
+  Choose one layout that has every case the section explains, and name it in the text. A new
+  picture of one keycap also goes into the `width: 216px` selector in `src/styles/custom.css`,
+  or it shows at more than twice the size of the others.
 - ⚠️ **Check what the keycap displays show.** One merge-ready photo was a debug render
   with keycode numbers beside every legend. When one photo of a session is unusable,
   check its siblings.

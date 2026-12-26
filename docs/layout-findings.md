@@ -454,8 +454,8 @@ the same key, with the comment "Afghani sign". No source names U+E60B. That it i
 the private area, as E659 is 0659, is a guess.
 
 **Faroese on Windows uses the layout "Faeroese".** Windows installs Danish for the language, which
-has no `ð`. Host 1.43.13 stays on Danish and says nothing. The next one says that Danish cannot
-type `ð` and offers the Faeroese layout or Unicode input; the user can also keep Danish.
+has no `ð`. Host 1.43.13 stays on Danish and says nothing. From 1.43.17 the host says that Danish
+cannot type `ð` and offers the Faeroese layout or Unicode input; the user can also keep Danish.
 
 **All of it was tried on real Windows on 2026-12-25**, with key presses into the window of
 another program (GitHub runners):

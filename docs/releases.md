@@ -84,6 +84,11 @@ skill; the mechanics, the `release-notes` branch and `scripts/publish_release.py
   satisfied while the releases sit a protocol apart, and nothing downstream catches it —
   the connect gate is not exact-match, so an old host pairs with new firmware and
   silently leaves the new features off. **Publish the host first**, then the firmware.
+- ⚠️ **New characters on the keycaps also decide the order.** Most fonts are in the font packs
+  that the host flashes. A firmware that draws characters which the packs of the published host
+  do not have shows `!` for them. Run `pack_gaps.py` (release skill, step 2e) before you propose
+  an order. When it finds legends without a font, publish the host first and the firmware
+  directly after it. Check the new host with the published firmware before that.
 - ⚠️ **Since 1.0, PATCH is the default and `bump:minor` is the exception** (maintainer's
   rule, 2026-10-03). Before 1.0 a small change landed as a 0.9.x patch; after 1.0 almost
   every PR carried `bump:minor`, so the firmware went 1.0.0 → 1.7.0 in six days and the

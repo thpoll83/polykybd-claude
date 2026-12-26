@@ -1,0 +1,32 @@
+# Temporary: one question about a real Windows or macOS. Only on this branch, never merged.
+name: Temporary probe
+on:
+  push:
+    branches: [feature/<session-branch>-probe]   # the exact branch name, no wildcard
+permissions:
+  contents: read
+jobs:
+  probe:
+    strategy:
+      fail-fast: false                           # a failed case must not stop the others
+      matrix:
+        include:                                 # one line per case: each gets a fresh machine
+          - {os: windows-2025, case: first}
+          - {os: windows-2025, case: second}
+          - {os: windows-11-arm, case: first}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      # The pins of PolyKybdHost/.github/workflows/host-tests.yml on 2026-12-26.
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683  # v4.2.2
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1  # v6.3.0
+        with:
+          python-version: "3.12"
+          architecture: x64                      # windows-11-arm: PyQt5 has no ARM build
+      - run: python -m pip install -q -r requirements-test.txt
+      - run: python tmp_probe/probe.py
+        env:
+          PYTHONIOENCODING: utf-8                # otherwise print("ẞ") stops with cp1252
+          CASE: ${{ matrix.case }}
