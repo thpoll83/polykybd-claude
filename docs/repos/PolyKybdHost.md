@@ -193,6 +193,16 @@ brightness 10 min). [`docs/hid-worker-refactor.md`](../../../PolyKybdHost/docs/h
   the bus before each read. A crash there logs `Shortcut harvest helper exited
   (code -11)` with the dump, and the forwarder retries after a backoff.
 
+- ⚠️ **Hold Python's garbage collector around a Qt call that walks all widgets**
+  (`app.setStyle()`, `app.setStyleSheet()`, `app.setPalette()`): use `_widgets_kept()` in
+  `gui/theme.py`. Qt sends an event to each widget, the collector can start in a Python
+  event filter and free a closed window, and Qt then reads freed memory. It ended two full
+  test runs with exit code 139 in `apply_theme` (2026-12-25), and it can end the app at a
+  theme change. For a crash like this, run the suite with `ulimit -c unlimited` and read
+  the dump with `gdb -batch -ex bt .venv/bin/python core`: Python's own dump names only the
+  Python line. When `/proc/sys/kernel/core_pattern` names `systemd-coredump`, there is no
+  `core` file: use `coredumpctl debug`.
+
 ## Protocol and the connect gate
 
 The host connects to any firmware with protocol ≥ `MIN_SUPPORTED_PROTOCOL` (2), then
