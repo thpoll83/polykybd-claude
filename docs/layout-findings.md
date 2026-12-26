@@ -424,7 +424,7 @@ reason. `check_layout_letters.py` finds a new one.
 
 | Entry | Main | Shift | Caps Lock | AltGr | Computer needs |
 |---|---|---|---|---|---|
-| Inuktitut `iu-CA` | `ᖑ` | `ᒍ` | `ᖑ` | `ᖒ` | Linux and macOS: their own layout. Windows: **Install PolyKybd layout** or **Use Unicode input** |
+| Inuktitut `iu-CA` | `ᖑ` | `ᒍ` | `ᖑ` | `ᖒ` | Linux and macOS: their own layout. Windows: **Install PolyKybd layout** or **Use Unicode input**; on ARM only **Use Unicode input** |
 | Inuktitut (Latin) `il-CA` | `a` | `A` | `ᖑ` | `ᖒ` | Windows: its own layout, Naqittaut `0001045d`. Linux and macOS: **Install PolyKybd layout** or **Use Unicode input** |
 
 Naqittaut is the layout Windows installs for Inuktitut (Windows 11 25H2). It types Latin letters,

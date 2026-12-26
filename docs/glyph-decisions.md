@@ -68,7 +68,7 @@ that GitHub has, and the xkb of the current Ubuntu LTS.
 | Hebrew on macOS | Hebrew-PC | the PC variant, as everywhere. It has the same main and Shift characters as Windows |
 | Faroese on Windows | Faeroese, not the Danish layout Windows installs | Danish has no `ð` |
 | Bengali (India) on Linux | `in(ben)` | see *Digits* |
-| Inuktitut `iu-CA` | the syllables on every system; no layout of Windows | Windows types them only with Caps Lock. The host offers to install a layout, or the keyboard types Unicode (maintainer, 2026-12-25) |
+| Inuktitut `iu-CA` | the syllables on every system; no layout of Windows | Windows types them only with Caps Lock. The host offers to install a layout (not on Windows on ARM), or the keyboard types Unicode (maintainer, 2026-12-25) |
 | Inuktitut (Latin) `il-CA` | Naqittaut on Windows, none on Linux and macOS | the layout Windows installs: Latin letters, and the syllables with Caps Lock and AltGr (maintainer, 2026-12-25) |
 | Sindhi and Navajo on Windows, Tatar on macOS, and others (`none` in the file) | none | no layout of that system types the letters. The keycaps show the layout that the host installs |
 | Kashmiri | Urdu on Windows and Linux, none on macOS | no layout has the Kashmiri letters |
@@ -299,7 +299,7 @@ Each rule above that a program can test has a test. Firmware paths are relative 
 | `lang/tests/typed_legends_test.py` | the keyboard types something else than the layout, when it types the legend itself | firmware CI |
 | `dev/tools/check_glyph_coverage.py` | a character that no font has | firmware CI |
 | `cog --check` | generated tables that do not match their YAML files | firmware CI |
-| host `tests/input/os_layout_contract_test.py` | the host selects or offers another layout than the reference | host CI |
+| host `tests/input/os_layout_contract_test.py` | the lists that the host selects and offers a layout from name another one than the reference. It does not run the selection: `tests/input/input_helper_fold_test.py` does, for some languages | host CI |
 | host `tests/services/builtin_layout_os_test.py` | the layout that the host makes of the keycaps types something else than the system's own | `scripts/run_tests.py --firmware` |
 | host `tests/tools/oled_preview_hint_pair_test.py` | legends that overlap, on every key, layout and system | `scripts/run_tests.py --firmware all` |
 | `check_mirrors.sh` (skill `check-mirrored-artifacts`) | different copies of a file that both repos have | by hand |

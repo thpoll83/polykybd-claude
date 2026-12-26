@@ -199,7 +199,9 @@ brightness 10 min). [`docs/hid-worker-refactor.md`](../../../PolyKybdHost/docs/h
   event filter and free a closed window, and Qt then reads freed memory. It ended two full
   test runs with exit code 139 in `apply_theme` (2026-12-25), and it can end the app at a
   theme change. For a crash like this, run the suite with `ulimit -c unlimited` and read
-  the `core` file with `gdb -batch -ex bt`: Python's own dump names only the Python line.
+  the dump with `gdb -batch -ex bt .venv/bin/python core`: Python's own dump names only the
+  Python line. When `/proc/sys/kernel/core_pattern` names `systemd-coredump`, there is no
+  `core` file: use `coredumpctl debug`.
 
 ## Protocol and the connect gate
 
