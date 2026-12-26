@@ -218,6 +218,34 @@ five days before, in another way than the task asked for. Compare the named comm
 the default branch first. Then tell the user what is already merged and where it differs
 from the request. Do not revert merged work because the task describes another design: ask.
 
+## Running a deploy script to test it
+
+On 2026-12-25 the `doxygen` step of Adafruit-GFX-Library's CI was tested in the container
+(Adafruit-GFX-Library#24). Its script runs `git push --force` to `gh-pages`. A
+`git push --dry-run` to that branch gave no login error, with a made-up token in the URL
+and with an empty one. So treat every push in a script as real.
+
+Block `push` with a wrapper that comes first in `PATH`, and give the script its own copy
+of the repo and its own `HOME`, because it can change the global git config:
+
+```bash
+T=$(mktemp -d); mkdir "$T/bin" "$T/home"
+cat > "$T/bin/git" <<'EOF'
+#!/bin/bash
+for a in "$@"; do
+  if [ "$a" = push ]; then echo "blocked: git $*" >&2; exit 128; fi
+done
+exec /usr/bin/git "$@"
+EOF
+chmod +x "$T/bin/git"
+env HOME="$T/home" PATH="$T/bin:$PATH" bash <script>
+```
+
+The wrapper also blocks `git stash push`. It does not stop a script that calls
+`/usr/bin/git` directly or writes with `gh api` or `curl`. Read the script for these
+first. Afterwards compare `git ls-remote origin refs/heads/<branch>` with its value from
+before the test.
+
 ## The GraphQL API is refused
 
 `gh api graphql` returns HTTP 403 ("GitHub GraphQL is not available from Claude Code
