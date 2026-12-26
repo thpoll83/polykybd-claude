@@ -246,6 +246,19 @@ line count, and it is what a reviewer cannot easily reproduce.
   version of PolyKybdHost#623's process-group test (`spawn_detached()` must
   survive a launchd-style group kill) passed with the fix removed; only the
   mutation run showed it. The rewritten test fails without the fix.
+- ⚠️ **A test that skips when a path is missing also skips after that path moves.** The
+  run stays green and tests nothing. The font tests of Adafruit-GFX-Library did this after
+  the firmware moved its fonts (found on 2026-12-25, fixed in Adafruit-GFX-Library#23).
+  Skip only when the whole optional input is missing, for example the checkout of the
+  other repo. When the checkout is there, a missing path must fail:
+
+  ```python
+  @pytest.mark.skipif(not CHECKOUT.is_dir(), reason="no qmk_firmware checkout")
+  def test_paths_exist():
+      assert [p for p in (FONTS_ROOT, FIXTURE) if not p.exists()] == []
+  ```
+
+  Prove it with one mutation that renames the path, and read the skip count of the run.
 - **The ANSI escape trap above** — the single most likely way this goes wrong,
   and it fails silently in the direction of "everything is fine".
 - ⚠️ **A mutation that never applied looks exactly like a mutation that was not

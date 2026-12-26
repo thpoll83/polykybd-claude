@@ -60,6 +60,9 @@ Each rule has its incident and full text in [`docs/web-session.md`](docs/web-ses
   `gh api -X PUT repos/<o>/<r>/pulls/<n>/merge -f sha=<sha> -f merge_method=merge`,
   where `<sha>` is the full 40 characters of `.head.sha`, read fresh. A sha typed from
   memory gives `409 Head branch was modified`.
+- ⚠️ A `git push` inside a script can really push from here, also with an empty or wrong
+  token. Before you run a deploy or release script to test it, block `push`
+  (`docs/web-session.md` → *Running a deploy script to test it*).
 - ⚠️ The clone is shallow, and `git merge-base` then returns an empty string, not an
   error. Check `git rev-parse --is-shallow-repository`; fix with
   `git fetch origin --unshallow --no-recurse-submodules`.
