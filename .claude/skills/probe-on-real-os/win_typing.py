@@ -2,12 +2,13 @@
 
     import win_typing as t
     child = t.start()           # the window, in its own process
-    t.foreground()              # wait until it has the focus
+    t.foreground()              # wait until it has the focus, TimeoutError after 90 s
     t.tap(0x1E, shift=True)     # a scan code: 0x1E is the key A
     print(t.typed())            # what arrived; empties the window again
     child.kill()
 
-The functions are those of the layout probe of 2026-12-25 (windows-2025 and windows-11-arm).
+The functions are those of the layout probe of 2026-12-25 (windows-2025 and windows-11-arm). The
+errors that they raise were added after it and have not run on Windows yet.
 Needs PyQt5 for the window.
 """
 import ctypes
@@ -52,17 +53,20 @@ class INPUT(ctypes.Structure):
 
 def scan(code, up=False):
     i = INPUT(1, KI(0, code, 8 | (2 if up else 0), 0, 0))
-    ctypes.windll.user32.SendInput(1, ctypes.byref(i), ctypes.sizeof(i))
+    if ctypes.windll.user32.SendInput(1, ctypes.byref(i), ctypes.sizeof(i)) != 1:
+        raise OSError(f"SendInput did not send scan code {code:#x}")
     time.sleep(.05)
 
 
 def tap(code, shift=False):
     if shift:
         scan(0x2A)
-    scan(code)
-    scan(code, True)
-    if shift:
-        scan(0x2A, True)
+    try:
+        scan(code)
+        scan(code, True)
+    finally:
+        if shift:
+            scan(0x2A, True)
 
 
 def title(hwnd):
@@ -102,7 +106,7 @@ def foreground():
             u.SetCursorPos((r.left + r.right) // 2, (r.top + r.bottom) // 2 + 10)
             u.mouse_event(2, 0, 0, 0, 0)
             u.mouse_event(4, 0, 0, 0, 0)
-    print("the window did not get the focus", flush=True)
+    raise TimeoutError("the window did not get the focus")
 
 
 def typed():

@@ -238,11 +238,15 @@ git -C /home/user/qmk_firmware worktree add --detach <dir> origin/PolyKybd
 ```
 
 - **`0 legends … have no font`** (exit 0): the packs do not decide the order.
-- **Legends without a font** (exit 1): release the host with the new packs first, and the
-  firmware directly after it. Then check the other direction, because users have that pair for
-  a while: `--qmk` = a worktree at the last published firmware tag, `--host-ref origin/main`.
+- **Legends without a font** (exit 1): the host with the new packs goes first, and the firmware
+  directly after it. Users then have the new host with the published firmware for a while, so
+  check that pair too **before the host is published**: `--qmk` = a worktree at the last
+  published firmware tag, `--host-ref origin/main`. If this pair also has legends without a
+  font, publish neither. Put the missing characters back into a pack first.
+- **Exit 2**: the script could not tell. Correct the cause and run it again.
+- Repeat the check when a pull request merges in either repo before the release is published.
 
-On 2026-12-26 the plan was firmware 1.29.6 first. The check found 183 legends in 31 languages
+On 2026-12-26 the plan was firmware 1.29.6 first. The check finds 185 legends in 31 languages
 (Hindi, Bangla, Nepali) that the packs of host 1.43.13 did not have. Host 1.43.17 went first.
 
 ## 2c. Host only: check the translations BEFORE the review gate

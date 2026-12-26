@@ -70,8 +70,10 @@ def main():
         stop(f"cannot tell the resident fonts from the packed ones ({len(resident)} of {len(table)})")
     print(f"{len(resident)} resident fonts, {len(fonts)} fonts in {len(packs)} packs of {args.host_ref}")
 
-    in_image = coverage.font_for
-    coverage.font_for = lambda _table, cp: in_image(resident, cp) or next((f for f in fonts if f.covers(cp)), None)
+    # The same table form as the resident fonts, so that font_for() skips the empty records of a pack too.
+    table = resident + [(f.name, f.first, f.last, [(g["width"], g["height"], g["xAdvance"]) for g in f.glyphs])
+                        for f in fonts]
+    coverage.load_font_table = lambda _kb: table
     gaps, langs = coverage.find_gaps(str(kb))
     by_lang = collections.defaultdict(set)
     for cp, lang, key, col in gaps:
@@ -84,4 +86,7 @@ def main():
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    try:
+        sys.exit(main())
+    except Exception as e:                       # exit 1 means "fonts are missing", never "it stopped"
+        stop(f"{type(e).__name__}: {e}")
