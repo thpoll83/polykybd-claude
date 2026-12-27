@@ -180,6 +180,27 @@ Set by the maintainer on 2026-12-17, after a readability review of the user page
   before that was noticed. Match the photo's colours and angle, not its features: Rev.2
   slots were unplated, rev3.3 slots are plated.
 
+## Narrated pages
+
+A page with `src/narration/<page>.txt` has a voice recording (headphones in the header).
+Commands and the full procedure: `MAINTAINING.md` → *Narrated pages*.
+
+- ⚠️ **Editing a narrated page makes its recording out of date** (maintainer's rule,
+  2026-12-27: every recording is tracked and goes on an update list when its page changes).
+  Run `python3 scripts/gen_narration.py --check` before you push. For each page it lists:
+  - the spoken text still fits: `--accept <page>`;
+  - it does not: correct `src/narration/<page>.txt` in the same PR and record it again.
+- **The list is the GitHub issue "Recordings to update"** (label `recordings`).
+  `narration-list.yml` rewrites, closes and reopens it on every push to `main` that touches
+  a page or a recording. Never edit it by hand. A PR build only warns.
+- The free Gemini tier makes 10 recordings a day, 3 a minute, and resets about 08:05 UTC.
+  When the limit is used up, push the corrected text without its recording: the page stays
+  on the list as "record it again".
+- Compare each new recording with a transcript from another model, and put a name that the
+  voice misreads in `SAY` (`scripts/gen_narration.py`).
+- Check each spoken sentence against its page before you record it. Privacy statements
+  first: the text about logo downloads was wrong in two places (docs#292).
+
 ## Looking at the result
 
 Chromium and Playwright are installed; look at the built page rather than reasoning
