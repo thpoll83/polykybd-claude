@@ -232,6 +232,8 @@ and relative links were adjusted to suit a standalone file.
     `git show origin/main:<file>` (2026-12-25, 0 empty entries in 19 languages after it).
     An entry that main only corrected is not empty and is not listed. Read those in
     `git diff -I '^#' $(git merge-base HEAD origin/main) origin/main -- '*.po'` and copy them.
+    ⚠️ In a rebase write `REBASE_HEAD` for `HEAD`, in a cherry-pick `CHERRY_PICK_HEAD`. `HEAD`
+    already contains main there, and the command prints nothing.
   - ⚠️ **Two apps on one process name are NOT addition beside addition.** Ghidra
     and Minecraft Java both run in `java`/`javaw`; each PR gave those entries its
     own `titles-startswith` map, and keeping both sides would have produced two
