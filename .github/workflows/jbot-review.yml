@@ -50,6 +50,16 @@ jobs:
         with:
           ref: refs/pull/${{ env.PR }}/head
           fetch-depth: 0
+      # The Cursor CLI (since mid-December 2026) refuses a folder without this marker
+      # ("Workspace Trust Required"), and J-Bot does not pass --trust. In the action's
+      # container, HOME is $RUNNER_TEMP/_github_home and the checkout is
+      # /github/workspace. The marker also lets the CLI read the PR's .cursor/ config,
+      # which is acceptable only because fork PRs are refused above.
+      - name: Trust the checkout for the Cursor CLI
+        run: |
+          dir="$RUNNER_TEMP/_github_home/.cursor/projects/github-workspace"
+          mkdir -p "$dir"
+          echo '{"workspacePath":"/github/workspace","trustMethod":"cli-flag"}' > "$dir/.workspace-trusted"
       # Pinned to the commit of tag v0 (2026-10-04). This action's action.yml
       # still runs the image ghcr.io/pgup-ai/jbot-review:latest, so the image
       # itself is not pinned by this SHA.
