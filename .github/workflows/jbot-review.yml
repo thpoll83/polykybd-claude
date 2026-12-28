@@ -39,7 +39,7 @@ jobs:
     env:
       PR: ${{ github.event.issue.number || inputs.pr-number }}
     steps:
-      # The review job holds the Codex login, so it never reviews code from a fork.
+      # The review job holds the model credentials, so it never reviews code from a fork.
       - name: Require a same-repo PR head
         env:
           GH_TOKEN: ${{ github.token }}
@@ -56,10 +56,15 @@ jobs:
       - uses: pgup-ai/jbot-review-action@134542a97c6088aa3f42e62dbad575908606132c # v0
         with:
           pr-number: ${{ env.PR }}
-          # Codex: a ChatGPT Plus/Pro `codex login`. CODEX_AUTH_JSON is the whole
-          # ~/.codex/auth.json. Set JBOT_REVIEW_MODEL to a google/... id to go
-          # back to Gemini without editing this file.
-          model: ${{ vars.JBOT_REVIEW_MODEL || 'codex/default' }}
+          # Grok through the Cursor CLI. CURSOR_API_KEY is a personal key from
+          # grok.com/dashboard/api-keys with the permission "Sign in to the Grok
+          # Build CLI and SDK"; it expires after at most 1 year. Name a Grok or
+          # Composer model: the subscription does not include other vendors' models.
+          # To switch without editing this file, set JBOT_REVIEW_MODEL to
+          # codex/default (CODEX_AUTH_JSON, the whole ~/.codex/auth.json) or to a
+          # google/... id (GEMINI_API_KEY).
+          model: ${{ vars.JBOT_REVIEW_MODEL || 'cursor/grok-4.7-high' }}
+          cursor-api-key: ${{ secrets.CURSOR_API_KEY }}
           codex-auth: ${{ secrets.CODEX_AUTH_JSON }}
           gemini-api-key: ${{ secrets.GEMINI_API_KEY }}
           github-token: ${{ secrets.GITHUB_TOKEN }}
