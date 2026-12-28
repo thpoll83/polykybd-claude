@@ -54,7 +54,7 @@ there or it won't appear in the nav.
 | Keyboard feature (glyph script, idle, brightness, font pack, overlays) | the matching page under `using/` or `firmware/` (add a new page if it's a new feature area) |
 | A new language / layout | check out the released firmware tag in `../qmk_firmware` (the script reads the languages from that checkout, `--firmware` only sets the version it prints), run `../PolyKybdHost/.venv/bin/python scripts/gen_language_list.py --firmware X.Y.Z` in polykybd-docs for `using/languages/language-list.mdx` and its key images, then correct the number of languages in `using/languages/index.mdx`, `beyond-qmk/overview.mdx` and the keycode range in `reference/hid-protocol/message-formats.mdx` (the Intl layer is `using/languages/intl-layer.mdx`) |
 | An app with an overlay | `using/overlays/supported-apps.mdx` |
-| New term worth defining | `reference/glossary.md` |
+| New term worth defining | `reference/glossary.md`. A word that a beginner meets on the first pages also gets one line in `using/basic-terms.mdx` |
 | Anything genuinely new | add a page **and** a sidebar entry in `astro.config.mjs`; consider a cross-link from a related page so it's discoverable |
 
 Match the site's voice: **user-facing**, plain technical English, `<Aside>` callouts
