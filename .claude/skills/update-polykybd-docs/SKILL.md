@@ -120,7 +120,9 @@ menus (`host.py`), `polyctl` subcommands (`polyhost/cli/polyctl.py`) and setting
    the feature is not in that release. docs#159 named host 1.20.0 this way: the
    release was published the same afternoon and held all 7 files.
 3. **Edit / add** the page(s). For a new page, add the `slug` to the sidebar in
-   `astro.config.mjs`; add a cross-link from a related page.
+   `astro.config.mjs`; add a cross-link from a related page. For a page with a voice
+   recording, run `(cd ../polykybd-docs && python3 scripts/gen_narration.py --check)` and
+   follow *Narrated pages* in `polykybd-claude/docs/repos/polykybd-docs.md`.
 4. **Verify** (see below).
 5. **Commit + push** the docs branch and open a PR **in `polykybd-docs`** (base
    `main`). Keep it separate from the firmware/host PR; note the companion PR in
