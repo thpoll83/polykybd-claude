@@ -30,9 +30,10 @@ of budget), ask Revix and J-Bot by hand. The details per bot are in
 - **J-Bot** (Grok through the Cursor CLI) reviews on demand only, in all nine repos with a
   `jbot-review.yml`: comment `/jbot`. A red `review` check is a J-Bot error (model,
   quota), not a finding. ⚠️ A green check is not proof of a review: with the model's
-  quota used up it can end green with 0 findings, so read the job log. ⚠️ An expired
-  key fails every `/jbot` until the owner replaces the `CURSOR_API_KEY` secret in all
-  nine repos.
+  quota used up it can end green with 0 findings, so read the job log. ⚠️ With the
+  default model, an expired key fails every `/jbot` until the owner replaces the
+  `CURSOR_API_KEY` secret in all nine repos. When `JBOT_REVIEW_MODEL` selects another
+  model, check that model's secret (`docs/review-conventions.md`).
 - **Sourcery's `dangerous-subprocess-use-audit`**: put `# nosemgrep` on the line directly
   above the call, with the written audit above the marker. Do not contort the code.
 
