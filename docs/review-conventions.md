@@ -254,8 +254,9 @@ and relative links were adjusted to suit a standalone file.
     ⚠️ **"Workspace Trust Required"** means that the workflow step "Trust the checkout
     for the Cursor CLI" is missing, or that the CLI has moved its marker file (run
     52377583945).
-    ⚠️ The same step deletes `CLAUDE.md`, `AGENTS.md`, `.claude/` and `.cursor/` from the
-    runner's checkout, because a trusted CLI would follow the PR's own version of them.
+    ⚠️ The same step deletes the agent files (`CLAUDE.md`, `AGENTS.md`, `.claude/`,
+    `.cursor/`, `.codex/`, `.grok/`, `.agents/`, `.mcp.json`) from the runner's checkout,
+    because a trusted CLI would follow the PR's own version of them.
     So J-Bot sees a change to those files in the diff only. Decline a finding that says
     such a file is missing.
     It refuses fork PRs (a first step checks the PR head) and skips merged PRs. A push

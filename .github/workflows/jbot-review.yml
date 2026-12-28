@@ -58,8 +58,10 @@ jobs:
       # the project rules from the base commit and the diff from GitHub, not from here.
       - name: Trust the checkout for the Cursor CLI
         run: |
-          find . -path ./.git -prune -o \( -name .cursor -o -name .claude -o -name .cursorrules \
-            -o -name .mcp.json -o -iname 'CLAUDE*.md' -o -iname 'AGENTS*.md' \) -prune -exec rm -rf {} +
+          # The names that CLI build 2026.12.23 reads from a project.
+          find . -path ./.git -prune -o \( -name '.cursor*' -o -name '.claude*' -o -name .codex \
+            -o -name .grok -o -name .agents -o -name .mcp.json -o -iname AGENTS.md \
+            -o -iname CLAUDE.md -o -iname CLAUDE.local.md \) -prune -exec rm -rf {} +
           dir="$RUNNER_TEMP/_github_home/.cursor/projects/github-workspace"
           mkdir -p "$dir"
           echo '{"workspacePath":"/github/workspace","trustMethod":"cli-flag"}' > "$dir/.workspace-trusted"
