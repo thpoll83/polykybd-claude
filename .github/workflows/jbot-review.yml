@@ -53,10 +53,13 @@ jobs:
       # The Cursor CLI (since mid-December 2026) refuses a folder without this marker
       # ("Workspace Trust Required"), and J-Bot does not pass --trust. In the action's
       # container, HOME is $RUNNER_TEMP/_github_home and the checkout is
-      # /github/workspace. The marker also lets the CLI read the PR's .cursor/ config,
-      # which is acceptable only because fork PRs are refused above.
+      # /github/workspace. A trusted CLI loads agent files from the PR head, so a PR
+      # could change its reviewer's instructions: delete those files first. J-Bot reads
+      # the project rules from the base commit and the diff from GitHub, not from here.
       - name: Trust the checkout for the Cursor CLI
         run: |
+          find . -path ./.git -prune -o \( -name .cursor -o -name .claude -o -name .cursorrules \
+            -o -name .mcp.json -o -iname 'CLAUDE*.md' -o -iname 'AGENTS*.md' \) -prune -exec rm -rf {} +
           dir="$RUNNER_TEMP/_github_home/.cursor/projects/github-workspace"
           mkdir -p "$dir"
           echo '{"workspacePath":"/github/workspace","trustMethod":"cli-flag"}' > "$dir/.workspace-trusted"
