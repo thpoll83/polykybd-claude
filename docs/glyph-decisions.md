@@ -108,6 +108,23 @@ unless it says *Maintainer*). Example, the K key of the runes: ᚲ of the Elder 
   The keys read `gem`, `got` and `sga`.
 - All decisions and what was tested: qmk `keyboards/polykybd/docs/lang/ancient-scripts.md`.
 
+**Mongolian script `mn-CN`, Javanese script `jw-ID` and Adlam `ff-GN`** (2026-12-28; every choice
+below is *Default* unless it says *Maintainer*). Example, the 6 key of Javanese on Windows: ꧖ at
+the left, ꧃ small at the top right for Shift, `6` small below it for AltGr.
+
+- Each has the layout that is part of Windows. Linux has `cn(mon_trad)` and `id(javanese)`,
+  macOS has Apple's Adlam layout. What they type instead is in `os_legends.yaml`.
+- The Mongolian letters stand upright, as in a column of text. The Noto font has them on the
+  side, and `fontconvert -R` turns them.
+- Javanese (*Maintainer*, because the keys looked crowded): the Shift letters are small at
+  rest. ꧃ ꧄ ꧅ are 35 px wide, not 30, so that their shape stays close to the full-size one.
+  The AltGr digits are at half size and at the right edge.
+- Javanese: a key shows at most two letters at rest. Where Shift and AltGr both type a letter,
+  the AltGr letter shows only while AltGr is held.
+- The tags are `mn-Mong-CN`, `jv-Java-ID` and `ff-Adlm-GN`. `jw` is a private code, because
+  `jv-ID` is Javanese in Latin letters.
+- All decisions and what was tested: qmk `keyboards/polykybd/docs/lang/mongolian-javanese-adlam.md`.
+
 ## Brackets in right-to-left languages
 
 **The tables have the character that the key types, and the keyboard draws it mirrored**
@@ -132,6 +149,10 @@ unless it says *Maintainer*). Example, the K key of the runes: ᚲ of the Elder 
 
 - A key that types an invisible character shows its short name: `ZWNJ`, `ZWJ`, `ZWSP`, `NBSP`,
   `LRM`, `RLM`. (*Default.*) An AltGr hint does not show one.
+- In `mn-CN`, `jw-ID` and `ff-GN` such a key shows a dashed box (*Maintainer*, 2026-12-28).
+  `ZWSP`, `ZWNJ` and `ZWJ` are the boxes of Unifont with the short name inside. The Mongolian
+  FVS1 to FVS3, MVS and the narrow no-break space are the boxes of the Noto font. The other
+  languages still show the names as text.
 - The space bar shows a sign where the layout types something else than a space (*Default*):
   Khmer `ZWSP`, Tibetan and Dzongkha `་`, Persian `ZWNJ` with Shift. AltGr with the space bar
   is not compared.
@@ -201,7 +222,8 @@ At rest a keycap shows the Shift character small beside the main legend.
    cell still has the capital for the moment Shift is held: do not empty the cell.
    `lang/shift_preview.py` decides it when the firmware is generated.
 2. **Half size when two wide letters do not fit** (`\x10`): Khmer on Linux **[**, Sinhala
-   **[**, Sinhala on Linux **W** and **Z**, and Tamil on macOS **R**.
+   **[**, Sinhala on Linux **W** and **Z**, Tamil on macOS **R**, and all Javanese letters
+   (`jw-ID`). Javanese has its own small font for this, because halved strokes run together.
 3. **Only while Shift is held** (`\x19`) when the preview does not help at rest: the Latin
    capitals on Hebrew and Yiddish, the subjoined consonants on Dzongkha, Sinhala on Linux
    **Q**, the joined letters that the Indic layouts type with Shift and a digit (`र्`), and a
