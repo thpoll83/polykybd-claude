@@ -245,13 +245,17 @@ the head of the branch. For an older prepared version, use the commit that sets 
 
 - **`0 legends … have no font`** (exit 0): the packs do not decide the order.
 - **Legends without a font** (exit 1): the host with the new packs goes first, and the firmware
-  directly after it. Users then have the new host with the published firmware for a while, so
-  check that pair too **before the host is published**: `--qmk` = a worktree at the last
-  published firmware tag, `--host-ref` = the commit that sets the host version (`chore: bump
-  host version`). If this pair also has legends without a font, publish neither. Put the
-  missing characters back into a pack first.
+  directly after it. **Before the host is published**, run the script for two more pairs. In
+  both, `--host-ref` is the commit that sets the new host version (`chore: bump host version`):
+  1. the new firmware (`--qmk <dir>` from above): what users have after both updates;
+  2. the published firmware (`--qmk` = a worktree at its tag): what users have between the two.
+
+  When one of them has legends without a font, publish neither. Put the missing characters
+  into a pack first.
 - **Exit 2**: the script could not tell. Correct the cause and run it again.
 - Repeat the check when a pull request merges in either repo before the release is published.
+- Give the user the publish command with the checked version: `--tag <TAG>`. Without it the
+  script takes the newest prepared notes, which another session can have staged.
 
 On 2026-12-26 the plan was firmware 1.29.6 first. The check finds 185 legends in 31 languages
 (Hindi, Bangla, Nepali) that the packs of host 1.43.13 did not have. Host 1.43.17 went first.
