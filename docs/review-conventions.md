@@ -238,13 +238,22 @@ and relative links were adjusted to suit a standalone file.
     `.github/workflows/jbot-review.yml`, the same file in all nine repos: change one,
     copy it to the others. GitHub runs a `/jbot` comment with the workflow file from
     the default branch, so a change to that file is tested before its merge by a manual
-    run on the PR's branch. Since 2026-11-23
-    (qmk_firmware#471) it uses Codex (`codex/default`) through the maintainer's
-    ChatGPT login in the `CODEX_AUTH_JSON` secret. Codex has a floating 5-hour usage
-    window, so six reviews started at once use a large part of it. A
-    `JBOT_REVIEW_MODEL` repository variable set to a `google/...` model switches back
-    to Gemini with the `GEMINI_API_KEY` secret. The review footer names the model
-    ("Reviewed with `codex/default`").
+    run on the PR's branch. Since 2026-12-28 (polykybd-claude#138) it uses Grok
+    (`cursor/grok-4.7-medium`) through the Cursor CLI and the maintainer's X
+    Subscription. The key is in the `CURSOR_API_KEY` secret of each repo. It is a
+    personal key from grok.com/dashboard/api-keys with the permission "Sign in to the
+    Grok Build CLI and SDK", and it expires after at most 1 year. A
+    `JBOT_REVIEW_MODEL` repository variable switches the model without an edit:
+    `codex/default` uses the ChatGPT login in `CODEX_AUTH_JSON`, a `google/...` model
+    uses `GEMINI_API_KEY`. The review footer names the model.
+    ⚠️ **"The agent twice ended its turn without attempting the task" with
+    `last-message=29 chars` in the job log is a plan error, not a size problem.** The
+    29 characters match the CLI's fixed text "Upgrade your plan to continue".
+    `cursor/grok-4.7-high` failed this way in 14 s and `-medium` worked (runs
+    52378193115 and 52378580691): the Plus plan allows medium effort only.
+    ⚠️ **"Workspace Trust Required"** means that the workflow step "Trust the checkout
+    for the Cursor CLI" is missing, or that the CLI has moved its marker file (run
+    52377583945).
     It refuses fork PRs (a first step checks the PR head) and skips merged PRs. A push
     no longer starts it. A clean review says "Good to go
     from jbot-review" with "No new findings"; the review body names the commit it
@@ -253,6 +262,8 @@ and relative links were adjusted to suit a standalone file.
     2026-11-19 it failed first because Google had retired `gemini-2.5-flash`, then
     because six PRs at once used up the free tier (20 requests a day; one review
     uses 3 or 4). The check is not required, so it does not block a merge.
+    The next three notes are about Codex, which now runs only when
+    `JBOT_REVIEW_MODEL` selects it.
     ⚠️ **A green `review` check can still mean no review** (ctnd #194, 2026-12-01, run
     46749398806). The Codex usage limit was reached during the run: every review pass
     failed with "You've hit your usage limit", the job reported "0 finding(s)" and

@@ -27,12 +27,12 @@ of budget), ask Revix and J-Bot by hand. The details per bot are in
 - **Revix** answers `@revix-ai-review review` posted as a comment. Each request uses the
   organization's few free reviews a day (reset 00:00 UTC). It does not answer in
   polykybd-claude or PolyKybd (hardware).
-- **J-Bot** (Codex, Gemini as fallback) reviews on demand only, in all nine repos with a
+- **J-Bot** (Grok through the Cursor CLI) reviews on demand only, in all nine repos with a
   `jbot-review.yml`: comment `/jbot`. A red `review` check is a J-Bot error (model,
-  quota), not a finding. ⚠️ A green check is not proof of a review: with the Codex quota
-  used up it can end green with 0 findings, so read the job log. ⚠️ An expired Codex
-  login fails every `/jbot` within seconds until the owner replaces the
-  `CODEX_AUTH_JSON` secret.
+  quota), not a finding. ⚠️ A green check is not proof of a review: with the model's
+  quota used up it can end green with 0 findings, so read the job log. ⚠️ An expired
+  key fails every `/jbot` until the owner replaces the `CURSOR_API_KEY` secret in all
+  nine repos.
 - **Sourcery's `dangerous-subprocess-use-audit`**: put `# nosemgrep` on the line directly
   above the call, with the written audit above the marker. Do not contort the code.
 

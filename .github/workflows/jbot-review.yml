@@ -69,8 +69,8 @@ jobs:
           # Grok through the Cursor CLI. CURSOR_API_KEY is a personal key from
           # grok.com/dashboard/api-keys with the permission "Sign in to the Grok
           # Build CLI and SDK"; it expires after at most 1 year. Name a Grok or
-          # Composer model: the subscription does not include other vendors' models. The
-          # Plus plan allows medium effort only.
+          # Composer model: the subscription does not include other vendors' models.
+          # The Plus plan allows medium effort only.
           # To switch without editing this file, set JBOT_REVIEW_MODEL to
           # codex/default (CODEX_AUTH_JSON, the whole ~/.codex/auth.json) or to a
           # google/... id (GEMINI_API_KEY).
