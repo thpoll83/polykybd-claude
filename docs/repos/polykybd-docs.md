@@ -71,6 +71,9 @@ habits below from all pages, so don't bring them back.
 
 ## Page structure
 
+Set by the maintainer on 2026-12-17, after a readability review of the user pages
+(docs#240 and the PRs after it).
+
 - **Order a page or a chapter like a schoolbook** (maintainer, 2026-12-29). This is an
   orientation, not a strict rule. A chapter is a group in the sidebar.
   1. The basics that every reader needs, with one simple example.
@@ -83,9 +86,6 @@ habits below from all pages, so don't bring them back.
   Dead keys and flags come later, and the ancient scripts come last. When you move a
   section, keep its heading text, so its anchor stays, and correct words like "above" and
   "below".
-Set by the maintainer on 2026-12-17, after a readability review of the user pages
-(docs#240 and the PRs after it).
-
 - **One version line per page.** Name the firmware and host version the page describes
   once, at the top (a `SupportedSince` badge or one sentence). A section or row names its
   own version only when it needs a newer one than that line. Do not describe what older
