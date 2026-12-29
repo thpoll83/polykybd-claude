@@ -245,6 +245,22 @@ At rest a keycap shows the Shift character small beside the main legend.
    on Linux): the firmware leaves out such a preview by itself only for the cells of
    `key_lut`, not for those of `os_legends.yaml`.
 
+4. **Only while Shift is held where the Shift letter looks like the main letter** (maintainer,
+   2026-12-29). The preview at rest is for a letter that is really different. In Devanagari
+   these are the letters with a dot below:
+
+   | Key | Main and Shift letter | Pixels they share |
+   |---|---|---|
+   | V | न ऩ | 94 % |
+   | `/` | य य़ | 91 % |
+   | J | र ऱ | 86 % |
+   | H (keeps its preview) | प फ | 65 % |
+
+   The rule is in Hindi, Marathi, Sanskrit, Konkani, Bodo, Dogri and Maithili. A vowel letter
+   that contains the vowel sign of its key (ा आ) keeps its preview, because it is much more
+   than the sign. *Default*: Telugu ప ఫ and Kannada ಡ ಢ share about 90 % and keep theirs,
+   because both are common letters.
+
 **Sinhala, the example for 2 and 3** (maintainer, 2026-12-24). The question was whether the
 preview can go when the Shift letter looks almost like the main letter. The research:
 
