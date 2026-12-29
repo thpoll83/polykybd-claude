@@ -100,6 +100,8 @@ unless it says *Maintainer*). Example, the K key of the runes: ᚲ of the Elder 
   `ancient(got)` and `ie(ogam)`; what they type instead is in `os_legends.yaml`. The runes have no
   layout on Linux, and macOS has none for any of the three. There the host installs the layout
   of the keycaps, or the keyboard types Unicode.
+- Ogham on macOS is the Windows layout, with the same unused keys (*Maintainer*, 2026-12-29).
+  Before, those keys had the characters of English (US) there.
 - Seven variants of the runes (ᚭ ᚽ ᛆ ᛌ ᛓ ᛙ ᛧ) are not on the keycaps. Windows types them with a
   dead key.
 - Flag (*Maintainer* for the design): a white sign on a black flag, as for Ugaritic. ᚠ for the
@@ -303,6 +305,24 @@ against it. They show the character only while Shift is held:
 How often a letter is used is in `lang/altgr_usage.yaml` of the firmware, one hand-written
 sentence per language.
 
+## Unused keys
+
+A key on which the layout has no character shows the US character with every other line dark
+(maintainer, 2026-12-29). Example: Q of Ol Chiki on Windows shows a striped `q`. An empty keycap
+looked like a fault.
+
+| Decision | Reason |
+|---|---|
+| The key still types nothing | the keycap shows what the layout types; the stripes say that this is nothing |
+| Unused means: nothing alone, with Shift, with AltGr or with both | a key that has only a Shift or an AltGr character shows that one |
+| The picture stays the same while Shift or AltGr is held | *Default.* There is nothing to show for them |
+| A key that types only with Caps Lock is unused while Caps Lock is off | *Default.* macOS has seven, for example Z of Hindi |
+| The bracket of the US key is not mirrored in a right-to-left language | *Default.* It is the character printed on a US keyboard |
+
+⚠️ Check for a dead key before you call a key unused. A of Amharic on Linux looked empty because
+the reader of the layouts did not know the dead vowels. Detail: `docs/lang/os-legends.md` →
+*Unused keys* in the firmware.
+
 ## Accents, marks and glyph shapes
 
 1. **A dead key shows its accent as one character**, `^` and not `ˆ` or `◌̂`, and has no sign
@@ -310,6 +330,10 @@ sentence per language.
    it on the dotted circle `◌`.
 2. **The accent of a dead key is drawn 14 px instead of 3 to 5 px**, because it is the only
    legend of the key (maintainer, 2026-12-22, chosen from previews).
+   The dead vowels of Amharic and Tigrinya on Linux show the vowel itself (ኧ ኡ ኢ ኣ ኤ እ ኦ, with
+   Shift ኳ ኴ ኵ), and iota, psili and dasia of polytonic Greek on Linux show their accent
+   (maintainer, 2026-12-29). With **Use Unicode input** the keyboard composes them: ኣ, then ለ,
+   gives ላ.
 3. **No glyph drawn by hand for a character** (maintainer, 2026-12-21). A script makes it from
    a font, so that it can be made again: `dev/tools/accent_glyphs.py`.
 4. **`dz-BT` 3 with Shift** has two marks that overlap by 2 px. It stays as it is for now
