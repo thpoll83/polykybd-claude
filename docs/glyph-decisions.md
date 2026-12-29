@@ -171,6 +171,24 @@ the left, ꧃ small at the top right for Shift, `6` small below it for AltGr.
   is not compared.
 - A character that no font has gets no legend. Today these are U+20C1 and U+0310.
 
+## Korean typed by the keyboard
+
+From protocol v58 the keyboard can make the Korean syllables itself (firmware
+`docs/features/user-languages.md` → *Korean syllables*). Then 한/영 switches the keyboard, not
+the computer, so the keycaps know the mode:
+
+| 한/영 | the R key shows | the R key types |
+|---|---|---|
+| Hangul | `ㄱ` | `ㄱ`, as part of a syllable |
+| Latin | `r` | `r` |
+
+| Decision | Reason |
+|---|---|
+| In Latin mode the keycaps show en-US | A keycap shows what the key types |
+| With the computer's input method the keycaps stay jamo | The keyboard cannot read the mode of the computer |
+| The keyboard holds a syllable back until it is complete | A character that was sent early would have to be deleted again with Backspace, and programs react to that (undo steps, search while typing) |
+| The jamo that wait are on the status display, drawn at 11x11 px | The keycap jamo at half size made `ㅎ` a filled block |
+
 ## Digits
 
 The main legend is the digit that the key types without a modifier. The other digit is a
