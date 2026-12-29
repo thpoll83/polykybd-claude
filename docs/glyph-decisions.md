@@ -147,12 +147,23 @@ the left, ꧃ small at the top right for Shift, `6` small below it for AltGr.
 
 ## Characters that cannot be seen, and the space bar
 
-- A key that types an invisible character shows its short name: `ZWNJ`, `ZWJ`, `ZWSP`, `NBSP`,
-  `LRM`, `RLM`. (*Default.*) An AltGr hint does not show one.
-- In `mn-CN`, `jw-ID` and `ff-GN` such a key shows a dashed box (*Maintainer*, 2026-12-28).
-  `ZWSP`, `ZWNJ` and `ZWJ` are the boxes of Unifont with the short name inside. The Mongolian
-  FVS1 to FVS3, MVS and the narrow no-break space are the boxes of the Noto font. The other
-  languages still show the names as text.
+- A key that types an invisible character shows its sign in a dotted box, in every language
+  (*Maintainer*, 2026-12-29). An AltGr hint does not show one at rest.
+
+| Character | Sign | Source |
+|---|---|---|
+| `ZWNJ`, `ZWJ` | a line with a T on top, a line with an arc at each end | IEC 60417, 6077-1 and 6077-2 |
+| `NBSP` | `⍽` | ISO/IEC 9995-7, U+237D |
+| `NNBSP` | a narrow `⍽` between two arrows | our drawing |
+| `ZWSP` | a line between two arrows | our drawing |
+| `LRM`, `RLM` | a flag to the right, a flag to the left | our drawing |
+| `FVS1` to `FVS3` | the digits 1 to 3 | Noto Sans Mongolian |
+| `MVS` | a hook | Noto Sans Mongolian. The Unicode chart has the letters MVS |
+
+- The box is 21 pixels wide and high. Every second pixel of an edge is set, and so are the four
+  corners. It is never scaled. Lines are 1 pixel wide, and 2 pixels in the digits and in `MVS`.
+  The drawings are in `fonts/invisible_signs.py` of the firmware, and
+  `invisible_signs_test.py` checks these rules.
 - The space bar shows a sign where the layout types something else than a space (*Default*):
   Khmer `ZWSP`, Tibetan and Dzongkha `་`, Persian `ZWNJ` with Shift. AltGr with the space bar
   is not compared.
