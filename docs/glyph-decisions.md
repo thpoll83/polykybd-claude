@@ -237,6 +237,13 @@ At rest a keycap shows the Shift character small beside the main legend.
 2. **Half size when two wide letters do not fit** (`\x10`): Khmer on Linux **[**, Sinhala
    **[**, Sinhala on Linux **W** and **Z**, Tamil on macOS **R**, and all Javanese letters
    (`jw-ID`). Javanese has its own small font for this, because halved strokes run together.
+   Also all letters of the 15 Devanagari and Bengali layouts, Shift and AltGr, at 20 px
+   (maintainer, 2026-12-30, for `hi-IN` `mr-IN` `ne-NP` `sa-IN` `kq-IN` `bx-IN` `dg-IN` `mq-IN`
+   `jh-IN` `jk-IN` `sd-IN` `bn-IN` `bn-BD` `as-IN` `mb-IN`). Three large letters on a key
+   touched. Example, P in Hindi: ज large, झ small at the top right, ज़ small below it, and झ
+   large while Shift is held. 17 px was hard to read, and 22 px moved the letters beside each
+   other. Detail: `qmk_firmware/keyboards/polykybd/docs/lang/indic-hints.md`. The other Indian
+   scripts are not decided.
 3. **Only while Shift is held** (`\x19`) when the preview does not help at rest: the Latin
    capitals on Hebrew and Yiddish, the subjoined consonants on Dzongkha, Sinhala on Linux
    **Q**, the joined letters that the Indic layouts type with Shift and a digit (`र्`), and a
