@@ -95,9 +95,9 @@ Set by the maintainer on 2026-12-17, after a readability review of the user page
   docs#240 removed notes from eight pages without one, and review found all eight.
 - ⚠️ **Name only published versions.** The version in the tree increases with every merge, so
   most numbers are never released. Name the next release instead, or look it up with
-  `gh api repos/thpoll83/<repo>/releases --jq '.[].tag_name'`. On 2026-12-31 eight pages named
-  firmware 1.30.1 or 1.30.2, which nobody can install. The list in `protocol-versions.mdx` is
-  the exception: it keeps the version that added the protocol.
+  `gh api repos/thpoll83/<repo>/releases --jq '.[].tag_name'`. On 2026-12-31 nine pages named
+  firmware 1.30.1 or 1.30.2, which nobody can install. `protocol-versions.mdx` too names the
+  first published firmware and host with a protocol, not the merge that added it.
 - **Show the result first.** A user page opens with a picture or video of the keycaps,
   then one sentence on what the feature does, then the steps. Put the easiest path first.
   Failure cases, log lines and port numbers go in a *Troubleshooting* section at the end.
