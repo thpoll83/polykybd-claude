@@ -171,6 +171,27 @@ the left, ꧃ small at the top right for Shift, `6` small below it for AltGr.
   is not compared.
 - A character that no font has gets no legend. Today these are U+20C1 and U+0310.
 
+## Korean typed by the keyboard
+
+From protocol v58 the keyboard can make the Korean syllables itself (firmware
+`docs/features/user-languages.md` → *Korean syllables*). Then 한/영 switches the keyboard, not
+the computer, so the keycaps know the mode:
+
+| 한/영 | the R key shows | the R key types |
+|---|---|---|
+| Hangul | `ㄱ` | `ㄱ`, as part of a syllable |
+| Latin | `r` | `r` |
+
+| Decision | Reason |
+|---|---|
+| In Latin mode the keycaps show en-US | A keycap shows what the key types |
+| With the computer's input method the keycaps stay jamo | The keyboard cannot read the mode of the computer |
+| The keyboard holds a syllable back until it is complete | A character that was sent early would have to be deleted again with Backspace, and programs react to that (undo steps, search while typing) |
+| The jamo that wait are on the status display, drawn at 11x11 px | The keycap jamo at half size made `ㅎ` a filled block |
+| On split72 the syllable that was typed last is in a frame at the right end of that row, until the next one is typed (maintainer, 2026-12-30) | On the right, the jamo that wait stay at the left end and do not move. A frame that ends with the next key is visible for one key press only |
+| On split42 the frame is below, and left out when a syllable has 5 jamo, such as `괞` (maintainer, 2026-12-30) | The display is 32 px wide, and there is room for two lines of each. `괜` and `찮` have 4 and fit |
+| The jamo that wait blink, 530 ms on and off, and start on at each key (maintainer asked for the blink, 2026-12-30) | It shows that the syllable is not typed yet. Fast typing does not flicker, and a new jamo is visible at once |
+
 ## Digits
 
 The main legend is the digit that the key types without a modifier. The other digit is a
