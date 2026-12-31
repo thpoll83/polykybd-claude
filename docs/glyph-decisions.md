@@ -200,6 +200,7 @@ From protocol v61 the keyboard makes hiragana from Latin letters (firmware
 | Decision | Reason |
 |---|---|
 | The whole text waits until Enter or Space, at most 64 characters (maintainer, 2026-12-31) | Kanji conversion, the next step, needs the whole word. Mozc's dictionary has 1 entry with more than 32 kana |
+| Another language or a typing mode without Unicode forgets the text that waits, for Japanese and Korean (maintainer, 2026-12-31) | The text would be typed into whatever window has the focus then. A change between the typing modes 3 and 4 keeps it: the host sends that by itself after a language change |
 | The keycaps stay ja-JP, also in Latin mode | They show Latin letters and kana already |
 | `KC_IME` shows `英数/かな` on every system | It switches the keyboard, not the computer |
 | The status display shows the last 8 kana, drawn at 12x12 px | A split72 row has 105 px, and split42 has four lines of two |
