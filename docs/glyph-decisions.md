@@ -258,6 +258,15 @@ At rest a keycap shows the Shift character small beside the main legend.
 2. **Half size when two wide letters do not fit** (`\x10`): Khmer on Linux **[**, Sinhala
    **[**, Sinhala on Linux **W** and **Z**, Tamil on macOS **R**, and all Javanese letters
    (`jw-ID`). Javanese has its own small font for this, because halved strokes run together.
+   Also all letters of the 15 Devanagari and Bengali layouts, Shift and AltGr, at 20 px
+   (maintainer, 2026-12-30, for `hi-IN` `mr-IN` `ne-NP` `sa-IN` `kq-IN` `bx-IN` `dg-IN` `mq-IN`
+   `jh-IN` `jk-IN` `sd-IN` `bn-IN` `bn-BD` `as-IN` `mb-IN`). Three large letters on a key
+   touched. Example, P in Hindi: ज large, झ small at the top right, ज़ small below it, and झ
+   large while Shift is held. 17 px was hard to read, and 22 px moved the letters beside each
+   other. Detail: `qmk_firmware/keyboards/polykybd/docs/lang/indic-hints.md`. The other Indian
+   scripts are not decided.
+   The same for the Shift letters of Burmese (`my-MM`) and Mon (`mw-MM`), at 20 px (*Maintainer*,
+   2026-12-30): `qmk_firmware/keyboards/polykybd/docs/lang/burmese-mon-hints.md`.
 3. **Only while Shift is held** (`\x19`) when the preview does not help at rest: the Latin
    capitals on Hebrew and Yiddish, the subjoined consonants on Dzongkha, Sinhala on Linux
    **Q**, the joined letters that the Indic layouts type with Shift and a digit (`र्`), and a
@@ -309,6 +318,9 @@ So **Q** loses the preview, and **[**, **W** and **Z** keep it.
 4. **Small marks stay at full size.** Some layouts draw the hints at half size. A hint up to
    8 px tall is not halved, because it would become a dot (limit raised from 7 to 8 by the
    maintainer, 2026-12-23).
+   On the ten Sámi layouts the small AltGr letters come from a font of 17 px: cut to half, õ looked
+   like ð and ǩ like k with a bar. On Burmese and Mon the Latin letters are cut to half
+   (*Maintainer*, 2026-12-30).
 5. **A key without an AltGr hint shows its Shift+AltGr character with every other line dark**
    (maintainer, 2026-12-25, qmk_firmware#588, in the first firmware release after 1.28.10).
 
