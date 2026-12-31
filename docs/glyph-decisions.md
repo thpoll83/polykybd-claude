@@ -206,9 +206,10 @@ From protocol v61 the keyboard makes hiragana from Latin letters (firmware
 | The status display shows the last 8 kana, drawn at 12x12 px | A split72 row has 105 px, and split42 has four lines of two |
 | Only the letters that are no kana yet blink | The kana before them do not change any more |
 
-## Candidates on the keycaps (design, not built)
+## Candidates on the keycaps
 
-For kanji, and for Chinese (maintainer, 2026-12-31). The host sends ten candidates for the
+Built for kanji on split72 (protocol v62), not released. Chinese is to work the same way
+(maintainer, 2026-12-31). The host sends ten candidates for the
 text that waits, and the keys 1 to 0 show them.
 
 | | the 5 key shows | the 5 key types |
@@ -219,8 +220,18 @@ text that waits, and the keys 1 to 0 show them.
 
 - One character is 24 px while typing and 36 px with Intl held. Two are 16 px and 32 px each.
 - The digits cannot pick a candidate alone: in Zhuyin the number row types text.
-- Open: candidates with three or more characters. On split42, which key is Intl, with the
-  candidates on the top letter row.
+- Open: on split42, which key is Intl, with the candidates on the top letter row.
+
+Kanji (maintainer, 2026-12-31):
+
+| Decision | Reason |
+|---|---|
+| Space types candidate 1, Intl with a number that candidate, Enter the kana | Enter works as before, also without the host app |
+| A candidate covers the whole text or only its first words. The rest waits with new candidates | One wrong word in a long sentence is fixed by picking the words from the left |
+| Up to 30 candidates on three pages. On page 1: two for the whole text, then eight for the first word | In a test with 30 sentences and words, all could be typed, with 1.4 picks on average |
+| Small: 3 or 4 characters are 16 px in two rows. Large: 3 are 24 px, 4 to 6 are 20 px, 7 and 8 are 18 px. A longer one ends with `…`: 4 characters small, 8 large | The width right of the digit is 36 px. Below 16 px the strokes of kanji merge |
+| The host draws them with IPAexGothic, 1 bit, at the final size | The keyboard has no room for 6000 kanji. The font packs have a few hundred |
+| What the user picked for a reading comes first the next time | The dictionary alone has the right one first in 17 of 30 |
 
 Libraries tried on 2026-12-31, with 12 sentences for each language. "Right" is the first
 candidate:
