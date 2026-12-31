@@ -37,7 +37,7 @@ and is evidence the discipline is working rather than that the check is unnecess
 
 | artifact | copies | what drift costs |
 |---|---|---|
-| `iso_lang_country.py` | qmk `lang/`, host `polyhost/services/`, ctnd `station/` | the rig and host decode **wrong languages** |
+| `iso_lang_country.py` | qmk `lang/`, host `polyhost/services/`, ctnd `station/` | the rig and host decode **wrong languages** on firmware below protocol 46 |
 | `noto-fonts.yaml` | qmk `fonts/`, host `polyhost/res/fonts/` | the host's "Download Noto…" fetches a different catalogue |
 | `fontpack_render_settings.json` | qmk `fonts/generated/`, host `polyhost/res/fontpack/` | the font-pack **edit** dialog pre-fills the wrong render options |
 | `lang_flags.json` | same two | the editor cannot rebuild a flag glyph correctly |
