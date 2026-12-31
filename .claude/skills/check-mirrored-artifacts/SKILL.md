@@ -104,6 +104,6 @@ into CI, fix the manifest/prune ordering rather than hand-editing the committed 
   is likely newer for a different note.
 - **`cp`, then re-run the check**, then say in the commit which direction you copied and
   why. A silent re-sync leaves the next person unable to tell which copy was wrong.
-- ⚠️ **Adding a standard ISO language needs no table change** — the code is already
-  there. Only a new **private pseudo-code** (`hw`, `ku`) appends an entry, and then all
-  three copies move together in one commit.
+- ⚠️ **A new language never changes the ISO table.** It is full (256 codes). A private
+  2-letter code goes into `PRIVATE_TAG_LANGS` in qmk `lang/lang_sets.py`, and the language
+  into a new set of `lang/lang_sets.json` (skill `add-polykybd-language`).

@@ -325,8 +325,8 @@ So **Q** loses the preview, and **[**, **W** and **Z** keep it.
    8 px tall is not halved, because it would become a dot (limit raised from 7 to 8 by the
    maintainer, 2026-12-23).
    On the eleven Sámi layouts the small AltGr letters come from a font of 17 px: cut to half, õ looked
-   like ð and ǩ like k with a bar. On Burmese, Mon and Shan the Latin letters are cut to half
-   (*Maintainer*, 2026-12-30).
+   like ð and ǩ like k with a bar. On Burmese and Mon the Latin letters are cut to half
+   (*Maintainer*, 2026-12-30). Shan follows them (*Default*, 2026-12-31).
 5. **A key without an AltGr hint shows its Shift+AltGr character with every other line dark**
    (maintainer, 2026-12-25, qmk_firmware#588, in the first firmware release after 1.28.10).
 
