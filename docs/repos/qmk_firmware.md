@@ -340,11 +340,17 @@ goes through the `add-gated-hid-command` skill.
   after the `V` font-pack block, which the host finds positionally. Do not add
   unsolicited raw HID.
 
-### Language list (`lang/iso_lang_country.py`)
+### Language list (`lang/lang_sets.json`)
 
-Cmd 27 packs each `xx-YY` code as two indices into the frozen, append-only table in
-`lang/iso_lang_country.py`, which is mirrored in host and rig (see polykybd-claude).
-Re-run `cog -r lib/hid/hid_com.c` (from `keyboards/polykybd/`) after changing the list or the table. `NUM_LANG` is 161.
+The host reads the languages with cmd 53, from the sets in `lang/lang_sets.json` (append-only,
+copy in the host). Re-run `bash dev/scripts/run_cog.sh` (from `keyboards/polykybd/`) after
+changing the list.
+
+Cmd 27, the packed list, is retired since protocol 59 and answers NACK. Its table
+`lang/iso_lang_country.py` is full (256 language codes) and gets no new entry. A language after
+set 15 can have any free pair of letters, see `PRIVATE_TAG_LANGS` in `lang/lang_sets.py`. The
+table stays in the three repos: the host reads firmware below protocol 46 with it, and finds the
+emoji search dictionary of a language by its number in the table.
 Adding a language: the `add-polykybd-language` skill and
 [`docs/lang/future-languages.md`](../../../qmk_firmware/keyboards/polykybd/docs/lang/future-languages.md).
 
