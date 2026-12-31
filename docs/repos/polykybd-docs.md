@@ -93,6 +93,11 @@ Set by the maintainer on 2026-12-17, after a readability review of the user page
   **Needs** column, not in the description.
   ⚠️ When you remove version notes from a page, add the page line in the same change.
   docs#240 removed notes from eight pages without one, and review found all eight.
+- ⚠️ **Name only published versions.** The version in the tree increases with every merge, so
+  most numbers are never released. Name the next release instead, or look it up with
+  `gh api repos/thpoll83/<repo>/releases --jq '.[].tag_name'`. On 2026-12-31 eight pages named
+  firmware 1.30.1 or 1.30.2, which nobody can install. The list in `protocol-versions.mdx` is
+  the exception: it keeps the version that added the protocol.
 - **Show the result first.** A user page opens with a picture or video of the keycaps,
   then one sentence on what the feature does, then the steps. Put the easiest path first.
   Failure cases, log lines and port numbers go in a *Troubleshooting* section at the end.
@@ -183,6 +188,8 @@ Set by the maintainer on 2026-12-17, after a readability review of the user page
 - **Size photos ~1400 px on the long edge, quality ~82.** 2000 px was tried and reverted.
 - ⚠️ **The splash hero caps a photo at ~305 px.** Keep the badge there and put the photo
   in the body.
+- **The pictures of new scripts, of signs in dotted boxes and of unused keys** come from
+  `scripts/gen_lang_pictures.py`. Run it again when a font or a legend in them changes.
 - **Keycap pictures of one section show the same language and system, at the same size**
   (maintainer's question, 2026-12-26, docs#288: a German 7 key stood beside a Russian 0 key).
   Choose one layout that has every case the section explains, and name it in the text. A new

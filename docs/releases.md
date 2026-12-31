@@ -71,7 +71,8 @@ skill; the mechanics, the `release-notes` branch and `scripts/publish_release.py
   assets before this existed. `bump:none` additionally skips the version bump for such
   a PR — a convenience, since the gate no longer depends on anyone remembering it.
   ⚠️ **Publishing within ~11 minutes of a firmware merge RACES that merge's own apply
-  run, and the gate only accepts a FINISHED green one.** v1.3.1 was published at ~08:27;
+  run, and the gate only accepts a FINISHED green one.** Ask it first: the release skill,
+  step 5, runs the gate script before the notes are pushed. v1.3.1 was published at ~08:27;
   the #320 merge run's apply job finished at 08:32:37; the gate checked at 08:29 and
   refused (2026-09-30). **On a refusal, first look up the runs for the newest firmware
   merge commit BY `head_sha`** — if its apply job is still running, wait and re-run the
@@ -272,10 +273,17 @@ CI check compares them with the published firmware.
    `../PolyKybdHost/.venv/bin/python scripts/gen_language_list.py --firmware X.Y.Z` in
    polykybd-docs (it needs the packages of the host's venv). The script reads the
    languages from the firmware checkout, and `--firmware` only sets the version that it
-   prints. It writes `using/languages/language-list.mdx` and the key images. Then
-   correct the number of languages in `using/languages/index.mdx`,
-   `beyond-qmk/overview.mdx` and the keycode range in
-   `reference/hid-protocol/message-formats.mdx`.
+   prints. It writes `using/languages/language-list.mdx`, the key images, and the sentence
+   with the numbers in `using/languages/index.mdx` and `beyond-qmk/overview.mdx`.
+   - **Before you run it**, add the English name of every new language to `LANG_NAME_FIX` and
+     every new script to `SCRIPTS`. Qt knows few of the names, and the page then shows the
+     two-letter code. Use the names of the release notes. A key with the country (`"fa-AF"`)
+     names one entry only: `"sd"` for the new `sd-IN` renamed `sd-PK` too (2026-12-31).
+   - **By hand**: the keycode range in `reference/hid-protocol/message-formats.mdx`
+     (`0xA000` + number of entries - 1), the rounded numbers on the start page
+     (`index.mdx`), and the scripts in `using/languages/index.mdx` and
+     `using/languages/user-languages.mdx`.
+   - Then run `scripts/gen_lang_pictures.py`, and `scripts/gen_narration.py --check`.
 
 ## The full rules, moved from CLAUDE.md on 2026-11-12
 

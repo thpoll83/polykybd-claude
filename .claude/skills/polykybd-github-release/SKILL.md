@@ -252,6 +252,13 @@ the head of the branch. For an older prepared version, use the commit that sets 
 
   When one of them has legends without a font, publish neither. Put the missing characters
   into a pack first.
+- **`TOO MANY`** (exit 1): the packs have more fonts than this firmware has room for
+  (`FONTPACK_MAX_FONTS`: 255 before firmware 1.29.12, 384 since). The firmware refuses the pack
+  that passes the limit, after its slot has been erased, and the host sends it again at every
+  connect. The host must keep all font packs back from such a firmware
+  (`_font_count_fits_device` in `poly_core.py`, host 1.45.0 and later). Check this before you
+  publish a host whose packs have more fonts than the last release. On 2026-12-31 the packs had
+  276 fonts, and nothing had reported it before (host#1413).
 - **Exit 2**: the script could not tell. Correct the cause and run it again.
 - Repeat the check when a pull request merges in either repo before the release is published.
 - Give the user the publish command with the checked version: `--tag <TAG>`. Without it the
@@ -418,6 +425,24 @@ the repo's initial commit instead, which costs nothing and leaves the content id
     git branch -f release-notes "$NEW" && git push --force-with-lease origin release-notes
 
 ### Recommended flow (near hands-off)
+⚠️ **Firmware: ask the release gate before step 2.** A file on `release-notes` makes the release
+publishable, for the user's command and for the Publish button. On 2026-12-31 the notes of 1.31.0
+were pushed one minute after the merge, and the user published 90 seconds later. So push them only
+when the gate accepts the commit that gets the tag. The gate script runs from a web session:
+
+```bash
+cd <qmk checkout at that commit>
+GH_TOKEN=$(gh auth token) REPO=thpoll83/qmk_firmware SHA=<full sha> \
+  python3 keyboards/polykybd/dev/tools/require_fwapply_run.py; echo "exit $?"
+```
+
+- **Exit 0**: the release run will pass this gate, also when the apply run of the merge is still
+  running. A merge that changes only the version is covered by the green run of the merge before it
+  (1.31.0: accepted through `fe3dba64`).
+- **Exit 1**: do step 3 first, then step 2.
+
+The host notes have no such condition.
+
 1. Write the approved notes to a file whose **first line is `# <crafted title>`** and the
    rest is the body.
 2. Stage it on the `release-notes` branch as `<TAG>.md` and push (use an isolated
@@ -431,7 +456,7 @@ the repo's initial commit instead, which costs nothing and leaves the content id
    git -C "$wt" push -u origin release-notes
    git worktree remove --force "$wt"
    ```
-3. ⚠️ **Firmware: hand over the command only after the merge commit's apply run is green.**
+3. ⚠️ **Firmware, when the gate said no: wait until the merge commit's apply run is green.**
    The `Firmware apply round-trip (split72)` job of the merge's *Build and HIL Test* push
    run must have finished green. A release published before that fails its first gate
    and stays without files. v1.23.2 (2026-12-21) was published about 7 minutes after the
