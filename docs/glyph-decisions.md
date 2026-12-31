@@ -194,7 +194,7 @@ the computer, so the keycaps know the mode:
 
 ## Japanese kana typed by the keyboard
 
-From protocol v59 the keyboard makes hiragana from Latin letters (firmware
+From protocol v60 the keyboard makes hiragana from Latin letters (firmware
 `docs/features/user-languages.md` → *Japanese kana*): `k` `a` `n` `j` `i` Enter types `かんじ`.
 
 | Decision | Reason |
