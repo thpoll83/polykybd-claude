@@ -270,6 +270,8 @@ At rest a keycap shows the Shift character small beside the main legend.
    Shan (`hn-MM`) follows them. *Maintainer*, 2026-12-31, from pictures of four sizes: Tai Lü (`tu-CN`)
    has large letters of 26 px with Shift and AltGr letters of 17 px, and Hmong (`hm-US`) and Wancho
    (`wn-IN`) have Shift letters of 20 px: `qmk_firmware/keyboards/polykybd/docs/lang/language-set-16.md`.
+   *Default*, 2026-12-31: Shift+**A** of Buginese (`bu-ID`) has 3/4 of the size, because it touched the
+   large letter: `qmk_firmware/keyboards/polykybd/docs/lang/language-set-17.md`.
 3. **Only while Shift is held** (`\x19`) when the preview does not help at rest: the Latin
    capitals on Hebrew and Yiddish, the subjoined consonants on Dzongkha, Sinhala on Linux
    **Q**, the joined letters that the Indic layouts type with Shift and a digit (`र्`), and a
