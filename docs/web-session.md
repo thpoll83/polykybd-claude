@@ -289,6 +289,22 @@ the same call again, unchanged, once. It came 30 times in one session (2026-12-2
 A refusal names a reason and does not ask for a repeat. Never repeat or rephrase a call
 after a refusal.
 
+## The shell is zsh
+
+The Bash tool of a web session runs zsh (seen 2026-12). Three differences from bash stop a
+command or change what it does. The first two stopped 61 commands in one session.
+
+| You write | What zsh does | Write |
+|---|---|---|
+| `ls docs/doom*` with no such file | stops the whole command: `no matches found` | `ls docs \| grep doom`, or `docs/doom*(N)` |
+| `grep -r x --include=*.py .` | the same, before grep starts | `--include='*.py'` |
+| `f="a b"; cmd $f` | passes one argument `a b` | an array `f=(a b); cmd $f`, or `${=f}` |
+
+A script file with `#!/bin/bash`, or `bash script.sh`, runs in bash as usual.
+
+A variable does not survive to the next call. `$S/rel/x` with an unset `$S` names `/rel/x`, a path
+at the root of the disk. Set the variable in every call.
+
 ## A job cancelled after 15 minutes with no log
 
 On 2026-11-11 qmk#427's "PolyKybd unit tests" and the PR labeler both showed

@@ -7,12 +7,17 @@ The firmware image holds only the resident fonts. The other fonts are in the fon
 host, which flashes them when the keyboard connects. A keyboard with a new firmware and the packs
 of an older host draws `!` for every character that is new in the packs.
 
+It also compares the number of pack fonts with the number the firmware has room for
+(FONTPACK_MAX_FONTS). Above it the firmware refuses a pack after its slot has been erased.
+
 --qmk is a checkout (or worktree) AT the firmware version, --host-ref any tag or branch of the
-host checkout. Exit code: 0 = every character has a font, 1 = some are missing, 2 = cannot tell.
+host checkout. Exit code: 0 = every character has a font and every font has room, 1 = not, 2 =
+cannot tell.
 """
 import argparse
 import collections
 import json
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -45,6 +50,16 @@ def strings(value):
     return {value} if isinstance(value, str) else set()
 
 
+def font_room(kb):
+    """(fonts the firmware has room for, whether the resident fonts take places of them)."""
+    text = (kb / "base" / "fontpack.h").read_text(encoding="utf-8")
+    found = dict(re.findall(r"^#define\s+(FONTPACK_MAX_\w+)\s+(\d+)", text, re.M))
+    if "FONTPACK_MAX_FONTS" not in found:
+        stop("no FONTPACK_MAX_FONTS in base/fontpack.h")
+    # Before FONTPACK_MAX_RESIDENT existed (up to firmware 1.28), one limit covered both.
+    return int(found["FONTPACK_MAX_FONTS"]), "FONTPACK_MAX_RESIDENT" not in found
+
+
 def main():
     root = HERE.parents[4]
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
@@ -72,6 +87,10 @@ def main():
     if not resident or len(resident) == len(table):
         stop(f"cannot tell the resident fonts from the packed ones ({len(resident)} of {len(table)})")
     print(f"{len(resident)} resident fonts, {len(fonts)} fonts in {len(packs)} packs of {args.host_ref}")
+    room, shared = font_room(kb)
+    needed = len(fonts) + (len(resident) if shared else 0)
+    crowded = needed > room
+    print(f"{needed} of {room} font places used" + (": TOO MANY, the firmware refuses a pack" if crowded else ""))
 
     # The same table form as the resident fonts, so that font_for() skips the empty records of a pack too.
     table = resident + [(f.name, f.first, f.last, [(g["width"], g["height"], g["xAdvance"]) for g in f.glyphs])
@@ -85,7 +104,7 @@ def main():
         chars = " ".join(f"U+{cp:04X}" for cp in sorted({cp for cp, _, _ in found}))
         print(f"  {lang}: {len(found)} legends, {chars[:150]}")
     print(f"{len(gaps)} legends in {len(by_lang)} of {len(langs)} languages have no font")
-    return 1 if gaps else 0
+    return 1 if gaps or crowded else 0
 
 
 if __name__ == "__main__":

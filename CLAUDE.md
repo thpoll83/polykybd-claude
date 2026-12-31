@@ -84,6 +84,8 @@ Each rule has its incident and full text in [`docs/web-session.md`](docs/web-ses
   a call after a real refusal.
 - Before the first commit in each repo: `git config user.email noreply@anthropic.com &&
   git config user.name Claude`.
+- ⚠️ The shell is zsh: a file pattern without a match stops the whole command. Quote
+  `--include='*.py'` and similar (`docs/web-session.md` → *The shell is zsh*).
 - ⚠️ A `pkill -f` / `pgrep -f` pattern matches the shell that runs it. Run
   `pgrep -af <name>` as its own command, then `kill <PID>`.
 - ⚠️ A background command stops at 30 min (2 h max). Detach a longer job with
