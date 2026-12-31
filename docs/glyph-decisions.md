@@ -192,6 +192,46 @@ the computer, so the keycaps know the mode:
 | On split42 the frame is below, and left out when a syllable has 5 jamo, such as `괞` (maintainer, 2026-12-30) | The display is 32 px wide, and there is room for two lines of each. `괜` and `찮` have 4 and fit |
 | The jamo that wait blink, 530 ms on and off, and start on at each key (maintainer asked for the blink, 2026-12-30) | It shows that the syllable is not typed yet. Fast typing does not flicker, and a new jamo is visible at once |
 
+## Japanese kana typed by the keyboard
+
+From protocol v59 the keyboard makes hiragana from Latin letters (firmware
+`docs/features/user-languages.md` → *Japanese kana*): `k` `a` `n` `j` `i` Enter types `かんじ`.
+
+| Decision | Reason |
+|---|---|
+| The whole text waits until Enter or Space, at most 64 characters (maintainer, 2026-12-31) | Kanji conversion, the next step, needs the whole word. Mozc's dictionary has 1 entry with more than 32 kana |
+| The keycaps stay ja-JP, also in Latin mode | They show Latin letters and kana already |
+| `KC_IME` shows `英数/かな` on every system | It switches the keyboard, not the computer |
+| The status display shows the last 8 kana, drawn at 12x12 px | A split72 row has 105 px, and split42 has four lines of two |
+| Only the letters that are no kana yet blink | The kana before them do not change any more |
+
+## Candidates on the keycaps (design, not built)
+
+For kanji, and for Chinese (maintainer, 2026-12-31). The host sends ten candidates for the
+text that waits, and the keys 1 to 0 show them.
+
+| | the 5 key shows | the 5 key types |
+|---|---|---|
+| no candidates | its symbol and `5` | `5` |
+| candidates, while typing | its main legend and a small candidate. Its small symbol and digit are hidden | its normal character |
+| candidates, Intl held | the candidate, large | the candidate |
+
+- One character is 24 px while typing and 36 px with Intl held. Two are 16 px and 32 px each.
+- The digits cannot pick a candidate alone: in Zhuyin the number row types text.
+- Open: candidates with three or more characters. On split42, which key is Intl, with the
+  candidates on the top letter row.
+
+Libraries tried on 2026-12-31, with 12 sentences for each language. "Right" is the first
+candidate:
+
+| Language | Library | Right |
+|---|---|---|
+| Japanese | mozcpy 0.3.0 | 7 of 12, at most 2.5 ms, 78 MB of RAM |
+| Chinese, Pinyin | Rime | 10 of 12 |
+| Chinese, Zhuyin | Rime | 12 of 12 |
+
+Rime on Windows and macOS is not tested, and the licenses are not checked.
+
 ## Digits
 
 The main legend is the digit that the key types without a modifier. The other digit is a
