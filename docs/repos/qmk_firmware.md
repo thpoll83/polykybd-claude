@@ -348,8 +348,10 @@ changing the list.
 
 Cmd 27, the packed list, is retired since protocol 59 and answers NACK. Its table
 `lang/iso_lang_country.py` is full (256 language codes) and gets no new entry. A language after
-set 15 can have any free pair of letters, see `PRIVATE_TAG_LANGS` in `lang/lang_sets.py`. The
-table stays in the three repos: the host reads firmware below protocol 46 with it, and finds the
+set 15 can have any free pair of letters, see `PRIVATE_TAG_LANGS` in `lang/lang_sets.py`.
+⚠️ A new code in `PRIVATE_TAG_VARIANTS` with a 2-letter language in its tag (`oy`: `so-Osma-SO`) also
+needs an entry in `SECOND_LAYOUT_LANG` of the rig (`station/hil_tests.py`), merged before the HIL run.
+It was forgotten for `jw` and `oy`. The table stays in the three repos: the host reads firmware below protocol 46 with it, and finds the
 emoji search dictionary of a language by its number in the table.
 Adding a language: the `add-polykybd-language` skill and
 [`docs/lang/future-languages.md`](../../../qmk_firmware/keyboards/polykybd/docs/lang/future-languages.md).
