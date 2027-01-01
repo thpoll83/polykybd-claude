@@ -246,11 +246,14 @@ Chinese (built 2027-01-01):
 | The digits pick without Intl on zh-CN and zh-HK (maintainer, 2027-01-01) | They are no letters there, and the other input methods do the same |
 | While zh-CN types Chinese, it types Chinese signs (maintainer, 2027-01-01): `, . ? ! : ; ( ) \ < > [ ]` become ，。？！：；（）、《》【】 | Chinese text uses them. The keycap shows 。、《》【】, because these look different |
 | zh-HK does the same without `[ ]` (*Default*) | Its keycaps have 【】 on Shift of these keys |
+| `.` `,` `:` stay Latin directly after a digit (maintainer, 2027-01-01): `1.5`, `1,000`, `12:30`. The status display shows `1.5` in a frame meanwhile, in the row of the text that waits | A number would get 。 in it. The three signs alone are single pixels at this size and were hard to see |
+| The `.` keycap changes from 。 to `.` after a digit only when no other key follows for 300 ms (*Default*) | The change redraws all keycaps, 50 to 107 ms. While a number is typed fast, nothing is redrawn |
 | Quotes, `$`, `^` and `_` stay Latin, and so does every sign in English (*Default*) | A Chinese quote needs to know if it opens or closes |
 | `KC_IME` shows `中/英` while the keyboard types Chinese, drawn by hand, 46x20 px like `한/영` | It switches the keyboard, not the computer |
 | The status display shows Zhuyin and Cangjie letters at 12x12 px. Zhuyin is drawn by hand after Noto Sans TC, Cangjie is from the Shinonome font (public domain) | Noto Sans TC loses strokes at 12 px. WenQuanYi has good ones but is GPL-2-only |
-| The host draws the candidates with Noto Sans SC | It has 30,890 characters in 6 MB, traditional ones too. They have the shapes of mainland China (骨, 直). Noto Sans TC would be 38.8 MB to download |
-| The word lists come from Rime (LGPL-3) and OpenCC (Apache-2.0). The host downloads them with the font, 11 MB together, the first time it needs them (maintainer, 2027-01-01) | The host stays small, and no Rime program is needed. The file is `public/ime/chinese-words-1.zip` in polykybd-docs, 5 MB |
+| The host draws the candidates of zh-CN and zh-HK with Noto Sans SC | It has 30,890 characters in 6 MB, traditional ones too. They have the shapes of mainland China (骨, 直) |
+| zh-TW has its own font (maintainer, 2027-01-01): Noto Sans TC, cut to the 16,296 characters of its word list, 3.6 MB to download | Taiwan writes 骨 and other characters differently. The list has only characters of this font: it has all of Big5, and rare ones outside Big5 are not offered. Where OpenCC replaces a Big5 character (污 by 汙), the list has both |
+| The word lists come from Rime (LGPL-3) and OpenCC (Apache-2.0). The host downloads them with the font the first time it needs them (maintainer, 2027-01-01): 9 MB for zh-CN and zh-HK, 6 MB for zh-TW | The host stays small, and no Rime program is needed. The files are `public/ime/chinese-words-2.zip` and `chinese-tw-2.zip` in polykybd-docs |
 
 What 150 means, when one character is typed alone by its syllable:
 
