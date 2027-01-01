@@ -172,6 +172,9 @@ the left, ꧃ small at the top right for Shift, `6` small below it for AltGr.
   Khmer `ZWSP`, Tibetan and Dzongkha `་`, Persian `ZWNJ` with Shift. AltGr with the space bar
   is not compared.
 - A character that no font has gets no legend. Today these are U+20C1 and U+0310.
+- A switch key has an empty legend at rest (*Default*, 2027-01-01). In the Linux layouts `cm(mmuock)` (/)
+  and `cm(qwerty)` (;) the key types no character: the next key then types its AltGr letter. Example: `;`
+  then `a` gives ɛ.
 - A system layout can type a code point that Unicode has not assigned, or one for private use. Look for
   its meaning before you leave the keycap blank (*Maintainer*, 2027-01-01). Look at the author of the
   layout and the author's fonts, the Unicode proposal of the script, and the letters of the keys beside
