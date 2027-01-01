@@ -177,7 +177,15 @@ the left, ꧃ small at the top right for Shift, `6` small below it for AltGr.
   layout and the author's fonts, the Unicode proposal of the script, and the letters of the keys beside
   it. Example: Shift+H of the Linux layout for Avestan types U+E100. The layout's author made the font
   Ahuramazda, whose page names U+E100 as the joined letter ah. `snapshot_os_layouts.py` has the list
-  (`XKB_PRIVATE`, `NAMED`), and each entry names its source.
+  (`XKB_PRIVATE`, `NAMED`), and each entry names its source. This adds to the rule *A private character of
+  a layout is shown as the one of Unicode* above, which stays. The keycap shows, in this order:
+  1. the Unicode character with the same meaning (U+E60B → ؋);
+  2. without one, the Unicode letters it is made of, drawn joined. The keyboard types these letters
+     (U+E100 → 𐬀𐬵);
+  3. for a letter that only a Unicode proposal has, the shape of the proposal at the code point that the
+     layout types (gj, rr, xh, zh of Vithkuqi);
+  4. nothing, when the meaning is not known (U+FDE1 of Sindhi).
+
   The legend rules then decide where the character shows: ೞ of Kannada only while Shift is held, because
   CLDR does not have it in the alphabet, and the signs ٖ and ٙ as AltGr hints on `ps-AF` and `uz-AF`,
   but not on `fa-AF`, because Persian does not use them.
@@ -341,7 +349,9 @@ At rest a keycap shows the Shift character small beside the main legend.
    and were not chosen. Low signs (`: " _ = ~ '`) keep their size. Their AltGr hints are at half size
    on all keys.
    *Default*, 2027-01-01: Glagolitic (`cl-BG`), Avestan (`ae-IR`), Old Turkic (`ok-MN`), Phags-pa (`pg-CN`)
-   and Marathi in Modi script (`mv-IN`) have Shift letters of 20 px:
+   and Marathi in Modi script (`mv-IN`) have Shift letters of 20 px,
+   because two large letters fill the keycap. 20 px is the size chosen for Hindi, where 17 px was hard to
+   read and 22 px moved the letters beside each other. No other size was compared for these five:
    `qmk_firmware/keyboards/polykybd/docs/lang/language-set-19.md`.
 3. **Only while Shift is held** (`\x19`) when the preview does not help at rest: the Latin
    capitals on Hebrew and Yiddish, the subjoined consonants on Dzongkha, Sinhala on Linux
