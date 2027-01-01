@@ -272,6 +272,11 @@ At rest a keycap shows the Shift character small beside the main legend.
    (`wn-IN`) have Shift letters of 20 px: `qmk_firmware/keyboards/polykybd/docs/lang/language-set-16.md`.
    *Default*, 2026-12-31: Shift+**A** of Buginese (`bu-ID`) has 3/4 of the size, because it touched the
    large letter: `qmk_firmware/keyboards/polykybd/docs/lang/language-set-17.md`.
+   *Maintainer*, 2026-12-31, from pictures: the three syllabic layouts of Inuktitut (`iu-CA`, `nt-CA`,
+   `nk-CA`) show all Shift letters, digits and signs cut to half (`\x10\x1C`) at the top right corner,
+   because the keycaps were too crowded. Letters drawn for 16 px have clearer loops but thinner lines,
+   and were not chosen. Low signs (`: " _ = ~ '`) keep their size. Their AltGr hints are at half size
+   on all keys.
 3. **Only while Shift is held** (`\x19`) when the preview does not help at rest: the Latin
    capitals on Hebrew and Yiddish, the subjoined consonants on Dzongkha, Sinhala on Linux
    **Q**, the joined letters that the Indic layouts type with Shift and a digit (`र्`), and a
@@ -298,6 +303,10 @@ At rest a keycap shows the Shift character small beside the main legend.
    that contains the vowel sign of its key (ा आ) keeps its preview, because it is much more
    than the sign. *Default*: Telugu ప ఫ and Kannada ಡ ಢ share about 90 % and keep theirs,
    because both are common letters.
+5. **A letter that differs only by a dot or a line is not shown at rest in Inuktitut** (maintainer,
+   2026-12-31; `iu-CA`, `nt-CA`, `nk-CA`). ᖐ on AltGr is ᖏ with a dot: it shows while AltGr is held
+   (`repeats: held` in `lang/altgr_use.yaml`). ᒋ on Shift+**Q** and ᐱ on Shift+**W** show while Shift is
+   held (`\x19`). Example, the Q key: ᖏ at rest, ᒋ with Shift, ᖐ with AltGr.
 
 **Sinhala, the example for 2 and 3** (maintainer, 2026-12-24). The question was whether the
 preview can go when the Shift letter looks almost like the main letter. The research:
