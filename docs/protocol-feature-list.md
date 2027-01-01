@@ -23,8 +23,9 @@ format needs a new number.
 - **One append-only file** gives each feature its bit. It is the same in the firmware and the host,
   like `lang_sets.json`, and is in the list of mirrored files. Two branches that add a feature then
   get a merge conflict in git. Two branches that take the same protocol number do not.
-- **The host** keeps `FEATURE_MIN_PROTOCOL` for firmware without the command. `protocol_supports()`
-  is the one place that answers for a feature, so most checks do not change.
+- **The host** keeps `FEATURE_MIN_PROTOCOL` for firmware without the command. Most checks
+  already name a feature, but they give `protocol_supports()` the protocol number. These calls, and
+  the status that the service sends to the app, need the list too.
 - **A newer firmware** brings an unknown bit, which the host ignores. The question about a newer
   firmware appears only when the protocol number is higher.
 - **The rig** selects a test by feature instead of `min_protocol`.
