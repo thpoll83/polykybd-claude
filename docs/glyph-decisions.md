@@ -161,6 +161,8 @@ the left, ꧃ small at the top right for Shift, `6` small below it for AltGr.
 | `LRM`, `RLM` | a flag to the right, a flag to the left | our drawing |
 | `FVS1` to `FVS3` | the digits 1 to 3 | Noto Sans Mongolian |
 | `MVS` | a hook | Noto Sans Mongolian. The Unicode chart has the letters MVS |
+| `THSP` (U+2009), on Shift+Space of Phags-pa | a narrow `␣` between two arrows, so `NNBSP` without its two hooks | our drawing, *Default*, 2027-01-01 |
+| `VS1` (U+FE00), Phags-pa | the digit 1 | as `FVS1`, *Default*, 2027-01-01 |
 
 - The box is 21 pixels wide and high. Every second pixel of an edge is set, and so are the four
   corners. It is never scaled. Lines are 1 pixel wide, and 2 pixels in the digits and in `MVS`.
@@ -170,6 +172,27 @@ the left, ꧃ small at the top right for Shift, `6` small below it for AltGr.
   Khmer `ZWSP`, Tibetan and Dzongkha `་`, Persian `ZWNJ` with Shift. AltGr with the space bar
   is not compared.
 - A character that no font has gets no legend. Today these are U+20C1 and U+0310.
+- A switch key has an empty legend at rest (*Default*, 2027-01-01). In the Linux layouts `cm(mmuock)` (/)
+  and `cm(qwerty)` (;) the key types no character: the next key then types its AltGr letter. Example: `;`
+  then `a` gives ɛ. Rejected: the sign ⇮ (U+21EE) at rest. A key that types nothing has an empty
+  legend on every other layout, and the sign needs a new glyph in a font pack.
+- A system layout can type a code point that Unicode has not assigned, or one for private use. Look for
+  its meaning before you leave the keycap blank (*Maintainer*, 2027-01-01). Look at the author of the
+  layout and the author's fonts, the Unicode proposal of the script, and the letters of the keys beside
+  it. Example: Shift+H of the Linux layout for Avestan types U+E100. The layout's author made the font
+  Ahuramazda, whose page names U+E100 as the joined letter ah. `snapshot_os_layouts.py` has the list
+  (`XKB_PRIVATE`, `NAMED`), and each entry names its source. This adds to the rule *A private character of
+  a layout is shown as the one of Unicode* above, which stays. The keycap shows, in this order:
+  1. the Unicode character with the same meaning (U+E60B → ؋);
+  2. without one, the Unicode letters it is made of, drawn joined. The keyboard types these letters
+     (U+E100 → 𐬀𐬵);
+  3. for a letter that only a Unicode proposal has, the shape of the proposal at the code point that the
+     layout types (gj, rr, xh, zh of Vithkuqi);
+  4. nothing, when the meaning is not known (U+FDE1 of Sindhi).
+
+  The legend rules then decide where the character shows: ೞ of Kannada only while Shift is held, because
+  CLDR does not have it in the alphabet, and the signs ٖ and ٙ as AltGr hints on `ps-AF` and `uz-AF`,
+  but not on `fa-AF`, because Persian does not use them.
 
 ## Korean typed by the keyboard
 
@@ -364,6 +387,11 @@ At rest a keycap shows the Shift character small beside the main legend.
    because the keycaps were too crowded. Letters drawn for 16 px have clearer loops but thinner lines,
    and were not chosen. Low signs (`: " _ = ~ '`) keep their size. Their AltGr hints are at half size
    on all keys.
+   *Default*, 2027-01-01: Glagolitic (`cl-BG`), Avestan (`ae-IR`), Old Turkic (`ok-MN`), Phags-pa (`pg-CN`)
+   and Marathi in Modi script (`mv-IN`) have Shift letters of 20 px,
+   because two large letters fill the keycap. 20 px is the size chosen for Hindi, where 17 px was hard to
+   read and 22 px moved the letters beside each other. No other size was compared for these five:
+   `qmk_firmware/keyboards/polykybd/docs/lang/language-set-19.md`.
 3. **Only while Shift is held** (`\x19`) when the preview does not help at rest: the Latin
    capitals on Hebrew and Yiddish, the subjoined consonants on Dzongkha, Sinhala on Linux
    **Q**, the joined letters that the Indic layouts type with Shift and a digit (`र्`), and a

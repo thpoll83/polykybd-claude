@@ -85,6 +85,41 @@ skill; the mechanics, the `release-notes` branch and `scripts/publish_release.py
   satisfied while the releases sit a protocol apart, and nothing downstream catches it —
   the connect gate is not exact-match, so an old host pairs with new firmware and
   silently leaves the new features off. **Publish the host first**, then the firmware.
+- ⚠️ **Protocol numbers: one per release** (maintainer's rule, 2027-01-01: "plan ahead for
+  protocol changes, we are increasing too fast").
+
+  | On `main` | Published firmware | Your change uses |
+  |---|---|---|
+  | 61 | 61 | 62 |
+  | 62 | 61 | 62, the same number |
+
+  1. **Read the published number first**, not the one on `main`:
+     `gh api "repos/thpoll83/qmk_firmware/contents/keyboards/polykybd/config.h?ref=<tag>" --jq .content | base64 -d | grep PROTOCOL_VERSION`,
+     with `<tag>` from `releases/latest`.
+  2. **List the other protocol changes** before you write one: open PRs and pushed branches in the
+     firmware, the host and the rig, and what the maintainer plans next. Changes for the same
+     release get the same number, also when they are different features in different PRs.
+  3. **Add to the entry of that number** in
+     `qmk_firmware/keyboards/polykybd/docs/protocol/protocol-history.md`. Several entries of
+     `FEATURE_MIN_PROTOCOL` in the host can have the same number.
+  4. **Check whether the change needs a number at all.** A new value in a set that accepts unknown
+     values needs none. A new value id needs none when the host can use the answer
+     `id_unhandled`. A new command always needs one, because the host's tests require a
+     `CMD_MIN_PROTOCOL` entry for it.
+  5. **Exception: a second number before the release**, when the host would write to a wrong place
+     in a build that has the first number only. Example: protocol 60 moved the font packs, and a
+     test build of protocol 59 has the old places. Ask the maintainer first.
+  - A test build between two changes has the number without the second feature. Give the user a new
+    build after the second merge.
+  - The rig test of the second change runs on every firmware with that number. Merge it directly
+    before the firmware PR. Other open firmware PRs need the new base for a green rig run.
+  - ⚠️ **The number has a size limit.** The reply of `GET_ID` has 64 bytes, and 63 are in use with
+    firmware 1.32.7, protocol 61 and 12 font packs. A three-digit protocol needs one more, and a
+    version such as 1.32.10 too. With both, the firmware does not build (`_Static_assert` in
+    `hid_com.c`). A 13th font pack needs two more bytes and does not fit today. Make room in the
+    reply before protocol 100.
+  - Planned for later: a list of features, so that a new feature needs no number
+    ([`protocol-feature-list.md`](protocol-feature-list.md)).
 - ⚠️ **New characters on the keycaps also decide the order.** Most fonts are in the font packs
   that the host flashes. A firmware that draws characters which the packs of the published host
   do not have shows `!` for them. Run `pack_gaps.py` (release skill, step 2e) before you propose

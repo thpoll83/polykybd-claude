@@ -212,8 +212,9 @@ It changes together with firmware `PROTOCOL_VERSION`. [`docs/protocol-gate.md`](
 
 - ⚠️ **Every new device command must be version-gated**: the `FEATURE_MIN_PROTOCOL`
   entry, `self.supports()` in both accessors, the GUI menu gate, `polyctl`, and the
-  protocol version increase on both sides. An ungated command NACKs at runtime on older
-  firmware.
+  protocol number of the release on both sides. Increase it only when `main` has the number of
+  the published firmware ([`docs/releases.md`](../releases.md) → *Protocol numbers*). An ungated
+  command NACKs at runtime on older firmware.
   `tests/device/protocol_gate_sweep_test.py` and `tests/core/core_protocol_sweep_test.py`
   enforce it: a new `Cmd` needs `CMD_MIN_PROTOCOL` in `device/mock_firmware.py`, a new
   `PolyKybd` method a `CALLS` entry. The `add-gated-hid-command` skill does the whole job.
