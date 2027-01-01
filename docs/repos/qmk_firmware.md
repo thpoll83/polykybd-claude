@@ -308,7 +308,8 @@ command; several were shaped by a contrast the wire format does not show. A new 
 goes through the `add-gated-hid-command` skill.
 
 - **Increase `FW_VERSION`, `PROTOCOL_VERSION` and the host's `__protocol__` together.** The
-  connect gate is a range, so a missed increase silently leaves the feature disabled.
+  connect gate is a range, so a missed increase silently leaves the feature disabled. One
+  protocol number per release: [`docs/releases.md`](../releases.md) → *Protocol numbers*.
 - ⚠️ **Cmd 30 (glyph script) accepts any index; cmd 34 (glyph size) is a closed range.**
   This is deliberate, and the two HIL tests assert opposite things on purpose.
 - ⚠️ **A QMK `*_set_user` hook is a notification, never a setter.** Calling one to change
