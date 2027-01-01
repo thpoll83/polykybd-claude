@@ -242,12 +242,25 @@ Chinese (built 2027-01-01):
 | Without the host app the keys go to the computer's input method, as before | The keyboard alone cannot make a character. Kana are text already, Pinyin letters are not |
 | What Space does not cover waits again with new candidates. In Japanese it is typed as kana | The rest would be Latin letters or Zhuyin in the text |
 | In Zhuyin, Space first is the first tone. After a complete syllable it types candidate 1 | The Windows and macOS input methods use the key in the same way |
-| Up to 150 candidates on 15 pages (the page number has 4 bits). Not confirmed by the maintainer yet | `shi` has more than 100 characters |
-| The full stop, comma and brackets are typed as the keycap shows them. Not confirmed by the maintainer yet | The zh-CN keycaps show Latin signs |
+| Up to 150 candidates on 15 pages (the page number has 4 bits). *Default*, the maintainer has the numbers below | `shi` has more than 100 characters |
+| The digits pick without Intl on zh-CN and zh-HK (maintainer, 2027-01-01) | They are no letters there, and the other input methods do the same |
+| While zh-CN types Chinese, it types Chinese signs (maintainer, 2027-01-01): `, . ? ! : ; ( ) \ < > [ ]` become ，。？！：；（）、《》【】 | Chinese text uses them. The keycap shows 。、《》【】, because these look different |
+| zh-HK does the same without `[ ]` (*Default*) | Its keycaps have 【】 on Shift of these keys |
+| Quotes, `$`, `^` and `_` stay Latin, and so does every sign in English (*Default*) | A Chinese quote needs to know if it opens or closes |
 | `KC_IME` shows `中/英` while the keyboard types Chinese, drawn by hand, 46x20 px like `한/영` | It switches the keyboard, not the computer |
 | The status display shows Zhuyin and Cangjie letters at 12x12 px. Zhuyin is drawn by hand after Noto Sans TC, Cangjie is from the Shinonome font (public domain) | Noto Sans TC loses strokes at 12 px. WenQuanYi has good ones but is GPL-2-only |
 | The host draws the candidates with Noto Sans SC | It has 30,890 characters in 6 MB, traditional ones too. They have the shapes of mainland China (骨, 直). Noto Sans TC would be 38.8 MB to download |
-| The word lists come from Rime (LGPL-3) and OpenCC (Apache-2.0) and are in the host repo, 5 MB | No Rime program is needed on Windows and macOS |
+| The word lists come from Rime (LGPL-3) and OpenCC (Apache-2.0). The host downloads them with the font, 11 MB together, the first time it needs them (maintainer, 2027-01-01) | The host stays small, and no Rime program is needed. The file is `public/ime/chinese-words-1.zip` in polykybd-docs, 5 MB |
+
+What 150 means, when one character is typed alone by its syllable:
+
+| | Everyday characters | On page 1 | On pages 2 to 15 | Behind page 15 |
+|---|---|---|---|---|
+| Pinyin | 3,755 | 2,315 | 1,435 | 4 (硷 锨 缉 肄) |
+| Zhuyin | 5,401 | 4,585 | 808 | 0 |
+
+One Pinyin character (乾) and eight Zhuyin characters do not have that reading in the lists. A
+character behind page 15 comes with a word that contains it.
 
 First candidate right: 10 of 12 sentences in Pinyin, 12 of 12 in Zhuyin. In Pinyin all 12 are
 among the first ten.
