@@ -86,8 +86,7 @@ skill; the mechanics, the `release-notes` branch and `scripts/publish_release.py
   the connect gate is not exact-match, so an old host pairs with new firmware and
   silently leaves the new features off. **Publish the host first**, then the firmware.
 - ⚠️ **Protocol numbers: one per release** (maintainer's rule, 2027-01-01: "plan ahead for
-  protocol changes, we are increasing too fast"). In December 2026 the published number went from
-  39 to 57, and 58 to 61 were merged within three days without a release between them.
+  protocol changes, we are increasing too fast").
 
   | On `main` | Published firmware | Your change uses |
   |---|---|---|
@@ -100,11 +99,13 @@ skill; the mechanics, the `release-notes` branch and `scripts/publish_release.py
   2. **List the other protocol changes** before you write one: open PRs and pushed branches in the
      firmware, the host and the rig, and what the maintainer plans next. Changes for the same
      release get the same number, also when they are different features in different PRs.
-  3. **Add to the entry of that number** in `docs/protocol/protocol-history.md`. Several entries of
+  3. **Add to the entry of that number** in
+     `qmk_firmware/keyboards/polykybd/docs/protocol/protocol-history.md`. Several entries of
      `FEATURE_MIN_PROTOCOL` in the host can have the same number.
-  4. **Ask whether the change needs a number at all.** An unknown command answers NACK, and an
-     unknown value id answers `id_unhandled`. When the host can use that answer, no increase is
-     necessary.
+  4. **Check whether the change needs a number at all.** A new value in a set that accepts unknown
+     values needs none. A new value id needs none when the host can use the answer
+     `id_unhandled`. A new command always needs one, because the host's tests require a
+     `CMD_MIN_PROTOCOL` entry for it.
   5. **Exception: a second number before the release**, when the host would write to a wrong place
      in a build that has the first number only. Example: protocol 60 moved the font packs, and a
      test build of protocol 59 has the old places. Ask the maintainer first.

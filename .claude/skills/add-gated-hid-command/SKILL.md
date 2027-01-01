@@ -17,6 +17,9 @@ an older keyboard, instead of greying out its menu entry.
 
 ## 0. Decide the shape first
 
+"Yes" means: the change has the protocol number of its release. It increases the number only
+when `main` has the number of the published firmware (section 1, step 2).
+
 | You want | Shape | Protocol bump? |
 |---|---|---|
 | A new command the firmware has never had | new `hid_cmd_NN()` in `s_hid_cmds` | **yes**, and a `supports()` gate |
@@ -87,13 +90,16 @@ export QMK_HOME=$PWD && export PATH="/root/.qmk_venv/bin:$PATH"   # container: q
    A plain `raw_hid_send()` only queues the reply, and a reset in the next ~100 ms
    loses it or delivers it cut off (40 of 100 rig reboots before qmk#400). Cmds 23,
    25, 43 and `FW_UP_APPLY` use it.
-2. `keyboards/polykybd/config.h` — `PROTOCOL_VERSION`: the number of the **published** firmware
-   + 1. When `main` already has that number, keep it and add to its entry: one number per release
-   (`polykybd-claude/docs/releases.md` → *Protocol numbers*).
+2. `keyboards/polykybd/config.h` — `PROTOCOL_VERSION`: one number per release
+   (`polykybd-claude/docs/releases.md` → *Protocol numbers*). When `main` has a higher number
+   than the **published** firmware, keep the number of `main` and add to its entry. When both
+   are equal, take the next number.
    ⚠️ **Another session can work on a protocol change at the same time.** Before you pick
-   the number, list the open PRs in `qmk_firmware`, `PolyKybdHost` and `polykybd-ctnd` that
-   change `PROTOCOL_VERSION` or `__protocol__`. Changes for the same release share the number.
-   When that number is published before yours merges, renumber yours in all three repos (`config.h`, `docs/protocol/protocol-history.md`, `_version.py`, the
+   the number, list the open PRs and the pushed branches in `qmk_firmware`, `PolyKybdHost` and
+   `polykybd-ctnd` that change `PROTOCOL_VERSION` or `__protocol__`, and ask the maintainer what
+   else is planned for the release. Changes for the same release share the number.
+   When that number is published before yours merges, renumber yours in all three repos
+   (`config.h`, `docs/protocol/protocol-history.md`, `_version.py`, the
    `FEATURE_MIN_PROTOCOL` entry and the rig test's gate), then merge the base in. The
    key guide was written as v33; runtime combos (qmk#428, another session) merged with
    v33 first, so the guide became v34 in three repos (qmk#435, host#813, ctnd#147).
@@ -188,7 +194,7 @@ make test:<name>
 ## 4. Land it
 
 - `keyboards/polykybd/docs/protocol/protocol-history.md` (firmware) — append a `**vN** adds …`
-  paragraph to the protocol list, saying what the command does, which direction the compatibility runs, and
+  paragraph to the protocol list, or add to the paragraph of vN when it is already there, saying what the command does, which direction the compatibility runs, and
   anything a reader would otherwise re-derive.
 - ⚠️ **Set the bump label at OPEN, and NOT `bump:protocol`** when you bumped
   `PROTOCOL_VERSION` in-source — the label would double-bump it. Since 1.0 a new command
