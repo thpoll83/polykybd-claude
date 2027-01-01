@@ -208,8 +208,8 @@ From protocol v61 the keyboard makes hiragana from Latin letters (firmware
 
 ## Candidates on the keycaps
 
-Built for kanji on split72 (protocol v62), not released. Chinese is to work the same way
-(maintainer, 2026-12-31). The host sends ten candidates for the
+Built for kanji and Chinese on split72 (protocol v62), not released. Chinese works the same
+way (maintainer, 2026-12-31), except for the points under *Chinese*. The host sends ten candidates for the
 text that waits, and the keys 1 to 0 show them.
 
 | | the 5 key shows | the 5 key types |
@@ -219,7 +219,8 @@ text that waits, and the keys 1 to 0 show them.
 | candidates, Intl held | the candidate, large | the candidate |
 
 - One character is 24 px while typing and 36 px with Intl held. Two are 16 px and 32 px each.
-- The digits cannot pick a candidate alone: in Zhuyin the number row types text.
+- In Japanese and Zhuyin the digits cannot pick a candidate alone: the number row types text.
+  In Pinyin and Cangjie they do while letters wait.
 - Open: on split42, which key is Intl, with the candidates on the top letter row.
 
 Kanji (maintainer, 2026-12-31):
@@ -233,6 +234,24 @@ Kanji (maintainer, 2026-12-31):
 | The host draws them with IPAexGothic, 1 bit, at the final size | The keyboard has no room for 6000 kanji. The font packs have a few hundred |
 | What the user picked for a reading comes first the next time | The dictionary alone has the right one first in 17 of 30 |
 
+Chinese (built 2027-01-01):
+
+| Decision | Reason |
+|---|---|
+| zh-CN types Pinyin, zh-TW Zhuyin, zh-HK Cangjie | These are the letters on their keycaps |
+| Without the host app the keys go to the computer's input method, as before | The keyboard alone cannot make a character. Kana are text already, Pinyin letters are not |
+| What Space does not cover waits again with new candidates. In Japanese it is typed as kana | The rest would be Latin letters or Zhuyin in the text |
+| In Zhuyin, Space first is the first tone. After a complete syllable it types candidate 1 | The Windows and macOS input methods use the key in the same way |
+| Up to 150 candidates on 15 pages (the page number has 4 bits). Not confirmed by the maintainer yet | `shi` has more than 100 characters |
+| The full stop, comma and brackets are typed as the keycap shows them. Not confirmed by the maintainer yet | The zh-CN keycaps show Latin signs |
+| `KC_IME` shows `中/英` while the keyboard types Chinese, drawn by hand, 46x20 px like `한/영` | It switches the keyboard, not the computer |
+| The status display shows Zhuyin and Cangjie letters at 12x12 px. Zhuyin is drawn by hand after Noto Sans TC, Cangjie is from the Shinonome font (public domain) | Noto Sans TC loses strokes at 12 px. WenQuanYi has good ones but is GPL-2-only |
+| The host draws the candidates with Noto Sans SC | It has 30,890 characters in 6 MB, traditional ones too. They have the shapes of mainland China (骨, 直). Noto Sans TC would be 38.8 MB to download |
+| The word lists come from Rime (LGPL-3) and OpenCC (Apache-2.0) and are in the host repo, 5 MB | No Rime program is needed on Windows and macOS |
+
+First candidate right: 10 of 12 sentences in Pinyin, 12 of 12 in Zhuyin. In Pinyin all 12 are
+among the first ten.
+
 Libraries tried on 2026-12-31, with 12 sentences for each language. "Right" is the first
 candidate:
 
@@ -242,7 +261,7 @@ candidate:
 | Chinese, Pinyin | Rime | 10 of 12 |
 | Chinese, Zhuyin | Rime | 12 of 12 |
 
-Rime on Windows and macOS is not tested, and the licenses are not checked.
+The Rime program is not used: only its word lists, whose licenses are checked.
 
 ## Digits
 
