@@ -118,6 +118,8 @@ skill; the mechanics, the `release-notes` branch and `scripts/publish_release.py
     version such as 1.32.10 too. With both, the firmware does not build (`_Static_assert` in
     `hid_com.c`). A 13th font pack needs two more bytes and does not fit today. Make room in the
     reply before protocol 100.
+  - Planned for later: a list of features, so that a new feature needs no number
+    ([`protocol-feature-list.md`](protocol-feature-list.md)).
 - ⚠️ **New characters on the keycaps also decide the order.** Most fonts are in the font packs
   that the host flashes. A firmware that draws characters which the packs of the published host
   do not have shows `!` for them. Run `pack_gaps.py` (release skill, step 2e) before you propose
